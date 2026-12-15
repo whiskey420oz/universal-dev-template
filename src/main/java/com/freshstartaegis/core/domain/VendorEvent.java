@@ -22,4 +22,10 @@ public record VendorEvent(
     String assetRef,
     String ruleId,
     String ruleVersion,
-    String severityRaw) {}
+    String severityRaw,
+    String srcIp,
+    String dstIp,
+    Integer srcPort,
+    Integer dstPort,
+    String protocol,
+    String indicatorRef) {}

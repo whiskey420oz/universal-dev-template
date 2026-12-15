@@ -225,8 +225,20 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 - [x] CorrelationService union-find: COR-2 cross-sensor 5-tuple+window, COR-3 asset+window, COR-4 indicator+window
       (COR-1 unchanged, negative merges tested); PromotionService corroboration rules + precedence fallback
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 87, Failures: 0, Spotless clean (JDK21 temp)
-- [ ] NOT RUN: vendor tuple/indicator mapping (needs Jackson + real fixtures RL06), L2/L3/L7 lab correlation,
-      passing OWASP audit (NVD env still not set), datapath/vendor adapters, RL06/RL07
+- [x] Vendor fixture adapters landed Task 13 (below)
+- [ ] NOT RUN: real vendor shape verification (RL06 logs), L2/L3/L7 lab correlation,
+      passing OWASP audit (NVD env still not set), datapath, RL06/RL07
+
+## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
+
+- [x] Jackson-databind 2.17.2 runtime dep; VendorEvent +tuple/indicator fields; NormalizationService
+      pass-through + protocol lower-casing (COR-2 cross-sensor match fix, orchestrator review)
+- [x] SuricataEveParser (blocked→drop→PREVENTED pipeline, nested-alert fallback, quarantine on malformed)
+      + ZeekLogParser (passive→UNRESOLVED, epoch ts, quarantine); synthetic fixtures labelled TBD-verify RL06
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 97, Failures: 0, Spotless clean;
+      SBOM makeAggregateBom SUCCESS target/bom.json 10965 bytes (runtime comps now >0)
+- [ ] NOT RUN: real EVE/Zeek shape verification (no-colon tz, action vocab, community seed — RL06 lab logs),
+      passing OWASP audit (NVD key), Wazuh/OpenSearch/MISP adapters, datapath, RL06/RL07
 
 ---
 

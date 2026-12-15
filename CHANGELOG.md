@@ -97,6 +97,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   fields, CorrelationService COR-1…4 union-find grouping (window-scoped),
   PromotionService (corroborated-prevented/indicator → INCIDENT, else highest
   disposition). `./mvnw -B verify`: 87 tests pass, Spotless clean.
+- Vendor fixture adapters (Task 13): Jackson 2.17.2 runtime dep;
+  SuricataEveParser (alert.action→verdict, community/flow ids, tuple+rule
+  extraction, quarantine on malformed) and ZeekLogParser (conn JSON, passive
+  → UNRESOLVED) feeding NormalizationService (protocol lower-cased for COR-2).
+  Synthetic fixtures only — shapes TBD-verify at RL06. 97 tests pass, SBOM
+  regenerated (bom.json 10965 bytes, runtime comps >0 now).
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

@@ -10,10 +10,10 @@ import java.time.Instant;
  * ruleVersion} identify the detection rule, and {@code vendorSeverityRaw} preserves the vendor's
  * severity verbatim. The appended 5-tuple fields ({@code srcIp}, {@code dstIp}, {@code srcPort},
  * {@code dstPort}, {@code protocol}) and {@code indicatorRef} are likewise nullable when a source
- * does not supply them; they are correlation hints (rules COR-2 and COR-4) and are not yet mapped
- * from vendor events by {@code NormalizationService}. {@code eventTimeObserved} is the sensor-
- * claimed time and {@code eventTimeIngested} the Core receipt time (the stub normalizer sets both
- * to the observed time for replay determinism; see {@code NormalizationService}).
+ * does not supply them; they are correlation hints (rules COR-2 and COR-4). {@code
+ * eventTimeObserved} is the sensor-claimed time and {@code eventTimeIngested} the Core receipt time
+ * (the stub normalizer sets both to the observed time for replay determinism; see {@code
+ * NormalizationService}).
  */
 public record NormalizedEvent(
     String schemaVersion,

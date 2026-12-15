@@ -137,7 +137,13 @@ class NormalizationTest {
         "asset-1",
         "rule-1",
         "1.0",
-        "high");
+        "high",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 
   private static VendorEvent vendorEventWithVendorId(String vendorEventId) {
@@ -147,6 +153,21 @@ class NormalizationTest {
   private static VendorEvent vendor(
       String sourceType, String sensorId, String vendorEventId, Instant observedAt) {
     return new VendorEvent(
-        sourceType, sensorId, vendorEventId, observedAt, "drop", null, null, null, null, null);
+        sourceType,
+        sensorId,
+        vendorEventId,
+        observedAt,
+        "drop",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 }

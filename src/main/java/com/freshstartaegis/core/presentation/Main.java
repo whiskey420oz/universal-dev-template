@@ -23,7 +23,13 @@ public final class Main {
             null,
             "rule-1",
             "1.0",
-            "critical");
+            "critical",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
     NormalizedEvent normalized = new NormalizationService().normalize(vendorEvent);
     InMemoryEventRepository repository = new InMemoryEventRepository();
     NormalizedEvent saved = repository.save(normalized);

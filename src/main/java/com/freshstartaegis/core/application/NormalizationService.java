@@ -54,12 +54,16 @@ public final class NormalizationService {
         vendorEvent.ruleId(),
         vendorEvent.ruleVersion(),
         vendorEvent.severityRaw(),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+        vendorEvent.srcIp(),
+        vendorEvent.dstIp(),
+        vendorEvent.srcPort(),
+        vendorEvent.dstPort(),
+        // Protocol case is normalized here (Suricata "TCP" vs Zeek "tcp") so COR-2
+        // 5-tuple equality can match cross-sensor; see RL04 §3.
+        vendorEvent.protocol() == null
+            ? null
+            : vendorEvent.protocol().trim().toLowerCase(Locale.ROOT),
+        vendorEvent.indicatorRef());
   }
 
   /**

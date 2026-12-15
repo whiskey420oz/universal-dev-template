@@ -1,0 +1,33 @@
+---
+description: Load the project orchestration control plane before coding. Always-on shim to AGENTS.md — persona files are agent role instructions, not in-app chatbots.
+alwaysApply: true
+---
+
+# Orchestration (always on)
+
+You are working in a repo that uses `.orchestration/` as its control plane.
+
+## Before you write or change code
+
+1. Read root `AGENTS.md`.
+2. Read `.orchestration/README.md`.
+3. Read `.orchestration/RULES.md` and obey numbered rules (cite IDs like `S1`, `A2`, `C3`).
+4. Read **one** matching file under `.orchestration/agents/`. See the routing table in `AGENTS.md`.
+5. Read `.orchestration/ARCHITECTURE.md` before changing folders, layers, auth, data, or APIs.
+6. Read `.orchestration/TODO.md`. Do not invent a different backlog. Update checkboxes when work finishes.
+
+## Sequencing
+
+Interface/contract first with stubs/mocks. Then wiring. Presentation code
+never calls storage, databases, or vendor SDKs directly (RULES `A1`).
+
+## Placeholders
+
+If you see `{{PROJECT_NAME}}` or other `{{…}}` tokens, the product sheet is
+not filled. Ask the user or keep stubs. Do not copy another project's
+content into this one.
+
+## What this is not
+
+`.orchestration/agents/` are role prompts for you. They are not chatbots
+shown to end users, and not product features.

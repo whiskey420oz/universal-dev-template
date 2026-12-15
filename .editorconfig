@@ -1,0 +1,21 @@
+# EditorConfig — consistent whitespace across editors and languages.
+# Stack formatters/linters still own language-specific style; this file
+# only fixes transport-level defaults (charset, endings, final newline).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_size = 4
+
+[Makefile]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false

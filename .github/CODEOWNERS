@@ -1,0 +1,17 @@
+# CODEOWNERS template — replace @{{OWNER_HANDLE}} with real users/teams.
+# Keep ownership aligned with .orchestration/agents/ responsibilities:
+# structural/security-sensitive paths need ARCHITECT + REVIEWER ownership.
+
+# Everything defaults to the project owner(s).
+* @{{OWNER_HANDLE}}
+
+# Control plane — changes here affect every agent session; review carefully.
+/AGENTS.md @{{OWNER_HANDLE}}
+/.orchestration/ @{{OWNER_HANDLE}}
+/opencode.json @{{OWNER_HANDLE}}
+/.cursor/ @{{OWNER_HANDLE}}
+
+# Uncomment and adapt for your layout, e.g.:
+# /src/auth/ @{{OWNER_HANDLE}}
+# /src/api/ @{{OWNER_HANDLE}}
+# /infra/ @{{OWNER_HANDLE}}

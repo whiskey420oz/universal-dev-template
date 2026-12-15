@@ -1,0 +1,45 @@
+# Architecture Decision Records — {{PROJECT_NAME}}
+
+ADRs record **significant** decisions: stack/framework, datastore choice,
+auth model, sync/conflict policy, deployment shape, public contract changes.
+If reversing it later would hurt, it deserves an ADR.
+
+## How to write one
+
+1. Copy the template below to `NNNN-short-title.md` (next number, zero-padded).
+2. Status line: Proposed → Accepted (by Architect + user) → Superseded/Deprecated.
+3. Keep it to ~1 page: context, decision, consequences (incl. rejected alternatives).
+4. Link the ADR from `ARCHITECTURE.md` Decisions table. Never edit an
+   Accepted ADR's decision — supersede it with a new ADR.
+
+## Template
+
+```markdown
+# ADR-NNNN: <title>
+
+- Status: Proposed | Accepted | Superseded by ADR-NNNN
+- Date: YYYY-MM-DD
+- Deciders: <names/personas>
+
+## Context
+
+What forces are at play (problem, constraints, required qualities)?
+
+## Decision
+
+What we will do. Be specific enough to implement against.
+
+## Consequences
+
+Good, bad, and costly. Migration/rollback implications.
+
+## Alternatives considered
+
+Rejected options and why.
+```
+
+## Index
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| — | — | — |

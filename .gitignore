@@ -1,0 +1,106 @@
+# Universal Development Template — .gitignore
+# Delete stack sections your project does not use. When in doubt, ignore:
+# secrets, logs, build output, caches, and local databases must never be committed.
+
+# --- Secrets & local config (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets/
+
+# --- Logs & runtime state ---
+*.log
+logs/
+*.pid
+pids.json
+tmp/
+temp/
+
+# --- Local databases (fixtures belong in versioned test data, not live DBs) ---
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# --- OS & editors ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# --- Node / TypeScript ---
+node_modules/
+.next/
+.nuxt/
+dist/
+build/
+coverage/
+.turbo/
+.vite/
+*.tsbuildinfo
+
+# --- Java / JVM ---
+target/
+.gradle/
+build/
+*.class
+
+# --- Go ---
+/bin/
+*.test
+*.out
+
+# --- Rust ---
+target/
+debug/
+# Note: commit Cargo.lock for binaries (reproducible builds); library crates may ignore it instead.
+
+# --- C / C++ ---
+build/
+CMakeCache.txt
+CMakeFiles/
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.dylib
+
+# --- PHP ---
+vendor/
+composer.lock
+
+# --- Flutter / Dart ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+build/
+
+# --- Mobile / desktop ---
+*.apk
+*.ipa
+*.dmg

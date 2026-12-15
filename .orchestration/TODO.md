@@ -479,8 +479,19 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       suspend (SOC-side only, local protection continues) → offboarding → exported(manifest hash audited) →
       deleted; revoke/rebind appliance; AUTH_DENIED audited with no state change on denial
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 239, Failures: 0, Spotless clean (JDK 21 on D:)
-- [ ] NOT RUN: pilot tenant onboarding P-1/P-5 on live systems, persistence, SOC channel implementation,
+- [x] SOC outbox landed Task 32 (below)
+- [ ] NOT RUN: pilot tenant onboarding P-1/P-5 on live systems, persistence, live SOC channel,
       datapath/vendor live adapters, RL06/RL07 (user HW/lab/pilot decisions)
+
+## Task 32 — SOC outbox store-and-forward stub (branch `feat/soc-outbox`)
+
+- [x] OutboxService: gated enqueue (tenant+eventId dedupe, Jackson payload), flushTenant via
+      HttpTransport PUT /tenants/<t>/events/<e> (attempts count failures only; ≥3 → DEAD letter,
+      no further retries; lastError retained), pending/deadLetters scoped views, full audit
+- [x] Loopback-proven over real JdkHttpTransport + HttpServer (PUT path/payload asserted)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 250, Failures: 0, Spotless clean (JDK21 on D:)
+- [ ] NOT RUN: live SOC endpoint/TLS/auth, persistence/backoff scheduling/concurrency,
+      pilot P-4 SOC-disconnect drill, datapath, RL06/RL07 (user HW/lab)
 
 ## Task 28 — JDK HTTP transport + loopback integration (branch `feat/jdk-http-transport`)
 

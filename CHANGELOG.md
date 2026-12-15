@@ -175,6 +175,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Tenant lifecycle (Task 31): TenantService gated `tenant.manage` — create →
   bind appliance (1:1, vault-ref only) → suspend (local protection continues) →
   offboard → exported(hash) → deleted, fully audited. 239 tests pass.
+- SOC outbox (Task 32): OutboxService store-and-forward — gated enqueue
+  (tenant+event dedupe), flushTenant via HttpTransport with failure-counted
+  retries → DEAD after 3, loopback-proven. `./mvnw -B verify`: 250 tests pass.
   Also: Jackson 2.17.2→2.21.5 CVE fix merged+pushed (clean OWASP audit);
   JDK 21 + Maven cache relocated to D: (machine setup, no repo change).
 

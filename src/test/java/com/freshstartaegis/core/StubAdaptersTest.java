@@ -59,6 +59,12 @@ class StubAdaptersTest {
         null,
         null,
         null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
         null);
   }
 }

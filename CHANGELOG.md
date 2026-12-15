@@ -93,6 +93,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   deny-by-default implements it), EnrolmentService full state chain with
   AUTH_DENIED auditing (ungated heartbeat overload removed in review),
   duplicate-discover idempotent. `./mvnw -B verify`: 58 tests pass.
+- Correlation/promotion increment (Task 12): NormalizedEvent +5-tuple/indicator
+  fields, CorrelationService COR-1…4 union-find grouping (window-scoped),
+  PromotionService (corroborated-prevented/indicator → INCIDENT, else highest
+  disposition). `./mvnw -B verify`: 87 tests pass, Spotless clean.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

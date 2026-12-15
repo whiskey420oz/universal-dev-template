@@ -53,7 +53,13 @@ public final class NormalizationService {
         vendorEvent.assetRef(),
         vendorEvent.ruleId(),
         vendorEvent.ruleVersion(),
-        vendorEvent.severityRaw());
+        vendorEvent.severityRaw(),
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 
   /**

@@ -8,9 +8,12 @@ import java.time.Instant;
  * <p>Immutable and framework-free. The trailing fields are nullable when a source does not supply
  * them: {@code flowId} and {@code assetRef} are correlation hints, {@code ruleId}/{@code
  * ruleVersion} identify the detection rule, and {@code vendorSeverityRaw} preserves the vendor's
- * severity verbatim. {@code eventTimeObserved} is the sensor-claimed time and {@code
- * eventTimeIngested} the Core receipt time (the stub normalizer sets both to the observed time for
- * replay determinism; see {@code NormalizationService}).
+ * severity verbatim. The appended 5-tuple fields ({@code srcIp}, {@code dstIp}, {@code srcPort},
+ * {@code dstPort}, {@code protocol}) and {@code indicatorRef} are likewise nullable when a source
+ * does not supply them; they are correlation hints (rules COR-2 and COR-4) and are not yet mapped
+ * from vendor events by {@code NormalizationService}. {@code eventTimeObserved} is the sensor-
+ * claimed time and {@code eventTimeIngested} the Core receipt time (the stub normalizer sets both
+ * to the observed time for replay determinism; see {@code NormalizationService}).
  */
 public record NormalizedEvent(
     String schemaVersion,
@@ -25,4 +28,10 @@ public record NormalizedEvent(
     String assetRef,
     String ruleId,
     String ruleVersion,
-    String vendorSeverityRaw) {}
+    String vendorSeverityRaw,
+    String srcIp,
+    String dstIp,
+    Integer srcPort,
+    Integer dstPort,
+    String protocol,
+    String indicatorRef) {}

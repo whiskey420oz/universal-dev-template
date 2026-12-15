@@ -215,8 +215,18 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       discover(idempotent)→pending→enrolling→authenticated→configured→active⇄degraded/stale→revoked→decommissioned,
       reject path, gated heartbeat (ungated overload removed in orchestrator review), AUTH_DENIED audit
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 58, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Correlation/promotion landed Task 12 (below)
 - [ ] NOT RUN: real enrolment/TLS/manager verification (RL06 lab L6), live auth (ADR-0005 acceptance gate),
       passing OWASP audit (user NVD env key still not set), vendor adapters, RL06/RL07
+
+## Task 12 — Correlation COR-2…4 + promotion (branch `feat/correlation-promotion`)
+
+- [x] NormalizedEvent +srcIp/dstIp/srcPort/dstPort/protocol/indicatorRef (19 fields; normalization passes nulls pending vendor mapping)
+- [x] CorrelationService union-find: COR-2 cross-sensor 5-tuple+window, COR-3 asset+window, COR-4 indicator+window
+      (COR-1 unchanged, negative merges tested); PromotionService corroboration rules + precedence fallback
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 87, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: vendor tuple/indicator mapping (needs Jackson + real fixtures RL06), L2/L3/L7 lab correlation,
+      passing OWASP audit (NVD env still not set), datapath/vendor adapters, RL06/RL07
 
 ---
 

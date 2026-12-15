@@ -100,6 +100,12 @@ class CorrelationTest {
         null,
         null,
         null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
         null);
   }
 }

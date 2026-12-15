@@ -481,8 +481,17 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       MISP fetch->refresh->lookup FRESH and OpenSearch index/search over real HTTP
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 220, Failures: 0, Spotless clean (JDK21 temp)
 - [x] Ingestion pipeline landed Task 29 (below)
-- [ ] NOT RUN: live vendor servers/TLS/auth (RL06 wiring + ADR-0005 gate), passing OWASP audit
-      (NVD env still not set), datapath, RL06/RL07
+- [x] OWASP audit executed + Jackson CVE fix landed (below) — audit now CLEAN on 2.21.5
+- [ ] NOT RUN: live vendor servers/TLS/auth (RL06 wiring + ADR-0005 gate), datapath, RL06/RL07
+
+## Task 29b — OWASP audit first run + Jackson CVE upgrade (branch `fix/jackson-cve-upgrade`)
+
+- [x] First `dependency-check:check` (446,665 NVD records primed): jackson-databind 2.17.2 flagged
+      CVE-2026-54512 (High 8.1 PTV bypass; tree-only usage = not exploitable as-is) + 54513/14/15
+- [x] Upgraded Jackson 2.17.2 → 2.21.4 (cleared 12/13/14; 54515 Medium remained) → **2.21.5** (patched);
+      re-audit **CLEAN** (BUILD SUCCESS, no vulnerabilities), `./mvnw -B verify` green, SBOM regenerated
+- [x] Note: first pasted key treated as exposed and rotated by user before use; key lives only in
+      User-scope env `NVD_API_KEY`, never in git/pom/logs (plugin reads via nvdApiKeyEnvironmentVariable)
 
 ## Task 29 — Ingestion pipeline (branch `feat/ingestion-pipeline`)
 

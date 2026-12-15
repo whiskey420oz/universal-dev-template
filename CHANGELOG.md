@@ -172,6 +172,17 @@ versioning follows [Semantic Versioning](https://semver.org/).
   COR-2 correlation → corroborated INCIDENT promotion → full incident chain to
   CLOSED → tenant posture report (PREVENTED=1/CLOSED=1), plus tenant-b negative
   companion. Test-only change. `./mvnw -B verify`: 228 tests pass.
+
+### Security
+
+- OWASP Dependency-Check first executed (446,665 NVD records primed with
+  user-set `NVD_API_KEY` env): jackson-databind 2.17.2 flagged
+  CVE-2026-54512 (High 8.1, PTV bypass — not exploitable in our tree-only
+  Jackson usage, no polymorphic typing enabled), CVE-2026-54513/14/15.
+  Upgraded Jackson 2.17.2 → 2.21.4 → **2.21.5** (patched per GHSA);
+  re-audit **CLEAN** (no vulnerabilities), `./mvnw -B verify` green.
+  Note: the first key pasted in chat was treated as exposed and rotated
+  by the user before use; the key itself is never in git/pom/logs.
 - OpenSearch tenancy fix (Task 27): tenant-scoped index naming
   (`aegis-<sanitized-tenant>`, blank rejected), tenantId in indexed docs,
   search requires tenant+flowId bool filter — no bare `/_doc/<id>` collisions.

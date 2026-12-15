@@ -1,0 +1,81 @@
+package com.freshstartaegis.core.application;
+
+import com.freshstartaegis.core.domain.Disposition;
+import com.freshstartaegis.core.domain.NormalizedEvent;
+import com.freshstartaegis.core.domain.QuarantineException;
+import com.freshstartaegis.core.domain.VendorEvent;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * Converts a {@link VendorEvent} into a {@link NormalizedEvent} (schema v0.1, RL04 section 2).
+ *
+ * <p>Malformed input (blank/null {@code sourceType}, {@code sensorId} or {@code vendorEventId}, or
+ * a null {@code observedAt}) is quarantined via {@link QuarantineException}; no partial event is
+ * ever produced.
+ *
+ * <p>Determinism: {@code eventId} is a name-based UUID over {@code
+ * sourceType|sensorId|vendorEventId}, so redelivery of the same vendor event yields the same id and
+ * is deduped by the repository (idempotent, replayable). For the same reason {@code
+ * eventTimeIngested} is set to {@code observedAt} rather than the wall clock: a stub normalizer
+ * that stamped {@code Instant.now()} would make replay and tests non-deterministic. A production
+ * adapter would stamp the real receipt time at its ingestion boundary.
+ */
+public final class NormalizationService {
+
+  private static final String SCHEMA_VERSION = "0.1";
+
+  public NormalizedEvent normalize(VendorEvent vendorEvent) {
+    if (vendorEvent == null) {
+      throw new QuarantineException("vendor event must not be null");
+    }
+    requireNonBlank(vendorEvent.sourceType(), "sourceType");
+    requireNonBlank(vendorEvent.sensorId(), "sensorId");
+    requireNonBlank(vendorEvent.vendorEventId(), "vendorEventId");
+    if (vendorEvent.observedAt() == null) {
+      throw new QuarantineException("observedAt must not be null: event time is required");
+    }
+    String dedupeBasis =
+        vendorEvent.sourceType() + "|" + vendorEvent.sensorId() + "|" + vendorEvent.vendorEventId();
+    String eventId =
+        UUID.nameUUIDFromBytes(dedupeBasis.getBytes(StandardCharsets.UTF_8)).toString();
+    return new NormalizedEvent(
+        SCHEMA_VERSION,
+        vendorEvent.sourceType(),
+        vendorEvent.sensorId(),
+        vendorEvent.vendorEventId(),
+        mapDisposition(vendorEvent.verdictAction()),
+        eventId,
+        vendorEvent.observedAt(),
+        vendorEvent.observedAt(),
+        vendorEvent.flowId(),
+        vendorEvent.assetRef(),
+        vendorEvent.ruleId(),
+        vendorEvent.ruleVersion(),
+        vendorEvent.severityRaw());
+  }
+
+  /**
+   * Maps a vendor verdict to a disposition. Matching trims and lowercases first; null or anything
+   * unrecognized is {@code UNRESOLVED} — never {@code ALLOWED} (RL04 section 2).
+   */
+  private static Disposition mapDisposition(String verdictAction) {
+    if (verdictAction == null) {
+      return Disposition.UNRESOLVED;
+    }
+    return switch (verdictAction.trim().toLowerCase(Locale.ROOT)) {
+      case "allow", "allowed", "pass" -> Disposition.ALLOWED;
+      case "alert", "detected", "detect" -> Disposition.DETECTED;
+      case "drop", "prevented", "silent-drop", "block" -> Disposition.PREVENTED;
+      case "incident" -> Disposition.INCIDENT;
+      default -> Disposition.UNRESOLVED;
+    };
+  }
+
+  private static void requireNonBlank(String value, String fieldName) {
+    if (value == null || value.isBlank()) {
+      throw new QuarantineException(fieldName + " must not be null or blank");
+    }
+  }
+}

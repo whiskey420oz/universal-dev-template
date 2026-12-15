@@ -77,6 +77,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (never-green), dedupe event repository, deny-by-default identity stub.
   `./mvnw -B verify`: 14 tests pass, Spotless clean (2026-12-15,
   Temurin JDK 21.0.13.1 + Maven 3.9.9). Control-plane contracts only.
+- Normalization/correlation increment (Task 9): NormalizedEvent v0.1 expanded,
+  VendorEvent + NormalizationService (deterministic IDs, quarantine,
+  disposition mapping unknown→UNRESOLVED), CorrelationService COR-1 flow
+  grouping, presentation Main stub (java -jar exits 0), CycloneDX/OWASP
+  plugin pins + SBOM generated (0 runtime comps). `./mvnw -B verify`:
+  32 tests pass, Spotless clean. Audit execution NOT RUN (NVD priming owed).
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

@@ -10,9 +10,10 @@ STATUS: Core stack DECIDED — ADR-0008 Accepted (paper) 2026-12-15: Java LTS /
   COMPONENTS remain unselected (DOM-5). Phase-3 skeleton LANDED 2026-12-15:
   `./mvnw -B verify` green (14 tests, Spotless clean; JDK 21, Maven 3.9.9
   wrapper, JUnit 5.11.3/Surefire 3.5.2/Spotless 2.43.0 pinned in pom).
-  SBOM/audit plugins not yet wired into pom — commands below remain the
-  binding targets to add+verify at wiring time, not yet runnable claims.
-  No main entrypoint yet (run-jar row prospective).
+  SBOM pluginManagement pinned (CycloneDX 2.9.2 verified: generates
+  target/bom.json+xml, 0 runtime components yet); OWASP audit pinned not yet
+  executed (NVD priming owed). Main entrypoint landed Task 9:
+  `java -jar target/aegis-core-0.1.0-SNAPSHOT.jar` exits 0 (stub demo, JDK 21).
 ```
 
 ## Language & framework
@@ -44,7 +45,7 @@ Repo tooling command (runnable today):
 | Task | Command |
 | --- | --- |
 | Install deps | `./mvnw -B dependency:resolve` (first build primes local repo; offline thereafter with `-o`) |
-| Run (dev) | `java -jar target/aegis-core.jar` *(artifact name/main class fixed at skeleton creation)* |
+| Run (dev) | `java -jar target/aegis-core-0.1.0-SNAPSHOT.jar` (Main stub demo; JDK 21 required) |
 | Build | `./mvnw -B verify` |
 | Test (unit) | `./mvnw -B test` (JUnit 5 / Surefire) |
 | Test (integration/e2e) | `./mvnw -B -Pintegration verify` (Failsafe naming; profile defined at skeleton) |

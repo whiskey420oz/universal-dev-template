@@ -5,6 +5,7 @@ import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.infrastructure.stubs.FakeThreatIntelPort;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,18 @@ class StubAdaptersTest {
 
   private static NormalizedEvent event(String vendorEventId, String eventId) {
     return new NormalizedEvent(
-        "0.1", "suricata", "sensor-1", vendorEventId, Disposition.DETECTED, eventId);
+        "0.1",
+        "suricata",
+        "sensor-1",
+        vendorEventId,
+        Disposition.DETECTED,
+        eventId,
+        Instant.EPOCH,
+        Instant.EPOCH,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 }

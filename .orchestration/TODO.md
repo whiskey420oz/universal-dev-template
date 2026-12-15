@@ -177,8 +177,21 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       (inspecting only if all signals OK), stub adapters (deny identity, dedupe repo, fake TI)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS — Tests run: 14, Failures: 0, Errors: 0, Spotless clean
       (Temurin JDK 21.0.13.1 + Maven 3.9.9 provisioned in temp; machine default Java 8/no Maven noted)
-- [ ] NOT RUN / not yet: main entrypoint (run-jar prospective), SBOM/audit plugin wiring in pom,
-      C/ST/LT/P3 full suites, any datapath/vendor integration, RL06 install on HW, RL07 lab (all blocked as before)
+- [x] Main entrypoint landed Task 9 (below); SBOM plugin verified generating bom (0 runtime comps)
+- [ ] NOT RUN / not yet: OWASP audit execution (NVD priming owed), C/ST/LT/P3 full suites,
+      any datapath/vendor integration, RL06 install on HW, RL07 lab (all blocked as before)
+
+## Task 9 — Normalization/correlation increment (branch `feat/normalization-correlation`)
+
+- [x] NormalizedEvent v0.1 expanded (times/flowId/assetRef/rule/version/severityRaw), VendorEvent,
+      QuarantineException, NormalizationService (deterministic UUID, disposition map, unknown→UNRESOLVED),
+      CorrelationService COR-1 flow grouping, presentation Main stub (java -jar exit 0)
+- [x] Pom: jar mainClass manifest + jar/cyclonedx/owasp plugin pins (no lifecycle executions added)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 32, Failures: 0 (JDK21/Maven3.9.9 temp);
+      SBOM `makeAggregateBom` BUILD SUCCESS target/bom.json+xml (0 runtime components);
+      `java -jar` (JDK21 binary) prints stored=1 disposition=PREVENTED exit 0. Spotless clean.
+- [ ] NOT RUN: OWASP dependency-check execution (NVD download/priming owed), TEST-C5/C6-full/L/ST/LT suites,
+      vendor adapters, datapath, RL06/RL07 (blocked on stack wiring + user HW/lab as before)
 
 ---
 

@@ -122,6 +122,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   FakeScanRunner stub, ExposureScanService (idempotent submit with conflict
   rejection, gated poll/cancel, QUEUED→COMPLETED/FAILED synchronous stub
   execution, full audit). `./mvnw -B verify`: 146 tests pass.
+- Signed-media verification (Task 18): MediaManifest + MediaVerificationService
+  (SHA-256 hash, RSA signature vs trusted key, signer-id match, downgrade
+  rejection vs minimum version — all rejections quarantine, never partial
+  accept; ephemeral synthetic test keys only). 157 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

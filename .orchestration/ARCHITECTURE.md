@@ -96,14 +96,24 @@ with staleness flagging; async idempotent scan submit/status; component health
 (incl. bypass/watchdog state, `A9`); identity stub port (`authenticate` /
 `authorize`, mock adapter until RL05).
 
-## Source tree (planned only — no skeleton exists)
+## Source tree (Phase-3 skeleton landed; FSA modules still planned)
 
 Module names below are FSA §5 responsibilities, **not** folders/services.
-Do not map them 1:1 to repos/packages before the stack ADR.
-Phase-3 skeleton (2026-12-15): code lives under
-`src/main/java/com/freshstartaegis/core/` in domain/application/
-infrastructure-stubs packages (simulator, config validator, health
-evaluator, stub adapters) — layer packages only, no module mapping yet.
+Do not map them 1:1 to repos/packages — the skeleton uses layer packages only:
+
+```text
+src/main/java/com/freshstartaegis/core/
+  domain/          states/enums/records (WorkflowState, NormalizedEvent, Policy, Indicator, Session, ScanJob…)
+  application/     WorkflowSimulator, ConfigValidator, HealthEvaluator, NormalizationService,
+                   CorrelationService, PromotionService, PolicyLifecycleService, ThreatIntelService,
+                   EnrolmentService, SessionService, ExposureScanService, MediaVerificationService,
+                   LogRedactionService
+  infrastructure/  adapters/ (SuricataEveParser, ZeekLogParser, WazuhAlertParser,
+                   OpenSearchFixtureAdapter, MispFixtureAdapter, http/HttpTransport)
+                   stubs/ (StubIdentityPort, InMemoryEventRepository, FakeThreatIntelPort, FakeScanRunner)
+  presentation/    Main (stub demo entrypoint)
+src/test/java/...  181 tests (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
+```
 
 ```text
 (planned) Aegis Core | Network Intelligence | Threat Defense |

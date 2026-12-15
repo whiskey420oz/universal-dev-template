@@ -345,8 +345,12 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 
 ## Phase 3 — Interface build (stubs/mocks first)
 
-- [ ] Entry points (UI/routes/CLI/jobs) built against stub services — control-plane contracts only;
-      stubbed packet path never proves forwarding/inspection/throughput (DOM-4)
+- [x] Stub entry point (presentation Main CLI demo) + domain/application stub services:
+      simulator, config validator, health evaluator, normalization, correlation/promotion,
+      policy/threat-intel, enrolment, session, audit, scan jobs, media verification, log
+      redaction, vendor fixture adapters — 181 tests green (`./mvnw -B verify`, 2026-12-15).
+      UI/routes not built (no UI stack decided); stubbed packet path never proves
+      forwarding/inspection/throughput (DOM-4)
 
 ## Phase 4 — Services & integration
 

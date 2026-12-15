@@ -6,6 +6,7 @@ PURPOSE: Per-component SPDX verification for FSA §4 candidates (RL05 §6 gates)
   Pin exact shipped version/tag + re-fetch its LICENSE/NOTICE at wiring time;
   branch HEAD below is evidence, not a substitute for the shipped artefact audit.
 READ WHEN: Selecting/wiring any candidate component (Phase 4 gate, DOM-5/S7).
+FULL EVAL PROCEDURES: docs/component-evaluations.md (compat/perf/security/maintenance + lab gates).
 ```
 
 ## Summary

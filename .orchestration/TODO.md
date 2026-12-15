@@ -466,8 +466,21 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       denial) over findByTenant events + incidents(tenantId) only; deterministic content
       (all enum counts zero-filled) + SHA-256 hash stable across regenerations; EXPORTED audit
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 210, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Component-evaluation plans landed Task 26 (below)
 - [ ] NOT RUN: report storage/delivery/expiry links, pilot P-3/P-5, persistence, passing OWASP audit
       (NVD env still not set), datapath/vendor live adapters, RL06/RL07
+
+## Task 26 — Component evaluation plans (branch `docs/component-evaluations`)
+
+- [x] `docs/component-evaluations.md`: per-candidate compat/perf/security/maintenance procedures +
+      three independent wiring gates (legal/technical/RoE); Suricata mode-trigger bench plan,
+      Zeek tap+3rdparty inventory gate, Wazuh split-surface pinning, OpenSearch SoR decision owed,
+      MISP sync/tombstone/feed-vetting + AGPL counsel gate, scanner RoE/allow-list/egress-path
+      decisions, Naabu zero-NPSL verification hard gate
+- [x] Evidence: docs validator OK exit 0 (doc-level only — State A paper)
+- [ ] `[!]` Execution blocked on user: target HW + thresholds freeze (G0), lab segment/endpoints,
+      feed instances + licences, RoE signature, counsel reviews (Suricata/Wazuh/MISP bundling),
+      ADR-0005 acceptance + overload ADR for live wiring. All E-* lab procedures NOT RUN.
 
 ## Open unknowns / blocked items (never guess)
 

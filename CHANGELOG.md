@@ -138,6 +138,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   Amass/Nuclei/Naabu permissive-clean; Suricata GPL-2.0-only + Wazuh GPL/AGPL
   split + MISP AGPL need legal bundling review; Nmap NPSL probe data ⛔ excluded.
   Engineering research, not legal advice.
+- Component-evaluation plans (Task 26): `docs/component-evaluations.md` — per-candidate
+  compat/perf/security/maintenance lab procedures + three independent wiring gates
+  (legal / technical / RoE). Suricata+Wazuh+MISP bundling legal reviews owed;
+  Naabu NPSL zero-artefact verification; scanner active modes RoE-blocked. Paper only.
 - RL08 managed-SOC packet (Task 22): ADR-0009 Proposed + `docs/managed-soc-rl08.md`
   — (d)+(a) hybrid tenancy (tenantId reserved now, server-derived scope),
   outbound-only store-and-forward SOC channel, pull-based signed policy,

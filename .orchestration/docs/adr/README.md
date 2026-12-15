@@ -45,3 +45,4 @@ Rejected options and why.
 | [0001](0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed |
 | [0002](0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode (L2 + AF_PACKET baseline) | Accepted (paper decision) |
 | [0003](0003-hardware-platform-reliability.md) | HW platform classes + reliability requirements (RL03 provisional) | Proposed (provisional) |
+| [0004](0004-security-intelligence-architecture.md) | Security intelligence architecture + event schema v0.1 (RL04) | Proposed |

@@ -82,7 +82,9 @@ Amass/Nuclei/Naabu → async exposure-scan job port.
 
 **Aegis Core port sketch (contract-first; semantics TODO where marked):**
 event normalization (malformed → quarantine, never crash collector; dedupe by
-`(source, vendorEventId)`); policy evaluation returning
+`(sourceType, sensorId, vendorEventId)`; NormalizedEvent schema v0.1 +
+correlation/TI/enrolment contracts in `docs/security-intelligence-rl04.md`,
+ADR-0004 Proposed); policy evaluation returning
 allow / silent-drop / detect-only with `sensorUnavailable` surfaced distinctly
 so the configured fail-mode (DOM-3) decides — ownership Core-vs-sensor-local
 **Unknown-TODO**; policy lifecycle with audit record (`D3`); threat-intel fetch
@@ -189,11 +191,12 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0001](docs/adr/0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed (pending user approval) |
 | [ADR-0002](docs/adr/0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode: L2 + AF_PACKET RL07 baseline (conditional, unvalidated) | Accepted (paper decision, 2026-12-15; inputs deferred RL03/04/07) |
 | [ADR-0003](docs/adr/0003-hardware-platform-reliability.md) | HW platform classes + reliability requirements (provisional, no SKU/threshold/default) | Proposed (provisional pending user inputs + RL07) |
+| [ADR-0004](docs/adr/0004-security-intelligence-architecture.md) | Security intelligence: candidate placement, event schema v0.1, correlation, TI, enrolment contracts | Proposed (paper; overload policy needs acceptance pre-implementation) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM; fail-mode
 default + bypass/watchdog/HA finalization (RL03 provisional in ADR-0003;
 ADR-0002 owns mechanism/health vocabulary); Core language/OS lock;
-data stores/event schema/retention;
+data stores/retention (event schema v0.1 proposed in ADR-0004);
 auth + identity system of record; system-of-record + conflict policy;
 policy distribution/rollback mechanics; management-plane exposure;
 Zeek placement; multi-tenancy (RL08).

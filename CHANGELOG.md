@@ -35,6 +35,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   candidate classes, sizing worksheet, threshold register, FMEA sketch,
   B/R reliability test plan. No SKU/threshold/fail-mode default selected;
   selection provisional pending user HW + RL07 bench. NOT RUN.
+- ADR-0004 (Proposed) + RL04 security-intelligence packet (Task 4):
+  candidate placement, NormalizedEvent schema v0.1 (ECS-aligned),
+  deterministic correlation, cache-aside TI via policy lifecycle, stub
+  enrolment contracts, proposed overload policy, Phase-3 stub plan and
+  C1–C8/L1–L7 verification tables. No vendor selected; live auth RL05. NOT RUN.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

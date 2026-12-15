@@ -108,7 +108,8 @@ class OpenSearchFixtureAdapterTest {
         12345,
         443,
         "tcp",
-        null);
+        null,
+        "tenant-a");
   }
 
   private static final class FakeTransport implements HttpTransport {

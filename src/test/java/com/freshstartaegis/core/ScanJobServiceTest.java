@@ -28,7 +28,8 @@ class ScanJobServiceTest {
   void submitThenPollCompletesWithResultSummary() {
     ExposureScanService service = newService();
 
-    ScanJob submitted = service.submit(ScanKind.AMASS, "example.com", "key-1", "admin", AT);
+    ScanJob submitted =
+        service.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "admin", AT);
     Assertions.assertEquals("scan-1", submitted.jobId());
     Assertions.assertEquals(ScanKind.AMASS, submitted.kind());
     Assertions.assertEquals("example.com", submitted.target());
@@ -36,6 +37,7 @@ class ScanJobServiceTest {
     Assertions.assertEquals(AT, submitted.submittedAt());
     Assertions.assertEquals("admin", submitted.submittedBy());
     Assertions.assertEquals("key-1", submitted.idempotencyKey());
+    Assertions.assertEquals("tenant-a", submitted.tenantId());
     Assertions.assertNull(submitted.resultSummary());
 
     ScanJob polled = service.poll("scan-1", "admin", AT.plusSeconds(1));
@@ -51,10 +53,12 @@ class ScanJobServiceTest {
   @Test
   void idempotentResubmitReturnsSameJobWithoutNewJob() {
     ExposureScanService service = newService();
-    ScanJob first = service.submit(ScanKind.NUCLEI, "example.com", "key-1", "admin", AT);
+    ScanJob first =
+        service.submit(ScanKind.NUCLEI, "example.com", "tenant-a", "key-1", "admin", AT);
 
     ScanJob again =
-        service.submit(ScanKind.NUCLEI, "example.com", "key-1", "admin", AT.plusSeconds(1));
+        service.submit(
+            ScanKind.NUCLEI, "example.com", "tenant-a", "key-1", "admin", AT.plusSeconds(1));
 
     Assertions.assertSame(first, again);
     Assertions.assertEquals("scan-1", again.jobId());
@@ -67,16 +71,17 @@ class ScanJobServiceTest {
   @Test
   void sameKeyWithDifferentTargetOrKindIsConflictAndStoresNothingNew() {
     ExposureScanService service = newService();
-    service.submit(ScanKind.AMASS, "example.com", "key-1", "admin", AT);
+    service.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "admin", AT);
 
     IllegalArgumentException thrown =
         Assertions.assertThrows(
             IllegalArgumentException.class,
-            () -> service.submit(ScanKind.AMASS, "other.example", "key-1", "admin", AT));
+            () ->
+                service.submit(ScanKind.AMASS, "other.example", "tenant-a", "key-1", "admin", AT));
     Assertions.assertEquals("idempotency key conflict", thrown.getMessage());
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(ScanKind.NAABU, "example.com", "key-1", "admin", AT));
+        () -> service.submit(ScanKind.NAABU, "example.com", "tenant-a", "key-1", "admin", AT));
 
     Assertions.assertEquals(1, service.jobs().size());
     Assertions.assertEquals(ScanJobState.QUEUED, service.get("scan-1").state());
@@ -87,7 +92,7 @@ class ScanJobServiceTest {
   @Test
   void runnerFailureTargetEndsFailedAfterPollWithNullResult() {
     ExposureScanService service = newService();
-    service.submit(ScanKind.NAABU, "fail.example", "key-1", "admin", AT);
+    service.submit(ScanKind.NAABU, "fail.example", "tenant-a", "key-1", "admin", AT);
 
     ScanJob polled = service.poll("scan-1", "admin", AT.plusSeconds(1));
 
@@ -108,7 +113,7 @@ class ScanJobServiceTest {
   @Test
   void cancelQueuedWorksAndPollAfterwardsIsUnchanged() {
     ExposureScanService service = newService();
-    service.submit(ScanKind.NUCLEI, "example.com", "key-1", "admin", AT);
+    service.submit(ScanKind.NUCLEI, "example.com", "tenant-a", "key-1", "admin", AT);
 
     ScanJob cancelled = service.cancel("scan-1", "admin", AT.plusSeconds(1));
     Assertions.assertEquals(ScanJobState.CANCELLED, cancelled.state());
@@ -129,7 +134,7 @@ class ScanJobServiceTest {
   @Test
   void cancelCompletedIsRejected() {
     ExposureScanService service = newService();
-    service.submit(ScanKind.AMASS, "example.com", "key-1", "admin", AT);
+    service.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "admin", AT);
     service.poll("scan-1", "admin", AT.plusSeconds(1));
 
     Assertions.assertThrows(
@@ -142,7 +147,7 @@ class ScanJobServiceTest {
   @Test
   void pollCompletedAgainReturnsUnchangedWithoutAudit() {
     ExposureScanService service = newService();
-    service.submit(ScanKind.AMASS, "example.com", "key-1", "admin", AT);
+    service.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "admin", AT);
     service.poll("scan-1", "admin", AT.plusSeconds(1));
     int auditSize = service.auditTrail().size();
 
@@ -172,7 +177,8 @@ class ScanJobServiceTest {
     IllegalStateException thrown =
         Assertions.assertThrows(
             IllegalStateException.class,
-            () -> service.submit(ScanKind.AMASS, "example.com", "key-1", "intruder", AT));
+            () ->
+                service.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "intruder", AT));
 
     Assertions.assertEquals("unauthorized", thrown.getMessage());
     Assertions.assertTrue(service.jobs().isEmpty());
@@ -206,7 +212,7 @@ class ScanJobServiceTest {
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(ScanKind.AMASS, "example.com", "key-1", "  ", AT));
+        () -> service.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "  ", AT));
 
     Assertions.assertTrue(service.jobs().isEmpty());
     Assertions.assertTrue(service.auditTrail().isEmpty());
@@ -218,19 +224,19 @@ class ScanJobServiceTest {
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(ScanKind.AMASS, " ", "key-1", "admin", AT));
+        () -> service.submit(ScanKind.AMASS, " ", "tenant-a", "key-1", "admin", AT));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(ScanKind.AMASS, null, "key-1", "admin", AT));
+        () -> service.submit(ScanKind.AMASS, null, "tenant-a", "key-1", "admin", AT));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(ScanKind.AMASS, "example.com", " ", "admin", AT));
+        () -> service.submit(ScanKind.AMASS, "example.com", "tenant-a", " ", "admin", AT));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(ScanKind.AMASS, "example.com", null, "admin", AT));
+        () -> service.submit(ScanKind.AMASS, "example.com", "tenant-a", null, "admin", AT));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(null, "example.com", "key-1", "admin", AT));
+        () -> service.submit(null, "example.com", "tenant-a", "key-1", "admin", AT));
 
     Assertions.assertTrue(service.jobs().isEmpty());
     Assertions.assertTrue(service.auditTrail().isEmpty());
@@ -239,13 +245,13 @@ class ScanJobServiceTest {
   @Test
   void jobIdsAreDeterministicAndOnlyNewJobsConsumeSequence() {
     ExposureScanService service = newService();
-    service.submit(ScanKind.AMASS, "a.example", "key-1", "admin", AT);
-    service.submit(ScanKind.AMASS, "a.example", "key-1", "admin", AT);
+    service.submit(ScanKind.AMASS, "a.example", "tenant-a", "key-1", "admin", AT);
+    service.submit(ScanKind.AMASS, "a.example", "tenant-a", "key-1", "admin", AT);
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.submit(ScanKind.AMASS, "b.example", "key-1", "admin", AT));
+        () -> service.submit(ScanKind.AMASS, "b.example", "tenant-a", "key-1", "admin", AT));
 
-    ScanJob second = service.submit(ScanKind.NAABU, "b.example", "key-2", "admin", AT);
+    ScanJob second = service.submit(ScanKind.NAABU, "b.example", "tenant-a", "key-2", "admin", AT);
 
     Assertions.assertEquals("scan-2", second.jobId());
     Assertions.assertEquals(
@@ -264,7 +270,7 @@ class ScanJobServiceTest {
   @Test
   void jobsAndAuditTrailAreUnmodifiableCopies() {
     ExposureScanService service = newService();
-    service.submit(ScanKind.AMASS, "example.com", "key-1", "admin", AT);
+    service.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "admin", AT);
 
     Assertions.assertThrows(
         UnsupportedOperationException.class,
@@ -280,10 +286,14 @@ class ScanJobServiceTest {
                         AT,
                         "admin",
                         "key-9",
-                        null)));
+                        null,
+                        "tenant-a")));
     Assertions.assertThrows(
         UnsupportedOperationException.class,
-        () -> service.auditTrail().add(new AuditRecord("admin", "X", "scan-1", AT, null)));
+        () ->
+            service
+                .auditTrail()
+                .add(new AuditRecord("admin", "X", "scan-1", AT, null, "tenant-a")));
     Assertions.assertEquals(1, service.jobs().size());
   }
 }

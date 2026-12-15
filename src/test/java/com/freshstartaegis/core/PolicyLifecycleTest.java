@@ -211,6 +211,6 @@ class PolicyLifecycleTest {
   }
 
   private static Policy draft(String policyId) {
-    return new Policy(policyId, "1.0", "BLOCK", null, PolicyState.DRAFT);
+    return new Policy(policyId, "1.0", "BLOCK", null, PolicyState.DRAFT, "tenant-a");
   }
 }

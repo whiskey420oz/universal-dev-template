@@ -29,10 +29,23 @@ import java.time.Instant;
  *
  * <p>Malformed JSON, a non-object line, or a missing/non-numeric {@code ts} is quarantined via
  * {@link QuarantineException} rather than producing a partial event.
+ *
+ * <p>Tenant (ADR-0009 section 4): the parser is bound to one server-derived {@code tenantId} at
+ * construction (blank raises {@link IllegalArgumentException}) and stamps it on every produced
+ * {@link VendorEvent}; the tenant never comes from the Zeek payload.
  */
 public final class ZeekLogParser {
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
+
+  private final String tenantId;
+
+  public ZeekLogParser(String tenantId) {
+    if (tenantId == null || tenantId.isBlank()) {
+      throw new IllegalArgumentException("tenantId must not be null or blank");
+    }
+    this.tenantId = tenantId;
+  }
 
   public VendorEvent parse(String jsonLine) {
     JsonNode root = readObject(jsonLine);
@@ -55,7 +68,8 @@ public final class ZeekLogParser {
         id == null ? null : portOrNull(id.get("orig_p")),
         id == null ? null : portOrNull(id.get("resp_p")),
         id == null ? null : stringified(id.get("proto")),
-        null);
+        null,
+        tenantId);
   }
 
   private static JsonNode readObject(String jsonLine) {

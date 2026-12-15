@@ -45,6 +45,7 @@ class MispFixtureAdapterTest {
     Assertions.assertEquals(NOW, first.fetchedAt());
     Assertions.assertNull(first.validUntil());
     Assertions.assertFalse(first.revoked());
+    Assertions.assertEquals("global", first.tenantId());
 
     Indicator second = indicators.get(1);
     Assertions.assertEquals("22222222-2222-2222-2222-222222222222", second.sourceRecordId());
@@ -61,11 +62,12 @@ class MispFixtureAdapterTest {
     Assertions.assertEquals(2, service.refresh(adapter.fetchIndicators(NOW)));
 
     Assertions.assertEquals(
-        IntelState.FRESH, service.lookup("ip-dst", "203.0.113.10", NOW).orElseThrow().state());
+        IntelState.FRESH,
+        service.lookup("ip-dst", "203.0.113.10", "tenant-a", NOW).orElseThrow().state());
     Assertions.assertEquals(
         IntelState.FRESH,
         service
-            .lookup("domain", "example.test", NOW.plus(Duration.ofHours(1)))
+            .lookup("domain", "example.test", "tenant-a", NOW.plus(Duration.ofHours(1)))
             .orElseThrow()
             .state());
   }

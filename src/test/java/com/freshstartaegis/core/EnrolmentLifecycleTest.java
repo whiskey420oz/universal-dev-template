@@ -36,7 +36,7 @@ class EnrolmentLifecycleTest {
   @Test
   void happyPathDiscoverToActiveIsAuditedInOrder() {
     EnrolmentService service = new EnrolmentService(new AllowAdminIdentityPort());
-    service.discover("ep-1", "agent-1", "vault/agent-1", "admin", AT);
+    service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
     service.beginEnrolment("ep-1", "admin", AT.plusSeconds(1));
     service.startEnrolment("ep-1", "admin", AT.plusSeconds(2));
     service.markAuthenticated("ep-1", "admin", AT.plusSeconds(3));
@@ -62,7 +62,7 @@ class EnrolmentLifecycleTest {
   @Test
   void illegalSkipFromDiscoveredToActiveIsRejectedAndStateUnchanged() {
     EnrolmentService service = new EnrolmentService(new AllowAdminIdentityPort());
-    service.discover("ep-1", "agent-1", "vault/agent-1", "admin", AT);
+    service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     Assertions.assertThrows(
         IllegalStateException.class, () -> service.markActive("ep-1", "admin", AT.plusSeconds(1)));
@@ -73,10 +73,12 @@ class EnrolmentLifecycleTest {
   @Test
   void duplicateDiscoverReturnsExistingRecordUnchanged() {
     EnrolmentService service = new EnrolmentService(new AllowAdminIdentityPort());
-    EnrolmentRecord first = service.discover("ep-1", "agent-1", "vault/agent-1", "admin", AT);
+    EnrolmentRecord first =
+        service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     EnrolmentRecord again =
-        service.discover("ep-1", "agent-other", "vault/other", "admin", AT.plusSeconds(1));
+        service.discover(
+            "ep-1", "agent-other", "vault/other", "tenant-a", "admin", AT.plusSeconds(1));
 
     Assertions.assertSame(first, again);
     Assertions.assertEquals("agent-1", again.agentName());
@@ -94,7 +96,7 @@ class EnrolmentLifecycleTest {
     IllegalStateException thrown =
         Assertions.assertThrows(
             IllegalStateException.class,
-            () -> service.discover("ep-1", "agent-1", "vault/agent-1", "intruder", AT));
+            () -> service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "intruder", AT));
 
     Assertions.assertEquals("unauthorized", thrown.getMessage());
     Assertions.assertTrue(service.endpoints().isEmpty());
@@ -109,7 +111,7 @@ class EnrolmentLifecycleTest {
   @Test
   void deniedActorTransitionLeavesStateUnchanged() {
     EnrolmentService service = new EnrolmentService(new AllowAdminIdentityPort());
-    service.discover("ep-1", "agent-1", "vault/agent-1", "admin", AT);
+    service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     Assertions.assertThrows(
         IllegalStateException.class,
@@ -127,7 +129,7 @@ class EnrolmentLifecycleTest {
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.discover("ep-1", "agent-1", "vault/agent-1", "  ", AT));
+        () -> service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "  ", AT));
 
     Assertions.assertTrue(service.endpoints().isEmpty());
     Assertions.assertTrue(service.auditTrail().isEmpty());
@@ -193,7 +195,7 @@ class EnrolmentLifecycleTest {
   @Test
   void rejectFromDiscoveredIsTerminal() {
     EnrolmentService service = new EnrolmentService(new AllowAdminIdentityPort());
-    service.discover("ep-1", "agent-1", "vault/agent-1", "admin", AT);
+    service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     EnrolmentRecord rejected = service.reject("ep-1", "admin", AT.plusSeconds(1));
 
@@ -212,9 +214,11 @@ class EnrolmentLifecycleTest {
     Assertions.assertThrows(
         IllegalArgumentException.class, () -> service.beginEnrolment("missing", "admin", AT));
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> service.discover(" ", "agent-1", null, "admin", AT));
+        IllegalArgumentException.class,
+        () -> service.discover(" ", "agent-1", null, "tenant-a", "admin", AT));
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> service.discover(null, "agent-1", null, "admin", AT));
+        IllegalArgumentException.class,
+        () -> service.discover(null, "agent-1", null, "tenant-a", "admin", AT));
     Assertions.assertThrows(IllegalArgumentException.class, () -> service.get(null));
   }
 
@@ -228,16 +232,19 @@ class EnrolmentLifecycleTest {
         () ->
             service
                 .endpoints()
-                .add(new EnrolmentRecord("ep-2", null, EnrolmentState.DISCOVERED, null, null)));
+                .add(
+                    new EnrolmentRecord(
+                        "ep-2", null, EnrolmentState.DISCOVERED, null, null, "tenant-a")));
     Assertions.assertThrows(
         UnsupportedOperationException.class,
-        () -> service.auditTrail().add(new AuditRecord("admin", "X", "ep-1", AT, null)));
+        () ->
+            service.auditTrail().add(new AuditRecord("admin", "X", "ep-1", AT, null, "tenant-a")));
     Assertions.assertEquals(1, service.endpoints().size());
   }
 
   private static EnrolmentRecord activeEndpoint(
       EnrolmentService service, String endpointId, Instant at) {
-    service.discover(endpointId, "agent-1", "vault/agent-1", "admin", at);
+    service.discover(endpointId, "agent-1", "vault/agent-1", "tenant-a", "admin", at);
     service.beginEnrolment(endpointId, "admin", at.plusSeconds(1));
     service.startEnrolment(endpointId, "admin", at.plusSeconds(2));
     service.markAuthenticated(endpointId, "admin", at.plusSeconds(3));

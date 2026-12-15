@@ -10,6 +10,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -35,6 +36,19 @@ import java.util.Set;
  * when it recovers a {@code DEGRADED} endpoint to {@code ACTIVE} — an already-{@code ACTIVE}
  * endpoint records no heartbeat audit entry. The {@link #get(String)} lookup returns the record or
  * raises {@link IllegalArgumentException} for an unknown endpoint id.
+ *
+ * <p>Tenant (ADR-0009 section 4): {@link #discover(String, String, String, String, String,
+ * Instant)} takes the server-derived {@code tenantId} (before {@code actor}); validation order is
+ * blank actor, authorization, then field checks, so a blank tenant raises {@link
+ * IllegalArgumentException} only after the gate (an unauthorized actor still gets the {@code
+ * AUTH_DENIED} rejection first). Every audit record carries the record's tenant; an {@code
+ * AUTH_DENIED} audit carries the attempted tenant for {@code discover} (the tenant the caller tried
+ * to enrol under) and the existing record's tenant for transitions when known, else {@code null}.
+ * The scoped {@link #get(String, String)} / {@link #endpoints(String)} fail closed (unknown id and
+ * tenant mismatch indistinguishable; a blank tenant matches nothing); the unscoped {@link
+ * #get(String)} / {@link #endpoints()} remain only as legacy-stub compatibility (RL08 packet).
+ * Endpoint ids stay globally keyed in this stub (duplicate discovery is idempotent by endpoint id
+ * regardless of tenant); per-tenant keying of discovery is deferred.
  */
 public final class EnrolmentService {
 
@@ -52,17 +66,24 @@ public final class EnrolmentService {
   }
 
   public EnrolmentRecord discover(
-      String endpointId, String agentName, String credentialRef, String actor, Instant at) {
-    requireAuthorized(actor, endpointId, at);
+      String endpointId,
+      String agentName,
+      String credentialRef,
+      String tenantId,
+      String actor,
+      Instant at) {
+    requireAuthorized(actor, endpointId, at, blankToNull(tenantId));
     requireNonBlank(endpointId, "endpointId");
+    requireNonBlank(tenantId, "tenantId");
     EnrolmentRecord existing = endpoints.get(endpointId);
     if (existing != null) {
       return existing;
     }
     EnrolmentRecord created =
-        new EnrolmentRecord(endpointId, agentName, EnrolmentState.DISCOVERED, null, credentialRef);
+        new EnrolmentRecord(
+            endpointId, agentName, EnrolmentState.DISCOVERED, null, credentialRef, tenantId);
     endpoints.put(endpointId, created);
-    addAudit(actor, "DISCOVER", endpointId, at, null);
+    addAudit(actor, "DISCOVER", endpointId, at, null, tenantId);
     return created;
   }
 
@@ -189,20 +210,56 @@ public final class EnrolmentService {
    * {@code at}. Audits {@code HEARTBEAT} only on recovery from {@code DEGRADED}.
    */
   public EnrolmentRecord heartbeat(String endpointId, String actor, Instant at) {
-    requireAuthorized(actor, endpointId, at);
+    requireAuthorized(actor, endpointId, at, tenantOfRecord(endpointId));
     return doHeartbeat(endpointId, actor, at);
   }
 
   /**
-   * Returns the record for {@code endpointId}; unknown ids raise {@link IllegalArgumentException}.
+   * Legacy unscoped lookup kept only for stub compatibility (RL08 packet): returns the record
+   * regardless of tenant. New callers must use {@link #get(String, String)}. Unknown ids raise
+   * {@link IllegalArgumentException}.
    */
   public EnrolmentRecord get(String endpointId) {
     return requireRecord(endpointId);
   }
 
-  /** Returns an unmodifiable copy of all enrolment records, in discovery order. */
+  /**
+   * Tenant-scoped lookup (ADR-0009 section 4): returns the record only when it exists and belongs
+   * to {@code tenantId}. An unknown id and a tenant mismatch (including a blank tenant) raise the
+   * same indistinguishable {@link IllegalArgumentException}.
+   */
+  public EnrolmentRecord get(String endpointId, String tenantId) {
+    EnrolmentRecord record = endpoints.get(endpointId);
+    if (record == null || !Objects.equals(record.tenantId(), tenantId)) {
+      throw new IllegalArgumentException("unknown endpointId: " + endpointId);
+    }
+    return record;
+  }
+
+  /**
+   * Legacy unscoped listing kept only for stub compatibility (RL08 packet): returns an unmodifiable
+   * copy of all enrolment records, in discovery order. New callers must use {@link
+   * #endpoints(String)}.
+   */
   public List<EnrolmentRecord> endpoints() {
     return List.copyOf(endpoints.values());
+  }
+
+  /**
+   * Tenant-scoped listing (ADR-0009 section 4): unmodifiable copy of the records belonging to
+   * {@code tenantId}, in discovery order; a null/blank tenant matches nothing (fail-closed).
+   */
+  public List<EnrolmentRecord> endpoints(String tenantId) {
+    if (tenantId == null || tenantId.isBlank()) {
+      return List.of();
+    }
+    List<EnrolmentRecord> matches = new ArrayList<>();
+    for (EnrolmentRecord record : endpoints.values()) {
+      if (tenantId.equals(record.tenantId())) {
+        matches.add(record);
+      }
+    }
+    return List.copyOf(matches);
   }
 
   public List<AuditRecord> auditTrail() {
@@ -219,7 +276,7 @@ public final class EnrolmentService {
     EnrolmentRecord updated = current.withState(EnrolmentState.ACTIVE).withLastSeen(at);
     endpoints.put(endpointId, updated);
     if (recovered) {
-      addAudit(auditActor, "HEARTBEAT", endpointId, at, null);
+      addAudit(auditActor, "HEARTBEAT", endpointId, at, null, updated.tenantId());
     }
     return updated;
   }
@@ -232,7 +289,7 @@ public final class EnrolmentService {
       Instant at,
       String action,
       boolean setLastSeenAt) {
-    requireAuthorized(actor, endpointId, at);
+    requireAuthorized(actor, endpointId, at, tenantOfRecord(endpointId));
     EnrolmentRecord current = requireRecord(endpointId);
     if (!allowedFrom.contains(current.state())) {
       throw new IllegalStateException(
@@ -243,14 +300,14 @@ public final class EnrolmentService {
       updated = updated.withLastSeen(at);
     }
     endpoints.put(endpointId, updated);
-    addAudit(actor, action, endpointId, at, null);
+    addAudit(actor, action, endpointId, at, null, updated.tenantId());
     return updated;
   }
 
-  private void requireAuthorized(String actor, String endpointId, Instant at) {
+  private void requireAuthorized(String actor, String endpointId, Instant at, String tenantId) {
     requireNonBlank(actor, "actor");
     if (!identityPort.authorize(actor, MANAGE_ACTION)) {
-      addAudit(actor, "AUTH_DENIED", endpointId, at, null);
+      addAudit(actor, "AUTH_DENIED", endpointId, at, null, tenantId);
       throw new IllegalStateException("unauthorized");
     }
   }
@@ -264,8 +321,22 @@ public final class EnrolmentService {
     return record;
   }
 
-  private void addAudit(String actor, String action, String targetId, Instant at, String detail) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail));
+  private void addAudit(
+      String actor, String action, String targetId, Instant at, String detail, String tenantId) {
+    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+  }
+
+  /** Tenant of the stored record, or {@code null} when unknown (for denied audits). */
+  private String tenantOfRecord(String endpointId) {
+    if (endpointId == null) {
+      return null;
+    }
+    EnrolmentRecord record = endpoints.get(endpointId);
+    return record == null ? null : blankToNull(record.tenantId());
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
   }
 
   private static void requireNonBlank(String value, String fieldName) {

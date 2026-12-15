@@ -15,12 +15,21 @@ import java.time.Instant;
  *
  * <p>Revocation is made by copying via {@link #withRevoked()}; the lifecycle rules themselves live
  * in {@code SessionService}.
+ *
+ * <p>{@code tenantId} (ADR-0009 section 4 reservation) is the last component, nullable in this
+ * record itself; {@code SessionService.createSession} rejects a blank tenant and rotation preserves
+ * the original session's tenant.
  */
 public record SessionRecord(
-    String sessionId, String subjectRef, Instant createdAt, Instant expiresAt, boolean revoked) {
+    String sessionId,
+    String subjectRef,
+    Instant createdAt,
+    Instant expiresAt,
+    boolean revoked,
+    String tenantId) {
 
   /** Returns a copy of this record marked revoked. */
   public SessionRecord withRevoked() {
-    return new SessionRecord(sessionId, subjectRef, createdAt, expiresAt, true);
+    return new SessionRecord(sessionId, subjectRef, createdAt, expiresAt, true, tenantId);
   }
 }

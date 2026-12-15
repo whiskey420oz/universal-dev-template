@@ -29,7 +29,8 @@ public final class Main {
             null,
             null,
             null,
-            null);
+            null,
+            "stub-tenant");
     NormalizedEvent normalized = new NormalizationService().normalize(vendorEvent);
     InMemoryEventRepository repository = new InMemoryEventRepository();
     NormalizedEvent saved = repository.save(normalized);

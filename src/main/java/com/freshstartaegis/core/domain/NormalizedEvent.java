@@ -14,6 +14,11 @@ import java.time.Instant;
  * eventTimeObserved} is the sensor-claimed time and {@code eventTimeIngested} the Core receipt time
  * (the stub normalizer sets both to the observed time for replay determinism; see {@code
  * NormalizationService}).
+ *
+ * <p>{@code tenantId} (ADR-0009 section 4 reservation) is the last component and is nullable in
+ * this record itself; enforcement lives at the ingestion/repository boundaries ({@code
+ * NormalizationService} quarantines a blank tenant, {@code InMemoryEventRepository} rejects it),
+ * and correlation never merges events across tenants (or with a null/blank tenant).
  */
 public record NormalizedEvent(
     String schemaVersion,
@@ -34,4 +39,5 @@ public record NormalizedEvent(
     Integer srcPort,
     Integer dstPort,
     String protocol,
-    String indicatorRef) {}
+    String indicatorRef,
+    String tenantId) {}

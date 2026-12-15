@@ -21,12 +21,13 @@ class WazuhAlertParserTest {
       "{\"id\":\"wazuh-alert-1\",\"timestamp\":\"2026-12-15T00:01:00+00:00\","
           + "\"agent\":{\"name\":\"host-b\"},\"rule\":{\"id\":1002,\"level\":\"high\"}}";
 
-  private final WazuhAlertParser parser = new WazuhAlertParser();
+  private final WazuhAlertParser parser = new WazuhAlertParser("tenant-a");
   private final NormalizationService normalization = new NormalizationService();
 
   @Test
   void alertMapsAgentRuleAndSeverityWithNullVerdict() {
     VendorEvent event = parser.parse(ALERT);
+    Assertions.assertEquals("tenant-a", event.tenantId());
     Assertions.assertEquals("wazuh", event.sourceType());
     Assertions.assertEquals("007", event.sensorId());
     Assertions.assertEquals("007-2026-12-15T00:00:00Z", event.vendorEventId());

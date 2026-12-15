@@ -114,6 +114,7 @@ class NormalizationTest {
     Assertions.assertEquals("rule-1", normalized.ruleId());
     Assertions.assertEquals("1.0", normalized.ruleVersion());
     Assertions.assertEquals("high", normalized.vendorSeverityRaw());
+    Assertions.assertEquals("tenant-a", normalized.tenantId());
   }
 
   @Test
@@ -143,7 +144,8 @@ class NormalizationTest {
         null,
         null,
         null,
-        null);
+        null,
+        "tenant-a");
   }
 
   private static VendorEvent vendorEventWithVendorId(String vendorEventId) {
@@ -168,6 +170,7 @@ class NormalizationTest {
         null,
         null,
         null,
-        null);
+        null,
+        "tenant-a");
   }
 }

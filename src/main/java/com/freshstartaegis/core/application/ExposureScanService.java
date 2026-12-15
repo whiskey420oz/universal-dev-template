@@ -53,8 +53,17 @@ import java.util.Map;
  * Polling an already {@code COMPLETED}/{@code FAILED}/{@code CANCELLED} job returns it unchanged
  * and writes no audit record. Unknown job ids raise {@link IllegalArgumentException} from {@link
  * #poll}, {@link #cancel} and {@link #get}; cancelling a non-{@code QUEUED} job raises {@link
- * IllegalStateException}. Submission field checks ({@code kind} non-null, {@code target} and
- * idempotency key non-blank) run after the authorization gate.
+ * IllegalStateException}. Submission field checks ({@code kind} non-null, {@code target}, {@code
+ * tenantId} and idempotency key non-blank) run after the authorization gate.
+ *
+ * <p>Tenant (ADR-0009 section 4): {@link #submit(ScanKind, String, String, String, String,
+ * Instant)} takes the server-derived {@code tenantId} after {@code target} and before {@code
+ * idempotencyKey}; a blank tenant raises {@link IllegalArgumentException} after the gate. The
+ * submitted {@link ScanJob} carries the tenant and every audit record carries the job's tenant; an
+ * {@code AUTH_DENIED} {@code SUBMIT} audit carries the attempted tenant, and denied {@code
+ * POLL}/{@code CANCEL} audits carry the existing job's tenant when known, else {@code null}. The
+ * idempotency match now also requires the same tenant: resubmitting a key under a different tenant
+ * is an idempotency-key conflict rather than returning another tenant's job.
  */
 public final class ExposureScanService {
 
@@ -78,17 +87,31 @@ public final class ExposureScanService {
   }
 
   public ScanJob submit(
-      ScanKind kind, String target, String idempotencyKey, String actor, Instant at) {
-    requireAuthorized(actor, "SUBMIT", idempotencyKey != null ? idempotencyKey : "scan", at);
+      ScanKind kind,
+      String target,
+      String tenantId,
+      String idempotencyKey,
+      String actor,
+      Instant at) {
+    requireAuthorized(
+        actor,
+        "SUBMIT",
+        idempotencyKey != null ? idempotencyKey : "scan",
+        at,
+        blankToNull(tenantId));
     if (kind == null) {
       throw new IllegalArgumentException("kind must not be null");
     }
     requireNonBlank(target, "target");
+    requireNonBlank(tenantId, "tenantId");
     requireNonBlank(idempotencyKey, "idempotencyKey");
     for (ScanJob existing : jobs.values()) {
       if (existing.idempotencyKey().equals(idempotencyKey)) {
-        if (existing.kind() == kind && existing.target().equals(target)) {
-          addAudit(actor, "SUBMIT_DEDUPED", existing.jobId(), at, null);
+        if (existing.kind() == kind
+            && existing.target().equals(target)
+            && existing.tenantId() != null
+            && existing.tenantId().equals(tenantId)) {
+          addAudit(actor, "SUBMIT_DEDUPED", existing.jobId(), at, null, existing.tenantId());
           return existing;
         }
         throw new IllegalArgumentException("idempotency key conflict");
@@ -96,44 +119,45 @@ public final class ExposureScanService {
     }
     String jobId = "scan-" + (++nextSequence);
     ScanJob created =
-        new ScanJob(jobId, kind, target, ScanJobState.QUEUED, at, actor, idempotencyKey, null);
+        new ScanJob(
+            jobId, kind, target, ScanJobState.QUEUED, at, actor, idempotencyKey, null, tenantId);
     jobs.put(jobId, created);
-    addAudit(actor, "SUBMIT", jobId, at, null);
+    addAudit(actor, "SUBMIT", jobId, at, null, tenantId);
     return created;
   }
 
   public ScanJob poll(String jobId, String actor, Instant at) {
-    requireAuthorized(actor, "POLL", jobId, at);
+    requireAuthorized(actor, "POLL", jobId, at, tenantOfJob(jobId));
     ScanJob current = requireJob(jobId);
     if (current.state() != ScanJobState.QUEUED) {
       return current;
     }
     ScanJob running = current.withState(ScanJobState.RUNNING);
     jobs.put(jobId, running);
-    addAudit(actor, "RUNNING", jobId, at, null);
+    addAudit(actor, "RUNNING", jobId, at, null, current.tenantId());
     try {
       String result = scanRunnerPort.run(current.kind(), current.target());
       ScanJob completed = running.withStateAndResult(ScanJobState.COMPLETED, result);
       jobs.put(jobId, completed);
-      addAudit(actor, "COMPLETED", jobId, at, result);
+      addAudit(actor, "COMPLETED", jobId, at, result, current.tenantId());
       return completed;
     } catch (RuntimeException e) {
       ScanJob failed = running.withStateAndResult(ScanJobState.FAILED, null);
       jobs.put(jobId, failed);
-      addAudit(actor, "FAILED", jobId, at, e.getMessage());
+      addAudit(actor, "FAILED", jobId, at, e.getMessage(), current.tenantId());
       return failed;
     }
   }
 
   public ScanJob cancel(String jobId, String actor, Instant at) {
-    requireAuthorized(actor, "CANCEL", jobId, at);
+    requireAuthorized(actor, "CANCEL", jobId, at, tenantOfJob(jobId));
     ScanJob current = requireJob(jobId);
     if (current.state() != ScanJobState.QUEUED) {
       throw new IllegalStateException("job must be QUEUED to cancel: " + jobId);
     }
     ScanJob cancelled = current.withState(ScanJobState.CANCELLED);
     jobs.put(jobId, cancelled);
-    addAudit(actor, "CANCEL", jobId, at, null);
+    addAudit(actor, "CANCEL", jobId, at, null, current.tenantId());
     return cancelled;
   }
 
@@ -151,10 +175,11 @@ public final class ExposureScanService {
     return List.copyOf(auditRecords);
   }
 
-  private void requireAuthorized(String actor, String action, String targetIdForAudit, Instant at) {
+  private void requireAuthorized(
+      String actor, String action, String targetIdForAudit, Instant at, String tenantIdForAudit) {
     requireNonBlank(actor, "actor");
     if (!identityPort.authorize(actor, MANAGE_ACTION)) {
-      addAudit(actor, "AUTH_DENIED", targetIdForAudit, at, action);
+      addAudit(actor, "AUTH_DENIED", targetIdForAudit, at, action, tenantIdForAudit);
       throw new IllegalStateException("unauthorized");
     }
   }
@@ -168,8 +193,22 @@ public final class ExposureScanService {
     return job;
   }
 
-  private void addAudit(String actor, String action, String targetId, Instant at, String detail) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail));
+  private void addAudit(
+      String actor, String action, String targetId, Instant at, String detail, String tenantId) {
+    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+  }
+
+  /** Tenant of the stored job, or {@code null} when unknown (for denied audits). */
+  private String tenantOfJob(String jobId) {
+    if (jobId == null) {
+      return null;
+    }
+    ScanJob job = jobs.get(jobId);
+    return job == null ? null : blankToNull(job.tenantId());
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
   }
 
   private static void requireNonBlank(String value, String fieldName) {

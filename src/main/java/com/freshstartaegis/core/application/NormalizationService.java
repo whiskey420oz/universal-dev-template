@@ -11,16 +11,23 @@ import java.util.UUID;
 /**
  * Converts a {@link VendorEvent} into a {@link NormalizedEvent} (schema v0.1, RL04 section 2).
  *
- * <p>Malformed input (blank/null {@code sourceType}, {@code sensorId} or {@code vendorEventId}, or
- * a null {@code observedAt}) is quarantined via {@link QuarantineException}; no partial event is
- * ever produced.
+ * <p>Malformed input (blank/null {@code sourceType}, {@code sensorId}, {@code vendorEventId} or
+ * {@code tenantId}, or a null {@code observedAt}) is quarantined via {@link QuarantineException};
+ * no partial event is ever produced.
+ *
+ * <p>Tenant (ADR-0009 section 4): {@code tenantId} is server-derived at ingestion (bound to the
+ * authenticated sensor/tenant context by the ingestion adapter), never taken from the
+ * client/vendor-supplied payload, so a blank tenant quarantines rather than producing an unscoped
+ * event that could merge or be stored across tenants. The tenant is passed through verbatim to the
+ * {@link NormalizedEvent}.
  *
  * <p>Determinism: {@code eventId} is a name-based UUID over {@code
- * sourceType|sensorId|vendorEventId}, so redelivery of the same vendor event yields the same id and
- * is deduped by the repository (idempotent, replayable). For the same reason {@code
- * eventTimeIngested} is set to {@code observedAt} rather than the wall clock: a stub normalizer
- * that stamped {@code Instant.now()} would make replay and tests non-deterministic. A production
- * adapter would stamp the real receipt time at its ingestion boundary.
+ * tenantId|sourceType|sensorId|vendorEventId}, so redelivery of the same vendor event yields the
+ * same id and is deduped by the repository (idempotent, replayable); the same vendor id under a
+ * different tenant is a different event. For the same reason {@code eventTimeIngested} is set to
+ * {@code observedAt} rather than the wall clock: a stub normalizer that stamped {@code
+ * Instant.now()} would make replay and tests non-deterministic. A production adapter would stamp
+ * the real receipt time at its ingestion boundary.
  */
 public final class NormalizationService {
 
@@ -33,11 +40,18 @@ public final class NormalizationService {
     requireNonBlank(vendorEvent.sourceType(), "sourceType");
     requireNonBlank(vendorEvent.sensorId(), "sensorId");
     requireNonBlank(vendorEvent.vendorEventId(), "vendorEventId");
+    requireNonBlank(vendorEvent.tenantId(), "tenantId");
     if (vendorEvent.observedAt() == null) {
       throw new QuarantineException("observedAt must not be null: event time is required");
     }
     String dedupeBasis =
-        vendorEvent.sourceType() + "|" + vendorEvent.sensorId() + "|" + vendorEvent.vendorEventId();
+        vendorEvent.tenantId()
+            + "|"
+            + vendorEvent.sourceType()
+            + "|"
+            + vendorEvent.sensorId()
+            + "|"
+            + vendorEvent.vendorEventId();
     String eventId =
         UUID.nameUUIDFromBytes(dedupeBasis.getBytes(StandardCharsets.UTF_8)).toString();
     return new NormalizedEvent(
@@ -63,7 +77,8 @@ public final class NormalizationService {
         vendorEvent.protocol() == null
             ? null
             : vendorEvent.protocol().trim().toLowerCase(Locale.ROOT),
-        vendorEvent.indicatorRef());
+        vendorEvent.indicatorRef(),
+        vendorEvent.tenantId());
   }
 
   /**

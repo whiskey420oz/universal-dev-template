@@ -46,7 +46,7 @@ class AuditCompletenessTest {
   void enrolmentHappyChainProducesExactlyOneAuditRecordPerTransition() {
     EnrolmentService service = new EnrolmentService(new AllowAllIdentityPort());
 
-    service.discover("ep-1", "agent-1", "vault/agent-1", "admin", AT);
+    service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
     assertLastAudit(service.auditTrail(), "DISCOVER", 1);
     service.beginEnrolment("ep-1", "admin", AT.plusSeconds(1));
     assertLastAudit(service.auditTrail(), "BEGIN_ENROLMENT", 2);
@@ -74,7 +74,7 @@ class AuditCompletenessTest {
   @Test
   void policyChainViaApproveExceptionProducesExactlyOneAuditRecordPerTransition() {
     PolicyLifecycleService service = new PolicyLifecycleService(new AllowAllIdentityPort());
-    Policy draft = new Policy("policy-1", "1.0", "BLOCK", null, PolicyState.DRAFT);
+    Policy draft = new Policy("policy-1", "1.0", "BLOCK", null, PolicyState.DRAFT, "tenant-a");
 
     service.propose(draft, "analyst", AT);
     assertLastAudit(service.auditTrail(), "PROPOSE", 1);
@@ -100,7 +100,7 @@ class AuditCompletenessTest {
     IllegalStateException thrown =
         Assertions.assertThrows(
             IllegalStateException.class,
-            () -> service.discover("ep-1", "agent-1", "vault/agent-1", "intruder", AT));
+            () -> service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "intruder", AT));
 
     Assertions.assertEquals("unauthorized", thrown.getMessage());
     Assertions.assertTrue(service.endpoints().isEmpty());
@@ -113,7 +113,7 @@ class AuditCompletenessTest {
   @Test
   void deniedEnrolmentTransitionAddsAuthDeniedAndLeavesStateUnchanged() {
     EnrolmentService service = new EnrolmentService(new AdminOnlyIdentityPort());
-    service.discover("ep-1", "agent-1", "vault/agent-1", "admin", AT);
+    service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     Assertions.assertThrows(
         IllegalStateException.class,

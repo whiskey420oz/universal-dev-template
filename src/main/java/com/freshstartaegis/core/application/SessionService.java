@@ -46,16 +46,21 @@ public final class SessionService {
   }
 
   /**
-   * Creates a session for {@code subjectRef} expiring at {@code now.plus(ttl)}.
+   * Creates a session for {@code subjectRef} under {@code tenantId} (ADR-0009 section 4; the
+   * server-derived tenant scope, carried on the record and preserved by rotation), expiring at
+   * {@code now.plus(ttl)}.
    *
-   * <p>Blank {@code subjectRef}, a null {@code now}, or a null/non-positive {@code ttl} raise
-   * {@link IllegalArgumentException} before any authentication check. A subject the identity port
-   * does not authenticate is rejected with {@code IllegalStateException("authentication denied")}
-   * and nothing is stored. A null/blank or already-used token from the supplier is rejected with
-   * {@link IllegalStateException} and nothing is stored.
+   * <p>Blank {@code subjectRef}, a blank {@code tenantId}, a null {@code now}, or a
+   * null/non-positive {@code ttl} raise {@link IllegalArgumentException} before any authentication
+   * check. A subject the identity port does not authenticate is rejected with {@code
+   * IllegalStateException("authentication denied")} and nothing is stored. A null/blank or
+   * already-used token from the supplier is rejected with {@link IllegalStateException} and nothing
+   * is stored.
    */
-  public SessionRecord createSession(String subjectRef, Instant now, Duration ttl) {
+  public SessionRecord createSession(
+      String subjectRef, String tenantId, Instant now, Duration ttl) {
     requireNonBlank(subjectRef, "subjectRef");
+    requireNonBlank(tenantId, "tenantId");
     if (now == null) {
       throw new IllegalArgumentException("now must not be null");
     }
@@ -69,7 +74,8 @@ public final class SessionService {
     if (sessions.containsKey(token)) {
       throw new IllegalStateException("duplicate session token: " + token);
     }
-    SessionRecord created = new SessionRecord(token, subjectRef, now, now.plus(ttl), false);
+    SessionRecord created =
+        new SessionRecord(token, subjectRef, now, now.plus(ttl), false, tenantId);
     sessions.put(token, created);
     return created;
   }
@@ -98,8 +104,8 @@ public final class SessionService {
    * <p>An invalid session (see {@link #validate(String, Instant)}) is rejected with {@link
    * IllegalStateException} and nothing changes. A null/blank or colliding supplier token is
    * likewise rejected with {@link IllegalStateException} and the old session is left unchanged. On
-   * success the old record is marked revoked and the new record is stored with the same subject,
-   * {@code createdAt} set to {@code now}, and the old record's {@code expiresAt}.
+   * success the old record is marked revoked and the new record is stored with the same subject and
+   * tenant, {@code createdAt} set to {@code now}, and the old record's {@code expiresAt}.
    */
   public SessionRecord rotate(String sessionId, Instant now) {
     if (!validate(sessionId, now)) {
@@ -112,7 +118,8 @@ public final class SessionService {
     }
     sessions.put(sessionId, current.withRevoked());
     SessionRecord rotated =
-        new SessionRecord(newToken, current.subjectRef(), now, current.expiresAt(), false);
+        new SessionRecord(
+            newToken, current.subjectRef(), now, current.expiresAt(), false, current.tenantId());
     sessions.put(newToken, rotated);
     return rotated;
   }

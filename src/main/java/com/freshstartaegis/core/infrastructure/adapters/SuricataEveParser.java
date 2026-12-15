@@ -37,10 +37,23 @@ import java.util.Locale;
  *
  * <p>Malformed JSON, a non-object line, or a missing/unparseable {@code timestamp} is quarantined
  * via {@link QuarantineException} rather than producing a partial event.
+ *
+ * <p>Tenant (ADR-0009 section 4): the parser is bound to one server-derived {@code tenantId} at
+ * construction (blank raises {@link IllegalArgumentException}) and stamps it on every produced
+ * {@link VendorEvent}; the tenant never comes from the EVE payload.
  */
 public final class SuricataEveParser {
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
+
+  private final String tenantId;
+
+  public SuricataEveParser(String tenantId) {
+    if (tenantId == null || tenantId.isBlank()) {
+      throw new IllegalArgumentException("tenantId must not be null or blank");
+    }
+    this.tenantId = tenantId;
+  }
 
   public VendorEvent parse(String jsonLine) {
     JsonNode root = readObject(jsonLine);
@@ -66,7 +79,8 @@ public final class SuricataEveParser {
         tuplePort(root, alert, "src_port"),
         tuplePort(root, alert, "dest_port"),
         tupleString(root, alert, "protocol"),
-        null);
+        null,
+        tenantId);
   }
 
   private static JsonNode readObject(String jsonLine) {

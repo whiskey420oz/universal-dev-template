@@ -13,7 +13,10 @@ import java.util.Objects;
  * Deterministic, replayable correlation over normalized events (RL04 section 3).
  *
  * <p>Grouping is the transitive closure (union-find) over event pairs: a pair merges if
- * <em>any</em> rule fires.
+ * <em>any</em> rule fires. Tenant partitioning comes first (ADR-0009 section 4): a pair merges only
+ * when both {@code tenantId}s are non-blank and equal; events with a null/blank tenant never merge
+ * with anything and are always singletons, and events from different tenants never merge even on an
+ * identical flowId/tuple (COR-1..COR-4 all sit behind this partition).
  *
  * <ul>
  *   <li>COR-1 (same flow): non-blank equal {@code flowId}. No time constraint.
@@ -77,6 +80,10 @@ public final class CorrelationService {
   }
 
   private static boolean merges(NormalizedEvent first, NormalizedEvent second, Duration window) {
+    // Tenant partition first: cross-tenant and unscoped (null/blank tenant) pairs never merge.
+    if (!isNonBlank(first.tenantId()) || !first.tenantId().equals(second.tenantId())) {
+      return false;
+    }
     return sameFlow(first, second)
         || sameTupleCrossSource(first, second, window)
         || sameAsset(first, second, window)

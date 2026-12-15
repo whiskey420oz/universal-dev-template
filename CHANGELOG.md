@@ -143,6 +143,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   outbound-only store-and-forward SOC channel, pull-based signed policy,
   incident-candidate→confirmed workflow, response-authority matrix, pilot
   criteria P-1…P-5 + 13 negative isolation tests. Paper only; DOM-7.
+- TenantId reservation (Task 23): required tenantId on NormalizedEvent/
+  VendorEvent/Policy/Enrolment/Audit/Indicator/ScanJob/Session records;
+  tenant-prefixed dedupe (eventId basis includes tenant), correlation partitioned
+  by tenant, scoped policy/enrolment getters, TI cache keyed by tenant with
+  global fallback. `./mvnw -B verify`: 193 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

@@ -7,7 +7,9 @@ import java.time.Instant;
 /**
  * Test factory for {@link NormalizedEvent} covering all record components, so individual tests only
  * set the fields relevant to the rule under test. Unset correlation hints default to null and
- * therefore never merge by accident.
+ * therefore never merge by accident. {@code tenantId} defaults to {@code "tenant-a"} (ADR-0009
+ * reservation) so factory events are scoped and can merge; use {@link Builder#tenantId(String)} /
+ * {@link Builder#withTenant(String)} to scope an event to another (or no) tenant.
  */
 final class NormalizedEventFactory {
 
@@ -33,6 +35,7 @@ final class NormalizedEventFactory {
     private Integer dstPort;
     private String protocol;
     private String indicatorRef;
+    private String tenantId = "tenant-a";
 
     private Builder(String eventId) {
       this.eventId = eventId;
@@ -113,6 +116,16 @@ final class NormalizedEventFactory {
       return this;
     }
 
+    Builder tenantId(String tenantId) {
+      this.tenantId = tenantId;
+      return this;
+    }
+
+    /** Alias for {@link #tenantId(String)}. */
+    Builder withTenant(String tenantId) {
+      return tenantId(tenantId);
+    }
+
     NormalizedEvent build() {
       return new NormalizedEvent(
           "0.1",
@@ -133,7 +146,8 @@ final class NormalizedEventFactory {
           srcPort,
           dstPort,
           protocol,
-          indicatorRef);
+          indicatorRef,
+          tenantId);
     }
   }
 }

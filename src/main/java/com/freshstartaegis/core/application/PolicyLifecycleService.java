@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -38,6 +39,16 @@ import java.util.Optional;
  * deployed one and remembers it as the single rollback target; rollback swaps the displaced policy
  * back into that slot. Unknown policy ids raise {@link IllegalArgumentException}; transitions from
  * the wrong state raise {@link IllegalStateException}.
+ *
+ * <p>Tenant (ADR-0009 section 4): {@code propose} rejects a blank {@code tenantId} (after the
+ * authorization gate, with the other field checks), every audit record carries the policy's tenant,
+ * and {@code AUTH_DENIED} audits carry the target policy's tenant when the policy exists, else
+ * {@code null} (for {@code propose}, the attempted policy's tenant). The scoped lookups {@link
+ * #getPolicy(String, String)} and {@link #deployedPolicy(String)} fail closed: an unknown id and a
+ * tenant mismatch raise the same indistinguishable {@link IllegalArgumentException}, and the scoped
+ * deployed lookup is empty on a mismatch. The unscoped {@link #getPolicy(String)} / {@link
+ * #deployedPolicy()} remain only as legacy-stub compatibility (flagged for the RL08 packet); new
+ * callers must use the scoped forms.
  */
 public final class PolicyLifecycleService {
 
@@ -60,10 +71,15 @@ public final class PolicyLifecycleService {
       throw new IllegalArgumentException("policy must not be null");
     }
     requireAuthorized(
-        actor, "PROPOSE", policy.policyId() != null ? policy.policyId() : "policy", at);
+        actor,
+        "PROPOSE",
+        policy.policyId() != null ? policy.policyId() : "policy",
+        at,
+        blankToNull(policy.tenantId()));
     requireNonBlank(policy.policyId(), "policyId");
     requireNonBlank(policy.version(), "version");
     requireNonBlank(policy.action(), "action");
+    requireNonBlank(policy.tenantId(), "tenantId");
     if (policy.state() != PolicyState.DRAFT) {
       throw new IllegalStateException("policy must be DRAFT to propose: " + policy.policyId());
     }
@@ -71,25 +87,25 @@ public final class PolicyLifecycleService {
       throw new IllegalArgumentException("duplicate policyId: " + policy.policyId());
     }
     policies.put(policy.policyId(), policy);
-    addAudit(actor, "PROPOSE", policy.policyId(), at, null);
+    addAudit(actor, "PROPOSE", policy.policyId(), at, null, policy.tenantId());
     return policy;
   }
 
   public Policy review(String policyId, String actor, Instant at) {
-    requireAuthorized(actor, "REVIEW", policyId, at);
+    requireAuthorized(actor, "REVIEW", policyId, at, tenantOfPolicy(policyId));
     return transition(
         policyId, PolicyState.DRAFT, PolicyState.IN_REVIEW, actor, at, "REVIEW", null);
   }
 
   public Policy approve(String policyId, String actor, Instant at) {
-    requireAuthorized(actor, "APPROVE", policyId, at);
+    requireAuthorized(actor, "APPROVE", policyId, at, tenantOfPolicy(policyId));
     return transition(
         policyId, PolicyState.IN_REVIEW, PolicyState.APPROVED, actor, at, "APPROVE", null);
   }
 
   public Policy approveException(
       String policyId, String actor, String justification, Instant expiresAt, Instant at) {
-    requireAuthorized(actor, "APPROVE_EXCEPTION", policyId, at);
+    requireAuthorized(actor, "APPROVE_EXCEPTION", policyId, at, tenantOfPolicy(policyId));
     Policy current = requirePolicy(policyId);
     if (current.state() != PolicyState.IN_REVIEW) {
       throw new IllegalStateException(
@@ -105,12 +121,12 @@ public final class PolicyLifecycleService {
     }
     Policy updated = current.withState(PolicyState.APPROVED);
     policies.put(policyId, updated);
-    addAudit(actor, "APPROVE_EXCEPTION", policyId, at, justification);
+    addAudit(actor, "APPROVE_EXCEPTION", policyId, at, justification, current.tenantId());
     return updated;
   }
 
   public Policy deploy(String policyId, String actor, Instant at) {
-    requireAuthorized(actor, "DEPLOY", policyId, at);
+    requireAuthorized(actor, "DEPLOY", policyId, at, tenantOfPolicy(policyId));
     Policy current = requirePolicy(policyId);
     if (current.state() != PolicyState.APPROVED) {
       throw new IllegalStateException("policy must be APPROVED to deploy: " + policyId);
@@ -122,13 +138,17 @@ public final class PolicyLifecycleService {
     }
     Policy updated = current.withState(PolicyState.DEPLOYED);
     policies.put(policyId, updated);
-    addAudit(actor, "DEPLOY", policyId, at, null);
+    addAudit(actor, "DEPLOY", policyId, at, null, current.tenantId());
     return updated;
   }
 
   public Policy rollback(String actor, Instant at) {
     requireAuthorized(
-        actor, "ROLLBACK", previousDeployedId != null ? previousDeployedId : "policy", at);
+        actor,
+        "ROLLBACK",
+        previousDeployedId != null ? previousDeployedId : "policy",
+        at,
+        tenantOfPolicy(previousDeployedId));
     if (previousDeployedId == null) {
       throw new IllegalStateException("no previous deployed policy to roll back to");
     }
@@ -148,20 +168,43 @@ public final class PolicyLifecycleService {
     Policy restored = previous.withState(PolicyState.DEPLOYED);
     policies.put(previousDeployedId, restored);
     previousDeployedId = displacedId;
-    addAudit(actor, "ROLLBACK", restored.policyId(), at, null);
+    addAudit(actor, "ROLLBACK", restored.policyId(), at, null, restored.tenantId());
     return restored;
   }
 
   public Policy reject(String policyId, String actor, Instant at) {
-    requireAuthorized(actor, "REJECT", policyId, at);
+    requireAuthorized(actor, "REJECT", policyId, at, tenantOfPolicy(policyId));
     return transition(
         policyId, PolicyState.IN_REVIEW, PolicyState.REJECTED, actor, at, "REJECT", null);
   }
 
+  /**
+   * Legacy unscoped lookup kept only for stub compatibility (RL08 packet): returns the policy
+   * regardless of tenant. New callers must use {@link #getPolicy(String, String)}.
+   */
   public Policy getPolicy(String policyId) {
     return requirePolicy(policyId);
   }
 
+  /**
+   * Tenant-scoped lookup (ADR-0009 section 4): returns the policy only when it exists and belongs
+   * to {@code tenantId}. An unknown id and a tenant mismatch (including a blank tenant) raise the
+   * same indistinguishable {@link IllegalArgumentException}, so a caller cannot probe for another
+   * tenant's policy ids.
+   */
+  public Policy getPolicy(String policyId, String tenantId) {
+    Policy policy = policies.get(policyId);
+    if (policy == null || !Objects.equals(policy.tenantId(), tenantId)) {
+      throw new IllegalArgumentException("unknown policyId: " + policyId);
+    }
+    return policy;
+  }
+
+  /**
+   * Legacy unscoped deployed lookup kept only for stub compatibility (RL08 packet); internally the
+   * single-deployed-slot deploy/rollback semantics still rely on it. New callers must use {@link
+   * #deployedPolicy(String)}.
+   */
   public Optional<Policy> deployedPolicy() {
     for (Policy policy : policies.values()) {
       if (policy.state() == PolicyState.DEPLOYED) {
@@ -169,6 +212,17 @@ public final class PolicyLifecycleService {
       }
     }
     return Optional.empty();
+  }
+
+  /**
+   * Tenant-scoped deployed lookup (ADR-0009 section 4): present only when the deployed policy
+   * belongs to {@code tenantId}; a null/blank tenant or a tenant mismatch yields empty.
+   */
+  public Optional<Policy> deployedPolicy(String tenantId) {
+    if (tenantId == null || tenantId.isBlank()) {
+      return Optional.empty();
+    }
+    return deployedPolicy().filter(policy -> tenantId.equals(policy.tenantId()));
   }
 
   public List<AuditRecord> auditTrail() {
@@ -190,14 +244,15 @@ public final class PolicyLifecycleService {
     }
     Policy updated = current.withState(next);
     policies.put(policyId, updated);
-    addAudit(actor, action, policyId, at, detail);
+    addAudit(actor, action, policyId, at, detail, current.tenantId());
     return updated;
   }
 
-  private void requireAuthorized(String actor, String action, String targetIdForAudit, Instant at) {
+  private void requireAuthorized(
+      String actor, String action, String targetIdForAudit, Instant at, String tenantIdForAudit) {
     requireNonBlank(actor, "actor");
     if (!identityPort.authorize(actor, MANAGE_ACTION)) {
-      addAudit(actor, "AUTH_DENIED", targetIdForAudit, at, action);
+      addAudit(actor, "AUTH_DENIED", targetIdForAudit, at, action, tenantIdForAudit);
       throw new IllegalStateException("unauthorized");
     }
   }
@@ -210,8 +265,24 @@ public final class PolicyLifecycleService {
     return policy;
   }
 
-  private void addAudit(String actor, String action, String targetId, Instant at, String detail) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail));
+  private void addAudit(
+      String actor, String action, String targetId, Instant at, String detail, String tenantId) {
+    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+  }
+
+  /**
+   * Tenant of the stored policy, or {@code null} when no such policy exists (for denied audits).
+   */
+  private String tenantOfPolicy(String policyId) {
+    if (policyId == null) {
+      return null;
+    }
+    Policy policy = policies.get(policyId);
+    return policy == null ? null : blankToNull(policy.tenantId());
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
   }
 
   private static void requireNonBlank(String value, String fieldName) {

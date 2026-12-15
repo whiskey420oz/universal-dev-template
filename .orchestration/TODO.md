@@ -434,7 +434,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       role titles + proposer≠approver freeze, residency/retention legal basis, report cadence,
       response matrix sign-off, support-hours/SLA values, pull interval, SOC hosting region.
       First code follow-up after acceptance: tenantId reservation + scoped ports (before any persistent store).
-- [ ] NOT RUN: CT-T1…T4 stub tests, pilot P-1…P-5, live SOC operations (all user/lab gated)
+- [x] TenantId reservation landed Task 23 (below) — CT-T1/T2 subset green at stub level
+- [ ] NOT RUN: CT-T3/T4 incident-record/audit extensions, pilot P-1…P-5, live SOC operations (all user/lab gated)
+
+## Task 23 — TenantId reservation + scoped ports (branch `feat/tenant-scoping`)
+
+- [x] tenantId appended to NormalizedEvent/VendorEvent/Policy/EnrolmentRecord/AuditRecord/Indicator/
+      ScanJob/SessionRecord (37 construction sites updated); normalization quarantines blank tenant;
+      parsers stamp ctor tenant; MISP fixture = global tenant (public-feed classification)
+- [x] Tenant-prefixed dedupe (repository + eventId basis), correlation partition-first (null/cross-tenant
+      never merge), scoped policy/enrolment getters (indistinguishable mismatch), TI cache
+      (tenant,feed,record) key + exact-then-global lookup; legacy unscoped APIs kept flagged
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 193, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: persistent store/index tenancy (OpenSearch live), CT-T3/T4, pilot P-1…P-5,
+      passing OWASP audit (NVD env), RL06/RL07 (user HW/lab)
 
 ## Open unknowns / blocked items (never guess)
 

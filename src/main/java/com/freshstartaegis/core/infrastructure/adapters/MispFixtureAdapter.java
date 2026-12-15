@@ -25,6 +25,12 @@ import java.util.Objects;
  * export and is not a revocation signal, so it is ignored. Entries missing {@code type} or {@code
  * value} are skipped; other missing fields are null. A malformed response is quarantined via {@link
  * QuarantineException} rather than producing partial indicators.
+ *
+ * <p>Tenant (ADR-0009 section 4): this fixture feed is classified as a public feed, so every
+ * produced {@link Indicator} carries {@code tenantId = "global"} ({@link
+ * Indicator#GLOBAL_TENANT_ID}). That is the documented exception to the default-private rule
+ * elsewhere (private indicators must carry an explicit tenant; {@code ThreatIntelService} serves
+ * global indicators to any tenant as a fallback only).
  */
 public final class MispFixtureAdapter {
 
@@ -70,7 +76,8 @@ public final class MispFixtureAdapter {
         uuid,
         fetchedAt,
         null,
-        false);
+        false,
+        Indicator.GLOBAL_TENANT_ID);
   }
 
   private static JsonNode attributeArray(String response) {

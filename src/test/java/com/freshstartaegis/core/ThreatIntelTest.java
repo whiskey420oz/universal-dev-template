@@ -20,7 +20,8 @@ class ThreatIntelTest {
 
   @Test
   void freshWithinTtl() {
-    Indicator indicator = indicator("ind-1", FETCHED, FETCHED.plus(Duration.ofDays(7)), false);
+    Indicator indicator =
+        indicator("ind-1", "tenant-a", FETCHED, FETCHED.plus(Duration.ofDays(7)), false);
     Assertions.assertEquals(1, service.refresh(Arrays.asList(indicator, null)));
 
     IntelLookup lookup = lookup(FETCHED.plus(Duration.ofHours(1)));
@@ -31,7 +32,8 @@ class ThreatIntelTest {
 
   @Test
   void staleAfterTtlBeforeValidUntil() {
-    service.refresh(List.of(indicator("ind-1", FETCHED, FETCHED.plus(Duration.ofDays(7)), false)));
+    service.refresh(
+        List.of(indicator("ind-1", "tenant-a", FETCHED, FETCHED.plus(Duration.ofDays(7)), false)));
 
     IntelLookup lookup = lookup(FETCHED.plus(Duration.ofHours(25)));
 
@@ -40,7 +42,8 @@ class ThreatIntelTest {
 
   @Test
   void expiredAfterValidUntil() {
-    service.refresh(List.of(indicator("ind-1", FETCHED, FETCHED.plus(Duration.ofDays(2)), false)));
+    service.refresh(
+        List.of(indicator("ind-1", "tenant-a", FETCHED, FETCHED.plus(Duration.ofDays(2)), false)));
 
     IntelLookup lookup = lookup(FETCHED.plus(Duration.ofDays(3)));
 
@@ -49,7 +52,8 @@ class ThreatIntelTest {
 
   @Test
   void revokedWinsOverFreshDates() {
-    service.refresh(List.of(indicator("ind-1", FETCHED, FETCHED.plus(Duration.ofDays(7)), true)));
+    service.refresh(
+        List.of(indicator("ind-1", "tenant-a", FETCHED, FETCHED.plus(Duration.ofDays(7)), true)));
 
     IntelLookup lookup = lookup(FETCHED.plus(Duration.ofHours(1)));
 
@@ -57,9 +61,10 @@ class ThreatIntelTest {
   }
 
   @Test
-  void refreshDedupeBySourceFeedAndRecordIdLatestFetchedAtWins() {
-    Indicator older = indicator("ind-old", FETCHED, null, false);
-    Indicator newer = indicator("ind-new", FETCHED.plus(Duration.ofHours(1)), null, false);
+  void refreshDedupeByTenantSourceFeedAndRecordIdLatestFetchedAtWins() {
+    Indicator older = indicator("ind-old", "tenant-a", FETCHED, null, false);
+    Indicator newer =
+        indicator("ind-new", "tenant-a", FETCHED.plus(Duration.ofHours(1)), null, false);
 
     Assertions.assertEquals(2, service.refresh(List.of(older, newer)));
     Assertions.assertEquals(
@@ -72,20 +77,30 @@ class ThreatIntelTest {
 
   @Test
   void lookupMissIsEmpty() {
-    service.refresh(List.of(indicator("ind-1", FETCHED, null, false)));
+    service.refresh(List.of(indicator("ind-1", "tenant-a", FETCHED, null, false)));
 
-    Assertions.assertTrue(service.lookup("ip", "198.51.100.9", FETCHED).isEmpty());
+    Assertions.assertTrue(service.lookup("ip", "198.51.100.9", "tenant-a", FETCHED).isEmpty());
     Assertions.assertTrue(
-        new ThreatIntelService(STALE_AFTER).lookup("ip", "203.0.113.10", FETCHED).isEmpty());
+        new ThreatIntelService(STALE_AFTER)
+            .lookup("ip", "203.0.113.10", "tenant-a", FETCHED)
+            .isEmpty());
   }
 
   private IntelLookup lookup(Instant now) {
-    return service.lookup("ip", "203.0.113.10", now).orElseThrow();
+    return service.lookup("ip", "203.0.113.10", "tenant-a", now).orElseThrow();
   }
 
   private static Indicator indicator(
-      String indicatorId, Instant fetchedAt, Instant validUntil, boolean revoked) {
+      String indicatorId, String tenantId, Instant fetchedAt, Instant validUntil, boolean revoked) {
     return new Indicator(
-        indicatorId, "ip", "203.0.113.10", "feed-a", "record-1", fetchedAt, validUntil, revoked);
+        indicatorId,
+        "ip",
+        "203.0.113.10",
+        "feed-a",
+        "record-1",
+        fetchedAt,
+        validUntil,
+        revoked,
+        tenantId);
   }
 }

@@ -39,12 +39,13 @@ class SuricataEveParserTest {
           + "\"severity\":\"high\",\"src_ip\":\"203.0.113.5\",\"dest_ip\":\"198.51.113.99\","
           + "\"src_port\":5555,\"dest_port\":22,\"protocol\":\"TCP\"}}";
 
-  private final SuricataEveParser parser = new SuricataEveParser();
+  private final SuricataEveParser parser = new SuricataEveParser("tenant-a");
   private final NormalizationService normalization = new NormalizationService();
 
   @Test
   void blockedAlertMapsToDropWithTupleRuleAndFlowIds() {
     VendorEvent event = parser.parse(BLOCKED_ALERT);
+    Assertions.assertEquals("tenant-a", event.tenantId());
     Assertions.assertEquals("suricata", event.sourceType());
     Assertions.assertEquals("suricata", event.sensorId());
     Assertions.assertEquals("987654321", event.vendorEventId());

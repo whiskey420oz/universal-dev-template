@@ -24,8 +24,8 @@ import java.util.Objects;
  * <p>{@link #indexEvent} PUTs a JSON document holding {@code eventId}, {@code schemaVersion},
  * {@code sourceType}, {@code sensorId}, {@code vendorEventId}, {@code disposition} (enum name when
  * present), {@code flowId}, {@code assetRef}, {@code ruleId}, {@code ruleVersion} and {@code
- * severityRaw}, omitting null fields, to {@code /_doc/<eventId>} and returns the transport response
- * verbatim.
+ * severityRaw} and {@code tenantId}, omitting null fields, to {@code /_doc/<eventId>} and returns
+ * the transport response verbatim.
  *
  * <p>{@link #searchByFlowId} POSTs a {@code term} query on {@code flowId} to {@code /_search} and
  * parses {@code hits.hits[]._source} objects back into {@link NormalizedEvent}s tolerantly: missing
@@ -59,6 +59,7 @@ public final class OpenSearchFixtureAdapter {
     putIfNonNull(document, "ruleId", event.ruleId());
     putIfNonNull(document, "ruleVersion", event.ruleVersion());
     putIfNonNull(document, "severityRaw", event.vendorSeverityRaw());
+    putIfNonNull(document, "tenantId", event.tenantId());
     return transport.send("PUT", "/_doc/" + event.eventId(), writeJson(document));
   }
 
@@ -108,7 +109,8 @@ public final class OpenSearchFixtureAdapter {
         portOrNull(source.get("srcPort")),
         portOrNull(source.get("dstPort")),
         stringified(source.get("protocol")),
-        stringified(source.get("indicatorRef")));
+        stringified(source.get("indicatorRef")),
+        stringified(source.get("tenantId")));
   }
 
   private static JsonNode hitsArray(String response) {

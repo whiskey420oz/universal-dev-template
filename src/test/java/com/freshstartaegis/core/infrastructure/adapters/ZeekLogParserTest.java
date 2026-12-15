@@ -17,12 +17,13 @@ class ZeekLogParserTest {
           + "\"id\":{\"orig_h\":\"192.0.2.10\",\"resp_h\":\"198.51.113.20\",\"orig_p\":12345,"
           + "\"resp_p\":443,\"proto\":\"tcp\"},\"service\":\"ssl\"}";
 
-  private final ZeekLogParser parser = new ZeekLogParser();
+  private final ZeekLogParser parser = new ZeekLogParser("tenant-a");
   private final NormalizationService normalization = new NormalizationService();
 
   @Test
   void connMapsTupleProtoAndUidWithNullVerdict() {
     VendorEvent event = parser.parse(CONN);
+    Assertions.assertEquals("tenant-a", event.tenantId());
     Assertions.assertEquals("zeek", event.sourceType());
     Assertions.assertEquals("zeek", event.sensorId());
     Assertions.assertEquals("C12345AbCdef", event.vendorEventId());

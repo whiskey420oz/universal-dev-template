@@ -42,7 +42,7 @@ class SessionServiceTest {
     SessionService service =
         new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1", "tok-2"));
 
-    SessionRecord created = service.createSession("admin", AT, TTL);
+    SessionRecord created = service.createSession("admin", "tenant-a", AT, TTL);
 
     Assertions.assertEquals("tok-1", created.sessionId());
     Assertions.assertEquals("admin", created.subjectRef());
@@ -63,7 +63,7 @@ class SessionServiceTest {
     // attacker-chosen id simply does not exist.
     Assertions.assertFalse(service.validate("attacker-fixed", AT));
 
-    SessionRecord created = service.createSession("admin", AT, TTL);
+    SessionRecord created = service.createSession("admin", "tenant-a", AT, TTL);
 
     Assertions.assertEquals("tok-1", created.sessionId());
     Assertions.assertFalse(service.validate("attacker-fixed", AT));
@@ -73,7 +73,7 @@ class SessionServiceTest {
   @Test
   void expiryInstantItselfIsInvalid() {
     SessionService service = new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1"));
-    SessionRecord created = service.createSession("admin", AT, TTL);
+    SessionRecord created = service.createSession("admin", "tenant-a", AT, TTL);
 
     Assertions.assertTrue(service.validate("tok-1", created.expiresAt().minusSeconds(1)));
     Assertions.assertFalse(service.validate("tok-1", created.expiresAt()));
@@ -83,7 +83,7 @@ class SessionServiceTest {
   @Test
   void validateNeverThrowsForBlankUnknownOrNullNow() {
     SessionService service = new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1"));
-    service.createSession("admin", AT, TTL);
+    service.createSession("admin", "tenant-a", AT, TTL);
 
     Assertions.assertFalse(service.validate(null, AT));
     Assertions.assertFalse(service.validate("  ", AT));
@@ -95,7 +95,7 @@ class SessionServiceTest {
   void validateRechecksAuthenticationOnEveryCall() {
     MutableIdentityPort identity = new MutableIdentityPort();
     SessionService service = new SessionService(identity, tokenSequence("tok-1"));
-    service.createSession("admin", AT, TTL);
+    service.createSession("admin", "tenant-a", AT, TTL);
     Assertions.assertTrue(service.validate("tok-1", AT.plusSeconds(1)));
 
     identity.allowed = false;
@@ -108,7 +108,7 @@ class SessionServiceTest {
   @Test
   void logoutRevokesAndIsIdempotent() {
     SessionService service = new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1"));
-    service.createSession("admin", AT, TTL);
+    service.createSession("admin", "tenant-a", AT, TTL);
 
     SessionRecord loggedOut = service.logout("tok-1");
 
@@ -127,7 +127,7 @@ class SessionServiceTest {
   void rotateRevokesOldPreservesSubjectAndAbsoluteExpiry() {
     SessionService service =
         new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1", "tok-2"));
-    SessionRecord old = service.createSession("admin", AT, TTL);
+    SessionRecord old = service.createSession("admin", "tenant-a", AT, TTL);
     Instant rotateAt = AT.plus(Duration.ofMinutes(10));
 
     SessionRecord rotated = service.rotate("tok-1", rotateAt);
@@ -146,7 +146,7 @@ class SessionServiceTest {
   void rotateExpiredSessionIsRejectedAndLeavesRecordUnchanged() {
     SessionService service =
         new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1", "tok-2"));
-    SessionRecord created = service.createSession("admin", AT, TTL);
+    SessionRecord created = service.createSession("admin", "tenant-a", AT, TTL);
 
     Assertions.assertThrows(
         IllegalStateException.class, () -> service.rotate("tok-1", created.expiresAt()));
@@ -165,7 +165,7 @@ class SessionServiceTest {
     Assertions.assertThrows(IllegalStateException.class, () -> service.rotate("missing", AT));
     Assertions.assertThrows(IllegalStateException.class, () -> service.rotate(null, AT));
 
-    service.createSession("admin", AT, TTL);
+    service.createSession("admin", "tenant-a", AT, TTL);
     service.logout("tok-1");
     Assertions.assertThrows(
         IllegalStateException.class, () -> service.rotate("tok-1", AT.plusSeconds(1)));
@@ -175,7 +175,7 @@ class SessionServiceTest {
   void rotateDuplicateTokenLeavesOldSessionUnchanged() {
     SessionService service =
         new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1", "tok-1"));
-    service.createSession("admin", AT, TTL);
+    service.createSession("admin", "tenant-a", AT, TTL);
 
     Assertions.assertThrows(
         IllegalStateException.class, () -> service.rotate("tok-1", AT.plusSeconds(1)));
@@ -191,7 +191,7 @@ class SessionServiceTest {
 
     IllegalStateException thrown =
         Assertions.assertThrows(
-            IllegalStateException.class, () -> service.createSession("admin", AT, TTL));
+            IllegalStateException.class, () -> service.createSession("admin", "tenant-a", AT, TTL));
 
     Assertions.assertEquals("authentication denied", thrown.getMessage());
     Assertions.assertFalse(service.validate("tok-1", AT));
@@ -203,18 +203,24 @@ class SessionServiceTest {
     SessionService service = new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1"));
 
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> service.createSession(null, AT, TTL));
+        IllegalArgumentException.class, () -> service.createSession(null, "tenant-a", AT, TTL));
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> service.createSession("  ", AT, TTL));
-    Assertions.assertThrows(
-        IllegalArgumentException.class, () -> service.createSession("admin", null, TTL));
-    Assertions.assertThrows(
-        IllegalArgumentException.class, () -> service.createSession("admin", AT, null));
-    Assertions.assertThrows(
-        IllegalArgumentException.class, () -> service.createSession("admin", AT, Duration.ZERO));
+        IllegalArgumentException.class, () -> service.createSession("  ", "tenant-a", AT, TTL));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> service.createSession("admin", AT, Duration.ofSeconds(-1)));
+        () -> service.createSession("admin", "tenant-a", null, TTL));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> service.createSession("admin", null, AT, TTL));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> service.createSession("admin", "  ", AT, TTL));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> service.createSession("admin", "tenant-a", AT, null));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> service.createSession("admin", "tenant-a", AT, Duration.ZERO));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> service.createSession("admin", "tenant-a", AT, Duration.ofSeconds(-1)));
     Assertions.assertFalse(service.validate("tok-1", AT));
   }
 
@@ -222,10 +228,10 @@ class SessionServiceTest {
   void duplicateTokenFromSupplierIsIllegalState() {
     SessionService service =
         new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1", "tok-1"));
-    service.createSession("admin", AT, TTL);
+    service.createSession("admin", "tenant-a", AT, TTL);
 
     Assertions.assertThrows(
-        IllegalStateException.class, () -> service.createSession("admin", AT, TTL));
+        IllegalStateException.class, () -> service.createSession("admin", "tenant-a", AT, TTL));
     Assertions.assertTrue(service.validate("tok-1", AT));
   }
 
@@ -234,12 +240,13 @@ class SessionServiceTest {
     SessionService blankService = new SessionService(new AllowAllIdentityPort(), () -> "  ");
     IllegalStateException blankThrown =
         Assertions.assertThrows(
-            IllegalStateException.class, () -> blankService.createSession("admin", AT, TTL));
+            IllegalStateException.class,
+            () -> blankService.createSession("admin", "tenant-a", AT, TTL));
     Assertions.assertEquals("token supplier produced no token", blankThrown.getMessage());
 
     SessionService nullService = new SessionService(new AllowAllIdentityPort(), () -> null);
     Assertions.assertThrows(
-        IllegalStateException.class, () -> nullService.createSession("admin", AT, TTL));
+        IllegalStateException.class, () -> nullService.createSession("admin", "tenant-a", AT, TTL));
   }
 
   @Test

@@ -2,13 +2,13 @@ package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.Disposition;
+import com.freshstartaegis.core.domain.EventRepository;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.IncidentRecord;
 import com.freshstartaegis.core.domain.IncidentState;
 import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.ReportKind;
 import com.freshstartaegis.core.domain.TenantReport;
-import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -47,13 +47,13 @@ public final class ReportService {
   private static final String EXPORT_ACTION = "report.export";
 
   private final IdentityPort identityPort;
-  private final InMemoryEventRepository events;
+  private final EventRepository events;
   private final IncidentService incidents;
   private final List<AuditRecord> auditRecords = new ArrayList<>();
   private int nextSequence;
 
   public ReportService(
-      IdentityPort identityPort, InMemoryEventRepository events, IncidentService incidents) {
+      IdentityPort identityPort, EventRepository events, IncidentService incidents) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }

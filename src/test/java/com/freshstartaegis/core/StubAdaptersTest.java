@@ -2,6 +2,7 @@ package com.freshstartaegis.core;
 
 import com.freshstartaegis.core.domain.Disposition;
 import com.freshstartaegis.core.domain.NormalizedEvent;
+import com.freshstartaegis.core.domain.SaveOutcome;
 import com.freshstartaegis.core.infrastructure.stubs.FakeThreatIntelPort;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
@@ -17,8 +18,25 @@ class StubAdaptersTest {
     InMemoryEventRepository repository = new InMemoryEventRepository();
     NormalizedEvent first = event("vendor-1", "core-1");
     NormalizedEvent duplicate = event("vendor-1", "core-2");
-    Assertions.assertSame(first, repository.save(first));
-    Assertions.assertSame(first, repository.save(duplicate));
+    SaveOutcome firstOutcome = repository.save(first);
+    Assertions.assertEquals(first, firstOutcome.event());
+    Assertions.assertTrue(firstOutcome.stored());
+    SaveOutcome duplicateOutcome = repository.save(duplicate);
+    Assertions.assertEquals(first, duplicateOutcome.event());
+    Assertions.assertFalse(duplicateOutcome.stored());
+    Assertions.assertEquals(1, repository.count());
+  }
+
+  @Test
+  void saveOutcomeReportsFirstWinsForDuplicateKey() {
+    InMemoryEventRepository repository = new InMemoryEventRepository();
+    NormalizedEvent first = event("vendor-1", "core-1");
+    NormalizedEvent duplicate = event("vendor-1", "core-2");
+    Assertions.assertTrue(repository.save(first).stored());
+    SaveOutcome duplicateOutcome = repository.save(duplicate);
+    Assertions.assertFalse(duplicateOutcome.stored());
+    Assertions.assertEquals(first, duplicateOutcome.event());
+    Assertions.assertEquals(List.of(first), repository.findByTenant("tenant-a"));
     Assertions.assertEquals(1, repository.count());
   }
 

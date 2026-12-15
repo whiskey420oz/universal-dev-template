@@ -194,6 +194,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (raw token returned once at create/rotate, never persisted; get/logout return
   hashed records, rotation collision leaves old session valid, duplicate-token
   errors show digest not raw). `./mvnw -B verify`: 258 tests pass.
+- EventRepository port (Task 37): domain EventRepository + SaveOutcome
+  (stored/duplicate-existing replaces count-delta dedupe in pipeline);
+  InMemory impl preserves stub semantics, assertSame→assertEquals contracts.
+  `./mvnw -B verify`: 259 tests pass.
   Also: Jackson 2.17.2→2.21.5 CVE fix merged+pushed (clean OWASP audit);
   JDK 21 + Maven cache relocated to D: (machine setup, no repo change).
 

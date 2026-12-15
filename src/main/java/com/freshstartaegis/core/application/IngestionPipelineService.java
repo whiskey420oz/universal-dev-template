@@ -1,13 +1,14 @@
 package com.freshstartaegis.core.application;
 
+import com.freshstartaegis.core.domain.EventRepository;
 import com.freshstartaegis.core.domain.IngestionStats;
 import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.QuarantineException;
+import com.freshstartaegis.core.domain.SaveOutcome;
 import com.freshstartaegis.core.domain.VendorEvent;
 import com.freshstartaegis.core.infrastructure.adapters.SuricataEveParser;
 import com.freshstartaegis.core.infrastructure.adapters.WazuhAlertParser;
 import com.freshstartaegis.core.infrastructure.adapters.ZeekLogParser;
-import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -20,10 +21,10 @@ import java.util.function.Function;
  * line.
  *
  * <p>For each line (iterated with its 0-based index) the pipeline parses it with the parser for the
- * source, normalizes the result, and saves the normalized event. Duplicate detection compares
- * {@link InMemoryEventRepository#count()} immediately before and after the save: if the count is
- * unchanged, the repository already held an event for the same dedupe key, so the line is counted
- * as a duplicate; otherwise it is counted as stored.
+ * source, normalizes the result, and saves the normalized event. Duplicate detection uses the
+ * {@link SaveOutcome} returned by {@link EventRepository#save}: if {@code stored()} is false, the
+ * repository already held an event for the same dedupe key, so the line is counted as a duplicate;
+ * otherwise it is counted as stored.
  *
  * <p>A {@link QuarantineException} from parsing or normalization never crashes the pipeline: the
  * line is counted as quarantined, its index is recorded in {@link
@@ -42,14 +43,14 @@ public final class IngestionPipelineService {
   private final ZeekLogParser zeekParser;
   private final WazuhAlertParser wazuhParser;
   private final NormalizationService normalization;
-  private final InMemoryEventRepository repository;
+  private final EventRepository repository;
 
   public IngestionPipelineService(
       SuricataEveParser suricataParser,
       ZeekLogParser zeekParser,
       WazuhAlertParser wazuhParser,
       NormalizationService normalization,
-      InMemoryEventRepository repository) {
+      EventRepository repository) {
     if (suricataParser == null) {
       throw new IllegalArgumentException("suricataParser must not be null");
     }
@@ -123,12 +124,11 @@ public final class IngestionPipelineService {
       try {
         VendorEvent vendorEvent = parser.apply(line);
         NormalizedEvent normalizedEvent = normalization.normalize(vendorEvent);
-        int countBefore = repository.count();
-        repository.save(normalizedEvent);
-        if (repository.count() == countBefore) {
-          duplicates++;
-        } else {
+        SaveOutcome outcome = repository.save(normalizedEvent);
+        if (outcome.stored()) {
           stored++;
+        } else {
+          duplicates++;
         }
       } catch (QuarantineException e) {
         quarantined++;

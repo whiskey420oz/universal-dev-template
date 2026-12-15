@@ -526,8 +526,19 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       is digest); create/rotate return raw-token copy exactly once; get/logout return hashed records;
       digest itself is not a usable credential (re-hash misses); duplicate errors show digest not raw
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 258, Failures: 0, Spotless clean (JDK21 on D:)
+- [x] EventRepository port extraction landed Task 37 (below)
 - [ ] NOT RUN: production token supplier entropy/TLS session wiring (RL06 + ADR-0005 acceptance),
       persistence of session store, RL06/RL07
+
+## Task 37 — EventRepository port extraction (branch `feat/event-repository-port`)
+
+- [x] domain EventRepository + SaveOutcome; InMemoryEventRepository implements it with identical
+      validation/dedupe semantics (putIfAbsent, first-wins, insertion order, fail-closed reads);
+      IngestionPipelineService dedupe now outcome-driven (count-delta race removed);
+      ReportService depends on the port; assertSame→assertEquals replacements (C9-safe)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 259, Failures: 0, Spotless clean (JDK21 on D:)
+- [ ] NOT RUN: SQLite/Postgres/OpenSearch implementations (ADR-0010 pending acceptance + RL03 sizing),
+      contract-suite persistence cases (restart/kill), RL06/RL07
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

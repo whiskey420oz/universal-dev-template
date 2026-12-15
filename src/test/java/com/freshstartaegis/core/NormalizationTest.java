@@ -4,6 +4,7 @@ import com.freshstartaegis.core.application.NormalizationService;
 import com.freshstartaegis.core.domain.Disposition;
 import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.QuarantineException;
+import com.freshstartaegis.core.domain.SaveOutcome;
 import com.freshstartaegis.core.domain.VendorEvent;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import java.time.Instant;
@@ -122,8 +123,12 @@ class NormalizationTest {
     InMemoryEventRepository repository = new InMemoryEventRepository();
     NormalizedEvent first = service.normalize(vendorEvent("drop"));
     NormalizedEvent redelivered = service.normalize(vendorEvent("drop"));
-    Assertions.assertSame(first, repository.save(first));
-    Assertions.assertSame(first, repository.save(redelivered));
+    SaveOutcome firstOutcome = repository.save(first);
+    Assertions.assertEquals(first, firstOutcome.event());
+    Assertions.assertTrue(firstOutcome.stored());
+    SaveOutcome redeliveredOutcome = repository.save(redelivered);
+    Assertions.assertEquals(first, redeliveredOutcome.event());
+    Assertions.assertFalse(redeliveredOutcome.stored());
     Assertions.assertEquals(1, repository.count());
   }
 

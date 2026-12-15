@@ -11,6 +11,7 @@ import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
 import com.freshstartaegis.core.domain.QuarantineException;
+import com.freshstartaegis.core.domain.SaveOutcome;
 import com.freshstartaegis.core.domain.VendorEvent;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import java.time.Duration;
@@ -37,8 +38,12 @@ class TenantScopingTest {
     NormalizedEvent tenantA = event("core-a", "tenant-a");
     NormalizedEvent tenantB = event("core-b", "tenant-b");
 
-    Assertions.assertSame(tenantA, repository.save(tenantA));
-    Assertions.assertSame(tenantB, repository.save(tenantB));
+    SaveOutcome outcomeA = repository.save(tenantA);
+    Assertions.assertEquals(tenantA, outcomeA.event());
+    Assertions.assertTrue(outcomeA.stored());
+    SaveOutcome outcomeB = repository.save(tenantB);
+    Assertions.assertEquals(tenantB, outcomeB.event());
+    Assertions.assertTrue(outcomeB.stored());
 
     Assertions.assertEquals(2, repository.count());
     Assertions.assertEquals(1, repository.countByTenant("tenant-a"));

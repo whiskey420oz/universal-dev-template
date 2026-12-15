@@ -160,6 +160,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   INCIDENT_SUMMARY generation over tenant-scoped events/incidents only,
   deterministic SHA-256 content hash, gated `report.export` with AUTH_DENIED
   auditing. `./mvnw -B verify`: 210 tests pass.
+- JDK HTTP transport (Task 28): JdkHttpTransport (java.net.http, base-URI
+  joining, timeouts, >=400 -> exception) + loopback HttpServer integration
+  tests proving MISP/OpenSearch fixture adapters over real HTTP to 127.0.0.1.
+  `./mvnw -B verify`: 220 tests pass.
 - OpenSearch tenancy fix (Task 27): tenant-scoped index naming
   (`aegis-<sanitized-tenant>`, blank rejected), tenantId in indexed docs,
   search requires tenant+flowId bool filter — no bare `/_doc/<id>` collisions.

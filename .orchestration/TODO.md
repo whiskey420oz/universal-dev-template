@@ -468,8 +468,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 210, Failures: 0, Spotless clean (JDK21 temp)
 - [x] Component-evaluation plans landed Task 26 (below)
 - [x] OpenSearch tenant indexing landed Task 27 (below)
+- [x] JDK HTTP transport landed Task 28 (below)
 - [ ] NOT RUN: report storage/delivery/expiry links, pilot P-3/P-5, persistence, passing OWASP audit
       (NVD env still not set), datapath/vendor live adapters, RL06/RL07
+
+## Task 28 — JDK HTTP transport + loopback integration (branch `feat/jdk-http-transport`)
+
+- [x] JdkHttpTransport: baseUri joining (trailing slash stripped), injectable HttpClient,
+      5s connect/10s request timeouts, JSON content-type with body, >=400 -> IllegalStateException,
+      interrupt flag restored on InterruptedException
+- [x] Loopback tests (127.0.0.1 ephemeral HttpServer): transport GET/PUT/500 handling;
+      MISP fetch->refresh->lookup FRESH and OpenSearch index/search over real HTTP
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 220, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: live vendor servers/TLS/auth (RL06 wiring + ADR-0005 gate), passing OWASP audit
+      (NVD env still not set), datapath, RL06/RL07
 
 ## Task 27 — OpenSearch tenant-scoped indexing (branch `feat/opensearch-tenancy`)
 

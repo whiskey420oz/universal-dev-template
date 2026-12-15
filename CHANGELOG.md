@@ -168,6 +168,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   parsers → normalization → tenant-scoped repository with per-line quarantine
   accounting (stored+duplicates+quarantined == total invariant, reader
   overloads). `./mvnw -B verify`: 226 tests pass.
+- Golden-path integration test (Task 30): EVE blocked + Zeek same-tuple conn →
+  COR-2 correlation → corroborated INCIDENT promotion → full incident chain to
+  CLOSED → tenant posture report (PREVENTED=1/CLOSED=1), plus tenant-b negative
+  companion. Test-only change. `./mvnw -B verify`: 228 tests pass.
 - OpenSearch tenancy fix (Task 27): tenant-scoped index naming
   (`aegis-<sanitized-tenant>`, blank rejected), tenantId in indexed docs,
   search requires tenant+flowId bool filter — no bare `/_doc/<id>` collisions.

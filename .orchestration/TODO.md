@@ -490,8 +490,18 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       outcomes (stored/duplicates/quarantined + line indexes, invariant asserted), null/blank
       lines quarantined without escaping, BufferedReader overloads (UncheckedIOException unwrapped)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 226, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Golden-path integration test landed Task 30 (below)
 - [ ] NOT RUN: real EVE/Zeek/Wazuh file tails at scale, live vendor servers, passing OWASP audit
       (NVD env still not set), datapath, RL06/RL07 (user HW/lab)
+
+## Task 30 — Golden-path integration test (branch `feat/golden-path-test`)
+
+- [x] GoldenPathIntegrationTest (test-only, no production changes): EVE blocked + Zeek same-tuple
+      ingest → COR-2 one group → CORROBORATED_PREVENTED incident → full chain to CLOSED with exact
+      audit sequence → posture report assertions; tenant-b negative companion (no cross-merge/report leak)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 228, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real vendor shapes/servers (synthetic fixtures TBD-verify RL06), lab R7 V1-V9,
+      passing OWASP audit (NVD env still not set), RL06/RL07 (user HW/lab)
 
 ## Task 27 — OpenSearch tenant-scoped indexing (branch `feat/opensearch-tenancy`)
 

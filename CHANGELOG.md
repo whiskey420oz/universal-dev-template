@@ -126,6 +126,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (SHA-256 hash, RSA signature vs trusted key, signer-id match, downgrade
   rejection vs minimum version — all rejections quarantine, never partial
   accept; ephemeral synthetic test keys only). 157 tests pass.
+- Log redaction stub (Task 19, ST-4): LogRedactionService (sensitive-key =
+  /JSON/Bearer patterns → REDACTED, structured sink lines, canary fixtures
+  prove secrets never reach output; benign text preserved). 167 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

@@ -281,8 +281,20 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       version parse/downgrade vs minimum → SHA-256 hex → SHA256withRSA verify; every rejection
       QuarantineException, accepted only on full pass; ephemeral RSA test keys (synthetic only)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 157, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Log redaction landed Task 19 (below)
 - [ ] NOT RUN: real media/signing custody (RL06), install execution on HW, passing OWASP audit
       (NVD env still not set), datapath/vendor live adapters, RL06/RL07
+
+## Task 19 — Log redaction stub (branch `feat/log-redaction`) ST-4
+
+- [x] LogRedactionService: JSON/kv/Bearer sensitive-value patterns → REDACTED (key case preserved),
+      structured log(level,message,attrs) into in-memory sink, sensitive attribute keys forced-redacted;
+      documented limits (bare prose secrets, compound key names, unbounded sink, no prod destination)
+- [x] Canary tests: planted CANARY secrets in message/attrs/JSON/Bearer never appear in any sink line;
+      benign text preserved exactly; null handling per spec
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 167, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: production log destination/rotation, live log-leak inspection LT-8 (lab), passing OWASP
+      audit (NVD env), datapath/vendor live adapters, RL06/RL07
 
 ## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
 

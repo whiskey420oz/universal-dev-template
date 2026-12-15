@@ -1,13 +1,13 @@
-# ADR-0008: Aegis Core implementation stack — proposed conditional (Go primary)
+# ADR-0008: Aegis Core implementation stack — proposed Java/Kotlin primary
 
-<!-- All ten FSA-RD-001 §10 fields explicit. PROPOSED only: flips on the
-     user's team-skill/asset answers (§10). No commands locked until Accepted.
-     FSA §4 candidates remain candidates (DOM-5) — this ADR selects none. -->
+<!-- All ten FSA-RD-001 §10 fields explicit. PROPOSED: primary flipped to
+     Java/Kotlin on user answers (Java strongest, enterprise-grade target, §10).
+     No commands locked until Accepted. FSA §4 candidates remain candidates. -->
 
 - **Decision ID:** ADR-0008
-- **Status:** Proposed (conditional — pending user team/asset/hiring answers)
+- **Status:** Proposed (user decision inputs received; explicit acceptance pending)
 - **Date:** 2026-12-15
-- **Deciders:** ARCHITECT + DEVELOPER + REVIEWER/QA analyses; user decision required to Accept
+- **Deciders:** ARCHITECT + DEVELOPER + REVIEWER/QA analyses; user (Java strongest, enterprise-grade)
 
 ## 1. Decision ID
 
@@ -29,40 +29,48 @@ only** — per-packet verdict stays with the candidate Suricata sensor,
 ADR-0002 two-plane model), plus packaging shapes: static signed bundle vs
 OS package (.deb/.rpm) vs container-first.
 
-## 4. Selected approach (Proposed-conditional)
+## 4. Selected approach (Proposed — inputs received, flip executed)
 
-**Primary proposal: Go for Aegis Core** — *provided* the user's answers do
-not reveal a decisive contrary team/asset factor. **Flip trigger:** if the
-team already has deep production Rust experience + reusable assets + credible
-hiring path, Rust becomes primary instead (its safety case then outweighs
-Go's velocity/simplicity). Python or Java/Kotlin flip only on the same
-proven-team+assets test plus acceptance of their runtime-bundling/audit
-costs. **C++ excluded for Core** (manual memory at untrusted parsers,
-weakest SBOM closure; any future datapath code is separate Infrastructure
-work behind ports). Linux-first appliance assumption (x86_64 first lab
-target unless RL03 selects ARM — conditional); Core ships as a **signed
-offline bundle** (static binary + service definition + versioned config
-templates without secrets + SBOM/hash manifest + rollback metadata),
-verify-before-activate/downgrade protection per ADR-0005/0006.
-Container-first Core packaging rejected as primary (extra runtime/signing/
-rollback layer on an offline appliance); .deb/.rpm rejected as primary
-(ties updates to one distribution family vs media-first workflow).
-Exact distro/bundle format/key custody: RL06/RL03 inputs, TBD.
+**Primary proposal: Java (LTS) / Kotlin-on-JVM for Aegis Core**, per user
+answers 2026-12-15: maintainer's strongest production language is **Java**,
+target is **enterprise-grade**, and the user selected the Java/Kotlin
+enterprise option. This satisfies ADR-0008's own flip rule (deep proven
+team language + enterprise criteria), displacing the original Go-primary
+lean — Go remains the recorded fallback if JVM footprint fails the RL03
+envelope. Kotlin is permitted interoperably on the JVM; do not run two
+unrelated stacks. Python acceptable only as non-runtime tooling/fixtures
+(kept out of the shipped trust path unless separately ADR'd). **C++
+excluded for Core** (manual memory at untrusted parsers, weakest SBOM
+closure; user C++ strength would apply only to a future datapath module
+behind ports, separately ADR'd). Linux-first appliance assumption (x86_64
+first lab target unless RL03 selects ARM — conditional); Core ships as a
+**signed offline bundle** (bundled pinned LTS JRE + app artifact + service
+definition + versioned config templates without secrets + SBOM/hash
+manifest + rollback metadata), verify-before-activate/downgrade protection
+per ADR-0005/0006. Container-first rejected as primary (extra runtime layer
+offline); .deb/.rpm rejected as primary (distribution-family lock-in vs
+media-first workflow). Exact distro/JRE/bundle format/key custody: RL06/RL03
+inputs, TBD at acceptance/stack-annex fill-in.
 
 ## 5. Technical justification
 
-Independent of unknown team skills: (1) two-plane fit — Core is concurrent
-I/O-bound control plane (collectors, pollers, health, jobs, mgmt APIs),
-not line-rate; goroutines/channels/context map directly onto bounded
-queues + ack-before-discard + cancellation. (2) Memory-safe parsing of
-untrusted sensor/feed/file input with quarantine-by-default (C8 strict
-JSON unknown-field rejection; `json.RawMessage`-style raw preservation).
-(3) Smallest supply-chain closure: stdlib-rich, few transitive deps,
-`go.sum`-style pinning, single static binary → simplest SBOM/signed-media/
-rollback story (S7). (4) Hiring pool + mandatory formatting (`gofmt` ⇒ C7
-tool-enforced). GC/runtime pauses do not gate packet verdicts (Core is
-off-path); Rust's raw-performance argument therefore does not decide — its
-safety case matters only when team fluency removes its velocity cost.
+Now grounded in user inputs (Java strongest, enterprise-grade target):
+(1) Enterprise auth maturity — deepest OIDC/SAML (Entra ID/Google Workspace,
+decided in ADR-0005) + PKI/IdP integration surface of the options, with
+consistent-strength pathways (ASVS principle). (2) Two-plane fit — mature
+concurrency/HTTP/scheduling for I/O-bound control plane (collectors,
+pollers, health, jobs, mgmt APIs); Core is off the packet path so JVM
+GC/footprint do not gate verdicts (datapath = candidate Suricata).
+(3) Memory-safe parsing of untrusted sensor/feed/file input (Jackson-class
+typed + tree access; strict unknown-field/enum rejection for C8/quarantine).
+(4) Most mature SBOM/licence tooling (CycloneDX plugins, dependency-check
+class — verify exact at acceptance) and largest hiring pool; Java LTS gives
+the most predictable 10-year support curve. **Costs accepted explicitly:**
+bundled-JRE footprint + transitive-dependency audit depth (S7 re-scans per
+signed release) — mitigations: pinned LTS JRE, committed lockfile/verification
+mechanism named in stack annex, hermetic vendored build, SBOM closure
+enumerated at acceptance; if RL03 envelope kills the footprint, fallback is
+Go (recorded alternative), not a silent dep change.
 
 ## 6. Applicable standards
 
@@ -75,10 +83,10 @@ fetch at install/build).
 
 ## 7. Risks and limitations
 
-Team-skill answer can flip Go↔Rust (see §10) — accepting before that answer
-risks unmaintainable code. Distro/architecture await RL03 HW inputs; vendor
-API shapes TBD-verify at RL06 (fixtures synthetic until then); OIDC/SAML mostly
-third-party in Go (verify at selection; JVM is the federation-mature fallback);
+Team-skill flip risk resolved by user answers (Java strongest) — residual
+risk is JVM footprint vs RL03 envelope (fallback Go recorded). Distro/arch/JRE
+await RL03 HW inputs; vendor API shapes TBD-verify at RL06 (fixtures synthetic
+until then); exact IdP/crypto libraries verify at stack-annex fill-in;
 keep-last-good per artefact class still undecided (ADR-0005); candidate
 component licences all UNVERIFIED (per-component SPDX verification at wiring).
 
@@ -97,13 +105,11 @@ on user HW; RL07 for datapath/perf claims. Parser-boundary negative tests
 
 ## 10. Approval status
 
-**Proposed.** To Accept, user answers owed:
-1. Which languages has the team used **in production** (last several years), and who maintains Core long-term?
-2. Existing reusable prototypes/parsers/API clients/scripts/signing pipelines — in which language? (FSA §1.1 records Wazuh/OpenSearch *use*, not implementation language.)
-3. Hiring plan: team size, local/contract pool, tolerance for narrower markets (Rust)?
-4. RL03 HW envelope constraints (arch, RAM/CPU, media size) once known;
-5. How central is Entra/Google federation at first release (OIDC/SAML experience in which ecosystem)?
-6. Signed Linux appliance update experience already in-house?
-
-Flip rule: deep production Rust (+assets/hiring) ⇒ Rust primary; deep
-Python/Java+assets ⇒ reconsider with their §7 costs accepted; otherwise Go stands.
+**Proposed — decision inputs received 2026-12-15:** user states best
+languages are Python/Java/C++, strongest is **Java**, target is
+**enterprise grade**, and selected *Java/Kotlin enterprise* as primary
+(via recorded options). Flip rule therefore executed: Java/Kotlin primary,
+Go fallback, C++ excluded for Core. To Accept (paper): explicit user
+acceptance of this ADR + RL03 HW envelope check (JVM footprint) + exact
+JRE/lockfile/SBOM mechanism named at stack-annex fill-in. Hiring/asset
+details beyond Java depth remain nice-to-have, not blockers.

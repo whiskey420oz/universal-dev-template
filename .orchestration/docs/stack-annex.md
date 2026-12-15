@@ -11,7 +11,7 @@ STATUS: Stack NOT locked. This annex records knowns only; TBD fields name
 
 ## Language & framework
 
-- Language / runtime: *(TBD — ADR-0008 proposes conditional Go primary (Rust flip on team skills), pending user acceptance; do not treat as locked)*
+- Language / runtime: *(TBD — ADR-0008 proposes Java/Kotlin primary per user decision inputs (Java strongest, enterprise-grade), pending explicit acceptance; Go fallback recorded; do not treat as locked)*
 - Framework(s): *(TBD with stack ADR)*
 - Package manager + lockfile: *(TBD with stack ADR — lockfile is committed once chosen)*
 - Candidate components (FSA-RD-001 §4, **not selected** — pending compatibility,

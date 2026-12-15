@@ -160,11 +160,12 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 
 ## Stack decision — ADR-0008 gate (between RL07 packet and Phase 3 code)
 
-- [x] ADR-0008 Proposed: Go primary (conditional), Rust flip trigger, Linux-first signed bundle;
-      Python/JVM only on proven team+assets; C++ excluded for Core. No stack-annex commands locked.
-- [ ] `[!]` User answers owed: production languages by maintainer(s) · reusable assets/code ·
-      hiring plan/pool · RL03 HW envelope · federation centrality/OIDC-SAML experience ·
-      signed-appliance-update experience. Flip rule in ADR-0008 §10.
+- [x] ADR-0008 Proposed: Java/Kotlin primary per user inputs (Java strongest, enterprise-grade;
+      Go fallback on JVM footprint), Linux-first signed bundle; C++ excluded for Core.
+      No stack-annex commands locked until Accepted.
+- [x] User answers received: best Python/Java/C++, strongest Java, enterprise-grade target.
+- [ ] `[!]` Explicit ADR-0008 acceptance + RL03 HW envelope check (JVM footprint) + exact
+      JRE/lockfile/SBOM mechanism at stack-annex fill-in.
 - [ ] On acceptance: fill stack-annex commands (build/test/lint/audit/SBOM/CI), OS/distro+arch,
       bundle format + signing custody — then Phase 3 stub build (T6 simulator/validators) unblocks.
 
@@ -260,7 +261,7 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | --- | --- | --- |
 | Security contact, owner handle, copyright holder, project licence intent | User-supplied facts; not in FSA-RD-001 | User input |
 | ADR-0001 approval (validator identity) | Proposed on branch, pending user approval | User approves merge |
-| Locked stack / Core language / OS / build-test commands | FSA §4 candidates pending evaluation; ADR-0008 proposes conditional Go | User team-skill answers → accept ADR-0008 |
+| Locked stack / Core language / OS / build-test commands | FSA §4 candidates pending evaluation; ADR-0008 proposes Java/Kotlin (user-decided inputs) | Explicit ADR-0008 acceptance + RL03 envelope |
 | Auth model, identity system of record, roles/RBAC | No FSA decision; topics only (§8 #5) | RL05 ADR (tenant ops RL08) |
 | Data stores, event schema, retention, conflict policy, asset system of record | FSA silent / candidate-only | RL04 + ADRs |
 | L2 vs L3, inline mode, HW, bypass/watchdog/HA, fail-mode default | Research questions (§8 #1–4) | RL02/RL03 ADR + RL07 lab logs |
@@ -292,3 +293,4 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | ADR-0006 Proposed: S0–S11 plug-and-play workflow, signed offline media primary, no default policy/fail-mode, factory-reset proposal | ARCHITECT (REVIEWER+QA reviewed) | RL06 paper packet State A; completion blocked on user HW install logs + ADR-0005 acceptance for live identity |
 | 2026-12-15 | ADR-0007 Proposed shell + RL07 master plan: 69 IDs consolidated Stages 0–10/G0–G9, freeze+manifest protocols, reopen rules | QA (ARCHITECT+REVIEWER reviewed) | RL07 plan State A; all tests NOT RUN pending user HW/lab/thresholds; gaps #7/#10 carried open |
 | 2026-12-15 | ADR-0008 Proposed: Go primary conditional / Rust flip on proven team depth / C++ excluded for Core; signed Linux bundle | ARCHITECT+DEVELOPER+REVIEWER/QA | FSA §4 is candidates-only (no locked stack); acceptance blocked on user team/asset/hiring answers |
+| 2026-12-15 | Stack inputs: Java strongest + enterprise-grade → ADR-0008 primary flipped to Java/Kotlin (Go fallback) | User | Flip rule executed per ADR-0008 §10; explicit acceptance + RL03 footprint check remain |

@@ -63,6 +63,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
   signed Linux bundle), Rust flip trigger on proven team depth, Python/JVM
   only on proven assets, C++ excluded for Core. No commands locked until
   user answers team-skill/asset/hiring questions. FSA §4 has candidates only.
+- Stack decision inputs recorded (2026-12-15): user best languages
+  Python/Java/C++, strongest **Java**, enterprise-grade target → ADR-0008
+  primary flipped Go → **Java/Kotlin** (Go fallback on JVM footprint).
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

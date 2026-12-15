@@ -456,8 +456,18 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       .propose/.approve/.execute): candidate creation rejects cross-tenant/empty constituents,
       full chain CANDIDATE→…→CLOSED audited, denied confirm leaves TRIAGED unchanged, scoped get/list
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 203, Failures: 0, Spotless clean (JDK21 temp)
-- [ ] NOT RUN: pilot incident lifecycle P-3, report generation/export (CT-T4 remainder),
-      persistence/concurrency, passing OWASP audit (NVD env), RL06/RL07
+- [x] Tenant reports landed Task 25 (below) — CT-T4 report/export stub semantics green
+- [ ] NOT RUN: pilot incident lifecycle P-3, persistence/concurrency,
+      passing OWASP audit (NVD env), RL06/RL07
+
+## Task 25 — Tenant report generation (branch `feat/tenant-reports`) CT-T4
+
+- [x] ReportService: gated generate (report.export; AUTH_DENIED audited, report-id not consumed on
+      denial) over findByTenant events + incidents(tenantId) only; deterministic content
+      (all enum counts zero-filled) + SHA-256 hash stable across regenerations; EXPORTED audit
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 210, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: report storage/delivery/expiry links, pilot P-3/P-5, persistence, passing OWASP audit
+      (NVD env still not set), datapath/vendor live adapters, RL06/RL07
 
 ## Open unknowns / blocked items (never guess)
 

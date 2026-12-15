@@ -150,8 +150,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   global fallback. `./mvnw -B verify`: 193 tests pass.
 - Incident records (Task 24, CT-T3): IncidentService candidate→confirmed→
   containment→close chain with per-action gates (incident.triage/.confirm/
-  .propose/.approve/.execute), cross-tenant constituent rejection, scoped
-  getters, full audit. `./mvnw -B verify`: 203 tests pass.
+  .propose/.approve/.execute), cross-tenant rejection, scoped getters,
+  full audit. `./mvnw -B verify`: 203 tests pass.
+- Tenant reports (Task 25, CT-T4 remainder): ReportService POSTURE/
+  INCIDENT_SUMMARY generation over tenant-scoped events/incidents only,
+  deterministic SHA-256 content hash, gated `report.export` with AUTH_DENIED
+  auditing. `./mvnw -B verify`: 210 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

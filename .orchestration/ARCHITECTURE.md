@@ -112,7 +112,7 @@ src/main/java/com/freshstartaegis/core/
                    OpenSearchFixtureAdapter, MispFixtureAdapter, http/HttpTransport)
                    stubs/ (StubIdentityPort, InMemoryEventRepository, FakeThreatIntelPort, FakeScanRunner)
   presentation/    Main (stub demo entrypoint)
-src/test/java/...  210 tests (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
+src/test/java/...  228 tests (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
 ```
 
 ```text

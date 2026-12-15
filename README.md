@@ -17,7 +17,7 @@ laboratory validation — nothing here claims a built or validated appliance.
   correlation/promotion, policy/threat-intel, enrolment, session, audit,
   exposure-scan, signed-media verification, log redaction, and fixture
   adapters (Suricata/Zeek/Wazuh/OpenSearch/MISP — synthetic shapes only).
-  `./mvnw -B verify`: **210 tests pass**, Spotless clean.
+  `./mvnw -B verify`: **228 tests pass**, Spotless clean.
 - Still **candidates / Unknown-TODO**: component selections (pending
   evaluation + licensing), data stores/retention details, hardware, envelope
   thresholds. No datapath, vendor-live integration, UI, or lab validation yet —
@@ -34,7 +34,7 @@ laboratory validation — nothing here claims a built or validated appliance.
 1. Read AGENTS.md, then .orchestration/README.md + RULES.md (load order).
 2. Copy .env.example to .env and fill values locally (never commit .env).
 3. Validate the control plane:  python scripts/validate.py
-4. Build + test (JDK 21 required):  ./mvnw -B verify   (210 tests, Spotless gate)
+4. Build + test (JDK 21 required):  ./mvnw -B verify   (228 tests, Spotless gate)
 5. Run stub demo:  java -jar target/aegis-core-0.1.0-SNAPSHOT.jar
    (SBOM: ./mvnw -B org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom —
     see stack annex; OWASP audit needs NVD_API_KEY env, see TODO.)

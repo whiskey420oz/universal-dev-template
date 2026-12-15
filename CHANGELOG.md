@@ -172,6 +172,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   COR-2 correlation → corroborated INCIDENT promotion → full incident chain to
   CLOSED → tenant posture report (PREVENTED=1/CLOSED=1), plus tenant-b negative
   companion. Test-only change. `./mvnw -B verify`: 228 tests pass.
+- Tenant lifecycle (Task 31): TenantService gated `tenant.manage` — create →
+  bind appliance (1:1, vault-ref only) → suspend (local protection continues) →
+  offboard → exported(hash) → deleted, fully audited. 239 tests pass.
+  Also: Jackson 2.17.2→2.21.5 CVE fix merged+pushed (clean OWASP audit);
+  JDK 21 + Maven cache relocated to D: (machine setup, no repo change).
 
 ### Security
 

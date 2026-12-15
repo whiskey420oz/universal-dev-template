@@ -164,6 +164,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   joining, timeouts, >=400 -> exception) + loopback HttpServer integration
   tests proving MISP/OpenSearch fixture adapters over real HTTP to 127.0.0.1.
   `./mvnw -B verify`: 220 tests pass.
+- Ingestion pipeline (Task 29): IngestionPipelineService wiring EVE/Zeek/Wazuh
+  parsers → normalization → tenant-scoped repository with per-line quarantine
+  accounting (stored+duplicates+quarantined == total invariant, reader
+  overloads). `./mvnw -B verify`: 226 tests pass.
 - OpenSearch tenancy fix (Task 27): tenant-scoped index naming
   (`aegis-<sanitized-tenant>`, blank rejected), tenantId in indexed docs,
   search requires tenant+flowId bool filter — no bare `/_doc/<id>` collisions.

@@ -480,8 +480,18 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 - [x] Loopback tests (127.0.0.1 ephemeral HttpServer): transport GET/PUT/500 handling;
       MISP fetch->refresh->lookup FRESH and OpenSearch index/search over real HTTP
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 220, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Ingestion pipeline landed Task 29 (below)
 - [ ] NOT RUN: live vendor servers/TLS/auth (RL06 wiring + ADR-0005 gate), passing OWASP audit
       (NVD env still not set), datapath, RL06/RL07
+
+## Task 29 — Ingestion pipeline (branch `feat/ingestion-pipeline`)
+
+- [x] IngestionPipelineService: per-source line ingestion parse→normalize→save with counted
+      outcomes (stored/duplicates/quarantined + line indexes, invariant asserted), null/blank
+      lines quarantined without escaping, BufferedReader overloads (UncheckedIOException unwrapped)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 226, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real EVE/Zeek/Wazuh file tails at scale, live vendor servers, passing OWASP audit
+      (NVD env still not set), datapath, RL06/RL07 (user HW/lab)
 
 ## Task 27 — OpenSearch tenant-scoped indexing (branch `feat/opensearch-tenancy`)
 

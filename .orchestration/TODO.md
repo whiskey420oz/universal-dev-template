@@ -265,6 +265,15 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 - [ ] NOT RUN: real IdP/role wiring (ADR-0005 acceptance + RL06), role-title bundles (user TBD),
       passing OWASP audit (NVD env), vendor live adapters, datapath, RL06/RL07
 
+## Task 17 — Exposure-scan job port stub (branch `feat/exposure-scan-jobs`)
+
+- [x] ScanKind/ScanJobState/ScanJob + ScanRunnerPort/FakeScanRunner; ExposureScanService gated
+      submit (idempotent key + conflict rejection + SUBMIT_DEDUPED audit) / poll (synchronous
+      QUEUED→RUNNING→COMPLETED/FAILED stub) / cancel-from-QUEUED; denied actors AUTH_DENIED
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 146, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real Amass/Nuclei/Naabu execution (licence/eval + lab authorization RL05/RL07),
+      async concurrency/persistence, passing OWASP audit (NVD env), datapath, RL06/RL07
+
 ## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
 
 - [x] Jackson-databind 2.17.2 runtime dep; VendorEvent +tuple/indicator fields; NormalizationService

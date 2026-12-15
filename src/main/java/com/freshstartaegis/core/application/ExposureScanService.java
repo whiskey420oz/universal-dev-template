@@ -1,0 +1,180 @@
+package com.freshstartaegis.core.application;
+
+import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.IdentityPort;
+import com.freshstartaegis.core.domain.ScanJob;
+import com.freshstartaegis.core.domain.ScanJobState;
+import com.freshstartaegis.core.domain.ScanKind;
+import com.freshstartaegis.core.domain.ScanRunnerPort;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * In-memory async exposure-scan job lifecycle (RL04 section 1: Amass/Nuclei/Naabu async
+ * exposure-scan job port; out of real-time pipeline scope, future event sources only here).
+ *
+ * <p>Path enforced here: {@code QUEUED -> RUNNING -> COMPLETED|FAILED}, with {@code CANCELLED}
+ * reachable from {@code QUEUED} only. {@code COMPLETED}, {@code FAILED} and {@code CANCELLED} are
+ * terminal. Submission is idempotent on the caller-supplied idempotency key: resubmitting the same
+ * key with the same kind and target returns the existing job unchanged (audited {@code
+ * SUBMIT_DEDUPED}); the same key with a different kind or target is rejected with {@link
+ * IllegalArgumentException} ("idempotency key conflict") and stores nothing new. New jobs get
+ * deterministic ids {@code "scan-1"}, {@code "scan-2"}, ... in submission order; only a newly
+ * created job consumes a sequence number. Every successful transition is audited with the
+ * caller-supplied actor and instant; no transition reads a clock.
+ *
+ * <p>Authorization gate (S5, deny-by-default): {@link #submit}, {@link #poll} and {@link #cancel}
+ * first require a non-blank actor (blank actor raises {@link IllegalArgumentException} before any
+ * authorization check and writes no audit record) and {@code identityPort.authorize(actor,
+ * "scan.manage")}. A denied actor is audited as {@code AUTH_DENIED} (with the attempted action —
+ * {@code SUBMIT}, {@code POLL} or {@code CANCEL} — as the audit detail) and then rejected with
+ * {@code IllegalStateException("unauthorized")}; nothing is mutated and no sequence number is
+ * consumed. The gate runs before field, idempotency and unknown-id checks, mirroring {@code
+ * EnrolmentService} (blank actor, authorization, then field checks): a denied actor submitting
+ * blank fields therefore gets the {@code AUTH_DENIED} rejection, not an {@link
+ * IllegalArgumentException}. For {@code submit} there is no job id before creation, so the {@code
+ * AUTH_DENIED} target is the caller-supplied idempotency key, or the literal {@code "scan"} if that
+ * key is null (by analogy with {@code PolicyLifecycleService.propose}). Stub simplification: {@link
+ * #poll} is gated like a mutation even though it also reads state, because in this stub polling is
+ * what executes the scan; the passive lookups {@link #get(String)}, {@link #jobs()} and {@link
+ * #auditTrail()} are not gated (consistent with the other lifecycle services).
+ *
+ * <p>Execution is synchronous in this stub: polling a {@code QUEUED} job transitions it to {@code
+ * RUNNING} (audited {@code RUNNING}) and immediately invokes the {@link ScanRunnerPort} on the same
+ * call — success stores {@code COMPLETED} with the runner's result summary (audited {@code
+ * COMPLETED} with the result as the audit detail), while a runner {@link RuntimeException} stores
+ * {@code FAILED} with a {@code null} result summary (audited {@code FAILED} with the exception
+ * message as the audit detail; the exception is not propagated). The {@code RUNNING} state
+ * therefore never persists externally: it is observable only in the audit trail, never as the
+ * stored state after {@link #poll} returns, and a real async runner would replace this later.
+ * Polling an already {@code COMPLETED}/{@code FAILED}/{@code CANCELLED} job returns it unchanged
+ * and writes no audit record. Unknown job ids raise {@link IllegalArgumentException} from {@link
+ * #poll}, {@link #cancel} and {@link #get}; cancelling a non-{@code QUEUED} job raises {@link
+ * IllegalStateException}. Submission field checks ({@code kind} non-null, {@code target} and
+ * idempotency key non-blank) run after the authorization gate.
+ */
+public final class ExposureScanService {
+
+  private static final String MANAGE_ACTION = "scan.manage";
+
+  private final IdentityPort identityPort;
+  private final ScanRunnerPort scanRunnerPort;
+  private final Map<String, ScanJob> jobs = new LinkedHashMap<>();
+  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private int nextSequence;
+
+  public ExposureScanService(IdentityPort identityPort, ScanRunnerPort scanRunnerPort) {
+    if (identityPort == null) {
+      throw new IllegalArgumentException("identityPort must not be null");
+    }
+    if (scanRunnerPort == null) {
+      throw new IllegalArgumentException("scanRunnerPort must not be null");
+    }
+    this.identityPort = identityPort;
+    this.scanRunnerPort = scanRunnerPort;
+  }
+
+  public ScanJob submit(
+      ScanKind kind, String target, String idempotencyKey, String actor, Instant at) {
+    requireAuthorized(actor, "SUBMIT", idempotencyKey != null ? idempotencyKey : "scan", at);
+    if (kind == null) {
+      throw new IllegalArgumentException("kind must not be null");
+    }
+    requireNonBlank(target, "target");
+    requireNonBlank(idempotencyKey, "idempotencyKey");
+    for (ScanJob existing : jobs.values()) {
+      if (existing.idempotencyKey().equals(idempotencyKey)) {
+        if (existing.kind() == kind && existing.target().equals(target)) {
+          addAudit(actor, "SUBMIT_DEDUPED", existing.jobId(), at, null);
+          return existing;
+        }
+        throw new IllegalArgumentException("idempotency key conflict");
+      }
+    }
+    String jobId = "scan-" + (++nextSequence);
+    ScanJob created =
+        new ScanJob(jobId, kind, target, ScanJobState.QUEUED, at, actor, idempotencyKey, null);
+    jobs.put(jobId, created);
+    addAudit(actor, "SUBMIT", jobId, at, null);
+    return created;
+  }
+
+  public ScanJob poll(String jobId, String actor, Instant at) {
+    requireAuthorized(actor, "POLL", jobId, at);
+    ScanJob current = requireJob(jobId);
+    if (current.state() != ScanJobState.QUEUED) {
+      return current;
+    }
+    ScanJob running = current.withState(ScanJobState.RUNNING);
+    jobs.put(jobId, running);
+    addAudit(actor, "RUNNING", jobId, at, null);
+    try {
+      String result = scanRunnerPort.run(current.kind(), current.target());
+      ScanJob completed = running.withStateAndResult(ScanJobState.COMPLETED, result);
+      jobs.put(jobId, completed);
+      addAudit(actor, "COMPLETED", jobId, at, result);
+      return completed;
+    } catch (RuntimeException e) {
+      ScanJob failed = running.withStateAndResult(ScanJobState.FAILED, null);
+      jobs.put(jobId, failed);
+      addAudit(actor, "FAILED", jobId, at, e.getMessage());
+      return failed;
+    }
+  }
+
+  public ScanJob cancel(String jobId, String actor, Instant at) {
+    requireAuthorized(actor, "CANCEL", jobId, at);
+    ScanJob current = requireJob(jobId);
+    if (current.state() != ScanJobState.QUEUED) {
+      throw new IllegalStateException("job must be QUEUED to cancel: " + jobId);
+    }
+    ScanJob cancelled = current.withState(ScanJobState.CANCELLED);
+    jobs.put(jobId, cancelled);
+    addAudit(actor, "CANCEL", jobId, at, null);
+    return cancelled;
+  }
+
+  /** Returns the job for {@code jobId}; unknown ids raise {@link IllegalArgumentException}. */
+  public ScanJob get(String jobId) {
+    return requireJob(jobId);
+  }
+
+  /** Returns an unmodifiable copy of all scan jobs, in submission order. */
+  public List<ScanJob> jobs() {
+    return List.copyOf(jobs.values());
+  }
+
+  public List<AuditRecord> auditTrail() {
+    return List.copyOf(auditRecords);
+  }
+
+  private void requireAuthorized(String actor, String action, String targetIdForAudit, Instant at) {
+    requireNonBlank(actor, "actor");
+    if (!identityPort.authorize(actor, MANAGE_ACTION)) {
+      addAudit(actor, "AUTH_DENIED", targetIdForAudit, at, action);
+      throw new IllegalStateException("unauthorized");
+    }
+  }
+
+  private ScanJob requireJob(String jobId) {
+    requireNonBlank(jobId, "jobId");
+    ScanJob job = jobs.get(jobId);
+    if (job == null) {
+      throw new IllegalArgumentException("unknown jobId: " + jobId);
+    }
+    return job;
+  }
+
+  private void addAudit(String actor, String action, String targetId, Instant at, String detail) {
+    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail));
+  }
+
+  private static void requireNonBlank(String value, String fieldName) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(fieldName + " must not be null or blank");
+    }
+  }
+}

@@ -118,6 +118,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   IdentityPort (no no-arg constructor); every mutation gated on
   `policy.manage` before id/state/justification checks, denial audited
   `AUTH_DENIED` with state unchanged (ST-1 semantics). 131 tests pass.
+- Exposure-scan jobs (Task 17): ScanKind/ScanJob domain + ScanRunnerPort,
+  FakeScanRunner stub, ExposureScanService (idempotent submit with conflict
+  rejection, gated poll/cancel, QUEUED→COMPLETED/FAILED synchronous stub
+  execution, full audit). `./mvnw -B verify`: 146 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

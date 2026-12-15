@@ -70,6 +70,13 @@ versioning follows [Semantic Versioning](https://semver.org/).
   stack annex filled: Java 21 LTS, Maven wrapper, JUnit 5, Spotless gate,
   CycloneDX SBOM + OWASP Dependency-Check commands (versions pinned at
   Phase-3 skeleton). Phase-3 stub build unblocked; no code exists yet.
+- Phase-3 stub skeleton (Task 8, first product code): Maven/Java 21 project
+  (`pom.xml`, wrapper), domain/application/infrastructure-stub packages —
+  workflow simulator (S0–S11 + go-live composite), typed config validator
+  (MTU/secret/mgmt-collision/no-default-fail-mode), health evaluator
+  (never-green), dedupe event repository, deny-by-default identity stub.
+  `./mvnw -B verify`: 14 tests pass, Spotless clean (2026-12-15,
+  Temurin JDK 21.0.13.1 + Maven 3.9.9). Control-plane contracts only.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

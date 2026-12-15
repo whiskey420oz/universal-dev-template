@@ -7,10 +7,12 @@ RULE: Core .orchestration stays language-agnostic. If it's Python/TS/Java/Go/
       Rust/C++/PHP-specific, it belongs here (or in RULES §0), never in core files.
 STATUS: Core stack DECIDED — ADR-0008 Accepted (paper) 2026-12-15: Java LTS /
   Kotlin-on-JVM primary, Maven build, signed offline bundle. Candidate
-  COMPONENTS remain unselected (DOM-5). Commands below bind at Phase-3
-  skeleton creation: exact plugin/patch versions are pinned in pom/wrapper
-  THEN and re-verified; until the skeleton lands, the only runnable repo
-  command today is `python scripts/validate.py` (marked below).
+  COMPONENTS remain unselected (DOM-5). Phase-3 skeleton LANDED 2026-12-15:
+  `./mvnw -B verify` green (14 tests, Spotless clean; JDK 21, Maven 3.9.9
+  wrapper, JUnit 5.11.3/Surefire 3.5.2/Spotless 2.43.0 pinned in pom).
+  SBOM/audit plugins not yet wired into pom — commands below remain the
+  binding targets to add+verify at wiring time, not yet runnable claims.
+  No main entrypoint yet (run-jar row prospective).
 ```
 
 ## Language & framework

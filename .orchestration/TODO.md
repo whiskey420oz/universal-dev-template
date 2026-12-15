@@ -166,7 +166,19 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 - [x] ADR-0008 **Accepted (paper decision, 2026-12-15)**; stack annex filled (Java 21 LTS,
       Maven wrapper, JUnit 5, Spotless, CycloneDX SBOM, OWASP check — versions pinned at skeleton).
 - [ ] RL03 HW envelope check for JVM footprint (Go fallback trigger) + distro/arch/bundle format
-      + signing custody at RL06. Phase 3 stub build (T6 simulator/validators) now unblocked.
+      + signing custody at RL06.
+
+## Task 8 — Phase-3 stub skeleton (branch `feat/phase3-core-skeleton`) FIRST PRODUCT CODE
+
+- [x] Maven/Java 21 skeleton: pom (JUnit 5.11.3, Surefire 3.5.2, Spotless 2.43.0 googleJavaFormat
+      at verify), wrapper (Maven 3.9.9), domain/application/infrastructure-stubs packages
+- [x] WorkflowSimulator (S0–S11 legal/illegal transitions + go-live composite), ConfigValidator
+      (MTU mismatch, blank fail-mode, mgmt collision, plaintext secret, schema major), HealthEvaluator
+      (inspecting only if all signals OK), stub adapters (deny identity, dedupe repo, fake TI)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS — Tests run: 14, Failures: 0, Errors: 0, Spotless clean
+      (Temurin JDK 21.0.13.1 + Maven 3.9.9 provisioned in temp; machine default Java 8/no Maven noted)
+- [ ] NOT RUN / not yet: main entrypoint (run-jar prospective), SBOM/audit plugin wiring in pom,
+      C/ST/LT/P3 full suites, any datapath/vendor integration, RL06 install on HW, RL07 lab (all blocked as before)
 
 ---
 

@@ -100,6 +100,10 @@ with staleness flagging; async idempotent scan submit/status; component health
 
 Module names below are FSA §5 responsibilities, **not** folders/services.
 Do not map them 1:1 to repos/packages before the stack ADR.
+Phase-3 skeleton (2026-12-15): code lives under
+`src/main/java/com/freshstartaegis/core/` in domain/application/
+infrastructure-stubs packages (simulator, config validator, health
+evaluator, stub adapters) — layer packages only, no module mapping yet.
 
 ```text
 (planned) Aegis Core | Network Intelligence | Threat Defense |

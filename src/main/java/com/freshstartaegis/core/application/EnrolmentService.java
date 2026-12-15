@@ -3,18 +3,18 @@ package com.freshstartaegis.core.application;
 import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.EnrolmentRecord;
 import com.freshstartaegis.core.domain.EnrolmentState;
+import com.freshstartaegis.core.domain.EnrolmentStore;
 import com.freshstartaegis.core.domain.IdentityPort;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
- * In-memory endpoint enrolment lifecycle (RL04 section 5; stub semantics for C7/ST-6/P3-SM-05).
+ * Endpoint enrolment lifecycle (RL04 section 5; stub semantics for C7/ST-6/P3-SM-05).
  *
  * <p>Path: {@code DISCOVERED -> ENROLMENT_PENDING -> ENROLLING -> AUTHENTICATED -> CONFIGURED ->
  * ACTIVE}, with {@code DEGRADED}/{@code STALE} reachable from {@code ACTIVE}, {@code REJECTED} from
@@ -48,21 +48,29 @@ import java.util.Set;
  * tenant mismatch indistinguishable; a blank tenant matches nothing); the unscoped {@link
  * #get(String)} / {@link #endpoints()} remain only as legacy-stub compatibility (RL08 packet).
  * Endpoint ids stay globally keyed in this stub (duplicate discovery is idempotent by endpoint id
- * regardless of tenant); per-tenant keying of discovery is deferred.
+ * regardless of tenant); per-tenant keying of discovery is deferred. Enrolment records are backed
+ * by an {@link EnrolmentStore}; the audit trail remains in memory only (a restart loses it; audit
+ * persistence is a later ADR-0011 step).
  */
 public final class EnrolmentService {
 
   private static final String MANAGE_ACTION = "enrolment.manage";
 
   private final IdentityPort identityPort;
-  private final Map<String, EnrolmentRecord> endpoints = new LinkedHashMap<>();
+  private final EnrolmentStore enrolmentStore;
+  // The audit trail remains in memory only (a restart loses it); persisting it is a later
+  // ADR-0011 step, deliberately not part of the enrolment store.
   private final List<AuditRecord> auditRecords = new ArrayList<>();
 
-  public EnrolmentService(IdentityPort identityPort) {
+  public EnrolmentService(IdentityPort identityPort, EnrolmentStore enrolmentStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
+    if (enrolmentStore == null) {
+      throw new IllegalArgumentException("enrolmentStore must not be null");
+    }
     this.identityPort = identityPort;
+    this.enrolmentStore = enrolmentStore;
   }
 
   public EnrolmentRecord discover(
@@ -75,14 +83,14 @@ public final class EnrolmentService {
     requireAuthorized(actor, endpointId, at, blankToNull(tenantId));
     requireNonBlank(endpointId, "endpointId");
     requireNonBlank(tenantId, "tenantId");
-    EnrolmentRecord existing = endpoints.get(endpointId);
-    if (existing != null) {
-      return existing;
+    Optional<EnrolmentRecord> existing = enrolmentStore.findByEndpointId(endpointId);
+    if (existing.isPresent()) {
+      return existing.get();
     }
     EnrolmentRecord created =
         new EnrolmentRecord(
             endpointId, agentName, EnrolmentState.DISCOVERED, null, credentialRef, tenantId);
-    endpoints.put(endpointId, created);
+    enrolmentStore.save(created);
     addAudit(actor, "DISCOVER", endpointId, at, null, tenantId);
     return created;
   }
@@ -229,11 +237,11 @@ public final class EnrolmentService {
    * same indistinguishable {@link IllegalArgumentException}.
    */
   public EnrolmentRecord get(String endpointId, String tenantId) {
-    EnrolmentRecord record = endpoints.get(endpointId);
-    if (record == null || !Objects.equals(record.tenantId(), tenantId)) {
+    Optional<EnrolmentRecord> record = enrolmentStore.findByEndpointId(endpointId);
+    if (record.isEmpty() || !Objects.equals(record.get().tenantId(), tenantId)) {
       throw new IllegalArgumentException("unknown endpointId: " + endpointId);
     }
-    return record;
+    return record.get();
   }
 
   /**
@@ -242,7 +250,7 @@ public final class EnrolmentService {
    * #endpoints(String)}.
    */
   public List<EnrolmentRecord> endpoints() {
-    return List.copyOf(endpoints.values());
+    return List.copyOf(enrolmentStore.findAll());
   }
 
   /**
@@ -253,13 +261,7 @@ public final class EnrolmentService {
     if (tenantId == null || tenantId.isBlank()) {
       return List.of();
     }
-    List<EnrolmentRecord> matches = new ArrayList<>();
-    for (EnrolmentRecord record : endpoints.values()) {
-      if (tenantId.equals(record.tenantId())) {
-        matches.add(record);
-      }
-    }
-    return List.copyOf(matches);
+    return List.copyOf(enrolmentStore.findByTenant(tenantId));
   }
 
   public List<AuditRecord> auditTrail() {
@@ -274,7 +276,7 @@ public final class EnrolmentService {
     }
     boolean recovered = current.state() == EnrolmentState.DEGRADED;
     EnrolmentRecord updated = current.withState(EnrolmentState.ACTIVE).withLastSeen(at);
-    endpoints.put(endpointId, updated);
+    enrolmentStore.save(updated);
     if (recovered) {
       addAudit(auditActor, "HEARTBEAT", endpointId, at, null, updated.tenantId());
     }
@@ -299,7 +301,7 @@ public final class EnrolmentService {
     if (setLastSeenAt) {
       updated = updated.withLastSeen(at);
     }
-    endpoints.put(endpointId, updated);
+    enrolmentStore.save(updated);
     addAudit(actor, action, endpointId, at, null, updated.tenantId());
     return updated;
   }
@@ -314,11 +316,9 @@ public final class EnrolmentService {
 
   private EnrolmentRecord requireRecord(String endpointId) {
     requireNonBlank(endpointId, "endpointId");
-    EnrolmentRecord record = endpoints.get(endpointId);
-    if (record == null) {
-      throw new IllegalArgumentException("unknown endpointId: " + endpointId);
-    }
-    return record;
+    return enrolmentStore
+        .findByEndpointId(endpointId)
+        .orElseThrow(() -> new IllegalArgumentException("unknown endpointId: " + endpointId));
   }
 
   private void addAudit(
@@ -331,8 +331,10 @@ public final class EnrolmentService {
     if (endpointId == null) {
       return null;
     }
-    EnrolmentRecord record = endpoints.get(endpointId);
-    return record == null ? null : blankToNull(record.tenantId());
+    return enrolmentStore
+        .findByEndpointId(endpointId)
+        .map(record -> blankToNull(record.tenantId()))
+        .orElse(null);
   }
 
   private static String blankToNull(String value) {

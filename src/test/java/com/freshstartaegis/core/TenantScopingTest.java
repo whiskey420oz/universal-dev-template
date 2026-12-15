@@ -13,6 +13,7 @@ import com.freshstartaegis.core.domain.PolicyState;
 import com.freshstartaegis.core.domain.QuarantineException;
 import com.freshstartaegis.core.domain.SaveOutcome;
 import com.freshstartaegis.core.domain.VendorEvent;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryEnrolmentStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryPolicyStore;
 import java.time.Duration;
@@ -164,7 +165,8 @@ class TenantScopingTest {
 
   @Test
   void scopedEnrolmentGetRejectsTenantMismatchAndEndpointsFilterByTenant() {
-    EnrolmentService service = new EnrolmentService(new AllowAllIdentityPort());
+    EnrolmentService service =
+        new EnrolmentService(new AllowAllIdentityPort(), new InMemoryEnrolmentStore());
     service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     Assertions.assertEquals("tenant-a", service.get("ep-1", "tenant-a").tenantId());

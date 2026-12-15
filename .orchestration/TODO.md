@@ -605,8 +605,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       (tenant,policy,version), singleton rollback-pointer table); service refactored identically
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 294, Failures: 0, Spotless clean (JDK21 on D:);
       restart test green (deploy p2 over p1, close/reopen, deployed intact, rollback swaps both ways)
+- [x] SQLite enrolment store landed Task 44 (below)
 - [ ] NOT RUN: multi-statement txn across deploy saves (crash mid-deploy could split pointer/state —
-      precedent autocommit limitation), kill-9 drills, audit persistence, enrolment/incident stores, RL06/RL07
+      precedent autocommit limitation), kill-9 drills, audit persistence, incident store, RL06/RL07
+
+## Task 44 — SQLite enrolment store (branch `feat/sqlite-enrolment-store`)
+
+- [x] domain EnrolmentStore port derived from actual map usage (get->findByEndpointId, put->save upsert
+      incl. heartbeat, values->findAll, tenant filter->findByTenant; no delete ever used); InMemory +
+      SqliteEnrolmentStore (WAL, endpoint_id PK, tenant_id indexed column); keying gap persisted as-is
+      and documented in port javadoc; service refactored identically, audit still in-memory
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 302, Failures: 0, Spotless clean (JDK21 on D:);
+      restart tests green (idempotent re-discovery, DEGRADED transition + heartbeat persisted)
+- [ ] NOT RUN: per-tenant endpoint keying redesign (ADR-0010 gap), kill-9 drills, incident/audit/scan
+      persistence, RL06/RL07 (user HW/lab)
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

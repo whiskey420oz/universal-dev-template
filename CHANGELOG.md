@@ -219,6 +219,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   single global rollback pointer — no redesign), InMemory + SQLite impls (WAL,
   composite PK); service refactored, audit still in-memory.
   `./mvnw -B verify`: 294 tests pass.
+- SQLite enrolment store (Task 44): domain EnrolmentStore port (find/save/findAll/
+  findByTenant, heartbeat = upsert) mirroring current global endpoint keying
+  (per-tenant keying gap documented, not redesigned), InMemory + SQLite impls
+  (WAL, tenant_id indexed); service refactored, audit still in-memory.
+  `./mvnw -B verify`: 302 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

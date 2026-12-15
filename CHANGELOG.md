@@ -50,6 +50,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   segments, local + Entra ID/Google Workspace SSO, offline local auth mandatory,
   proprietary licence intent (holder name TBD), 365-day retention target,
   exception authority + breakglass custody. ADR-0005 remains Proposed.
+- ADR-0006 (Proposed) + RL06 installation packet (Task 6): S0–S11 plug-and-play
+  workflow (signed offline media primary, SZTP optional-future only), ordered
+  orchestration + partial-failure states, factory-reset proposal, stub build
+  plan, P3/HW-01…10 verification tables. Completion needs user HW install logs.
+  NOT RUN.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

@@ -182,6 +182,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   envelope parse → tenant-binding check → media verification (hash/signature/
   downgrade) → policy lifecycle deploy; stub canonical payload documented
   (real bundle format TBD RL06). `./mvnw -B verify`: 257 tests pass.
+- Main composition root (Task 34): Main wires ingestion→correlation→promotion→
+  incident→report over stub fixtures with redacted structured output; shade
+  fat-jar packaging added (plain jar lacked Jackson at runtime — caught by jar
+  smoke). `./mvnw -B verify` green; `java -jar` prints INCIDENT/CLOSED demo.
   Also: Jackson 2.17.2→2.21.5 CVE fix merged+pushed (clean OWASP audit);
   JDK 21 + Maven cache relocated to D: (machine setup, no repo change).
 

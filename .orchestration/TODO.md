@@ -502,8 +502,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       manifest/policy version binding documented as RL06 bundle-format gap) → lifecycle
       propose→review→approve→deploy; POLICY_PULLED audit on success only
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 257, Failures: 0, Spotless clean (JDK21 on D:)
+- [x] Main composition root landed Task 34 (below)
 - [ ] NOT RUN: live SOC bundle endpoint/TLS/signing custody (RL06), real bundle format,
       pilot pull-cycle, datapath, RL06/RL07 (user HW/lab)
+
+## Task 34 — Main composition root (branch `feat/main-composition`)
+
+- [x] Main wires parsers→normalization→repository→correlation→promotion→incident→report over
+      synthetic fixtures (tenant-a, demo-admin, DemoIdentityPort stub-only); redacted INFO lines
+      via LogRedactionService; MainSmokeTest asserts INCIDENT/CLOSED in captured stdout
+- [x] Packaging fix (orchestrator review): maven-shade fat jar — plain jar failed at runtime with
+      NoClassDefFoundError (Jackson) when Main began using parsers; shade 3.6.0 + manifest transformer
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS (257 tests); `java -jar` (JDK21) prints
+      ingestion/promotion/incident/report lines exit 0, sha256=72d81724dd0e…
+- [ ] NOT RUN: live SOC/datapath/HW flows (Main is stub demo only), pilot, RL06/RL07
 
 ## Task 28 — JDK HTTP transport + loopback integration (branch `feat/jdk-http-transport`)
 

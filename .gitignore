@@ -63,6 +63,7 @@ coverage/
 
 # --- Java / JVM ---
 target/
+dependency-reduced-pom.xml
 .gradle/
 build/
 *.class

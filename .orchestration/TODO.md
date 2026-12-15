@@ -40,7 +40,7 @@ Bootstrap section deleted on adoption per template instruction; outcome lives in
 
 ## Task 2 — RL02 inline architecture paper packet (branch `docs/rl02-inline-architecture`, stacked on Task 1)
 
-State A (paper packet) done in this commit; State B (ADR Accepted) and State C (RL07 validated) explicitly NOT done:
+State A (paper packet) done; State B (ADR Accepted, paper decision) done 2026-12-15; State C (RL07 validated) explicitly NOT done:
 
 - [x] ADR-0002 drafted with all ten FSA §10 fields: L2-vs-L3 + AF_PACKET/NFQUEUE/DPDK compared;
       L2 + AF_PACKET proposed as RL07 evaluation baseline only (conditional triggers recorded)
@@ -48,8 +48,9 @@ State A (paper packet) done in this commit; State B (ADR Accepted) and State C (
 - [x] RL07 verification procedures V1–V9 embedded in ADR-0002 §8 — all **NOT RUN** (no HW/lab yet)
 - [x] Throughput/latency envelope handed to RL03 as *requirements to freeze* (no values invented)
 - [x] Evidence: `validate.py` exit 0 / zero ERROR (doc-level only — State-A evidence, never State-C)
-- [ ] `[!]` ADR-0002 Accepted — blocked on user inputs: link speeds + envelope thresholds; NIC/HW
-      inventory + lab availability; HW bypass fitted?; VLAN trunk vs access; re-addressing permitted
+- [x] ADR-0002 **Accepted as paper decision** (user, 2026-12-15; unvalidated until RL07).
+      Open inputs explicitly deferred, still `[!]` for RL03 sizing: link speeds + envelope thresholds;
+      NIC/HW inventory + lab availability; HW bypass fitted?; VLAN trunk vs access; re-addressing permitted
       (L3)?; symmetry guarantee; management placement; traffic profile (% encrypted, non-IP?);
       evidence-storage convention (pcap handling, pre-RL07); notification interface (schema RL04)
 - [ ] `[!]` Fail-mode default — RL03 decision + ADR + lab evidence (DOM-3; never hardcoded here)
@@ -111,7 +112,7 @@ State A (paper packet) done in this commit; State B (ADR Accepted) and State C (
 
 | # | Task | Pri | Owner | Acceptance criteria (exit) | User HW/lab evidence / blocker |
 | --- | --- | --- | --- | --- | --- |
-| T2 | RL02 Inline network architecture + packet-processing design | P0 | ARCHITECT | ADR-0002 **Proposed** (paper packet done, Task 2): alternatives compared, L2+AF_PACKET conditional baseline, failure semantics + health vocabulary, envelope to RL03, labelled "unvalidated until RL07". ADR **Accepted** (`R4`) still `[!]` on user inputs listed in Task 2 section. | Paper stage: no HW. User topology/envelope inputs listed under Task 2. Lab proof at T7. |
+| T2 | RL02 Inline network architecture + packet-processing design | P0 | ARCHITECT | ADR-0002 **Accepted (paper decision, 2026-12-15)**: alternatives compared, L2+AF_PACKET conditional baseline, failure semantics + health vocabulary, envelope-to-freeze to RL03, labelled "unvalidated until RL07" (V1–V9 NOT RUN). User inputs deferred to RL03/04/07 per Task 2 section. | Paper stage: no HW. Lab proof at T7. |
 | T3 | RL03 Appliance HW spec + reliability test plan | P0 | ARCHITECT | Spec sized from T2 envelope (requirements, not invented SKUs); fail-open/closed, bypass, watchdog, HA requirements + bench plan. Selection provisional pending T7. | `[!]` Final selection blocked on user candidate HW/NIC inventory + lab availability. |
 | T4 | RL04 Security intelligence architecture + integration plan | P0 | ARCHITECT | Wazuh/Zeek/OpenSearch/MISP placement + enrolment flows; normalized event schema + correlation contracts locked; adapters (`A5`); stub plan. | Paper stage: no HW. Lab segment/endpoints needed at T6/T7. |
 | T5 | RL05 Product security + compliance architecture/register | P0 | ARCHITECT (REVIEWER gates `S6`) | STRIDE per boundary (+FMEA inputs); authN/Z + tenancy design; encryption (`S8`); licence register + SBOM process (`S7`); secure updates. **Blocks T6 live auth.** | User/legal: security contact + licensing constraints. No HW. |
@@ -125,8 +126,8 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 ## Phase gates (additional to DOM-4/FSA §10 for every item)
 
 - RL01→Task 1: FSA saved+committed; Task 1 evidence above. Phase 1 stack/auth items *baselined*, not closed.
-- RL02: ADR-0002 Proposed paper packet complete; **Accepted** gate open on user inputs (Task 2 section).
-      Paper decision only — V1–V9 NOT RUN until RL07.
+- RL02: ADR-0002 **Accepted (paper decision, 2026-12-15)**; inputs deferred to RL03/04/07.
+      Paper decision only — V1–V9 NOT RUN until RL07. Gate to RL03 open.
 - RL03: HW spec + reliability plan approved vs envelope; selection provisional until T7 bench.
 - RL04: Architecture/integration plan approved; event contracts locked; TI licence inputs → RL05.
 - RL05: Threat models complete; auth/encryption/update decisions in `ARCHITECTURE.md`; SBOM process active; no unaccepted Critical/High. Blocks Phase 4 live auth.
@@ -164,3 +165,4 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | ADR-0001 (Proposed): narrowly allow project identity + candidate names in validator | ARCHITECT/PLANNER → Orchestrator | Only reconciliation of "fill placeholders" + "zero ERRORs"; branch pending user approval |
 | 2026-12-15 | Two-plane architecture (data packet path vs management/control layers); RULES §0 scopes S3/A6/D1 | ARCHITECT | Template linear web flow cannot describe inline verdict path |
 | 2026-12-15 | ADR-0002 Proposed: L2 + AF_PACKET as RL07 evaluation baseline only; no fail-mode default, HW, or threshold selected | ARCHITECT (REVIEWER+QA reviewed) | Plug-and-play/topology fit; conditional triggers + V1–V9 NOT RUN pending user inputs + lab |
+| 2026-12-15 | ADR-0002 Accepted (paper decision only, unvalidated); inputs deferred to RL03/04/07 | User (Architect proposal) | "accept, and lets move forward" — acceptance changes paper status, not evidence status (DOM-4) |

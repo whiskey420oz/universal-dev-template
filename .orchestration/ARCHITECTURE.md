@@ -24,8 +24,9 @@ Auth: **Unknown-TODO** — stub identity port until RL05 decides.
 Data stores: **Unknown-TODO** — recording requirement locked, stores not chosen.
 Deployment: physical inline appliance concept; hardware, L2-vs-L3,
 inline mode, bypass/watchdog/HA, fail-mode default all **Unknown-TODO**
-(RL02/RL03 + lab). ADR-0002 proposes L2 bridge + AF_PACKET as the
-RL07 *evaluation baseline only* — not a locked selection.
+(RL02/RL03 + lab). ADR-0002 (Accepted, paper decision) takes L2 bridge +
+AF_PACKET as the RL07 *evaluation baseline only* — not a locked selection,
+unvalidated until RL07.
 
 **Locked stack? No.** Locked principle only: integrate mature open-source
 technologies; proprietary effort is Aegis Core orchestration/management
@@ -185,7 +186,7 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [ADR-0001](docs/adr/0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed (pending user approval) |
-| [ADR-0002](docs/adr/0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode: L2 + AF_PACKET proposed RL07 baseline (conditional, unvalidated) | Proposed (pending user inputs + approval) |
+| [ADR-0002](docs/adr/0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode: L2 + AF_PACKET RL07 baseline (conditional, unvalidated) | Accepted (paper decision, 2026-12-15; inputs deferred RL03/04/07) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM; fail-mode
 default + bypass/watchdog/HA (RL03; ADR-0002 owns mechanism/health

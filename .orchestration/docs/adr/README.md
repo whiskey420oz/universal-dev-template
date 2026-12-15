@@ -43,4 +43,4 @@ Rejected options and why.
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed |
-| [0002](0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode (L2 + AF_PACKET proposed baseline) | Proposed |
+| [0002](0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode (L2 + AF_PACKET baseline) | Accepted (paper decision) |

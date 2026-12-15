@@ -4,9 +4,9 @@
      only: no hardware/lab evidence exists. Test results = NOT RUN (§9). -->
 
 - **Decision ID:** ADR-0002
-- **Status:** Proposed — conditional paper baseline; **unvalidated until RL07**
+- **Status:** Accepted (paper decision) — **unvalidated until RL07**
 - **Date:** 2026-12-15
-- **Deciders:** ARCHITECT (proposal) + REVIEWER/QA review; **user approval required to move to Accepted**
+- **Deciders:** ARCHITECT (proposal) + REVIEWER/QA review; **user acceptance 2026-12-15** ("accept, and lets move forward")
 
 ## 1. Decision ID
 
@@ -166,11 +166,14 @@ hygiene) — doc-level State-A evidence only.
 
 ## 10. Approval status
 
-**Proposed.** Moves to Accepted only with: all user inputs below answered
-(or explicitly deferred to a named RL), Architect + user approval (`R4`),
-and the "paper decision, unvalidated" label retained. "Validated/complete"
-additionally requires RL07 V1–V9 evidence + QA sign-off (`R5`); lab failure
-reopens T2/T3/T4. Fail-mode **default** is not decided here (RL03 + ADR + lab).
+**Accepted as a paper decision by the user on 2026-12-15** (`R4`: Architect
+proposal + user approval), with the "paper decision, unvalidated" label
+retained. Open inputs below are explicitly deferred, not resolved: envelope
+thresholds + HW inventory/bypass/VLAN/symmetry inputs → RL03; event schema
+→ RL04; lab proof → RL07. "Validated/complete" additionally requires RL07
+V1–V9 evidence + QA sign-off (`R5`); lab failure reopens T2/T3/T4. Fail-mode
+**default** is not decided here (RL03 + ADR + lab). Test results (§9) remain
+NOT RUN — acceptance changes paper status only, never evidence status.
 
 **User inputs needed before acceptance:** link speeds + envelope thresholds;
 NIC count/type + candidate HW inventory + lab availability; HW bypass

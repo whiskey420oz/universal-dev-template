@@ -29,6 +29,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 - `scripts/validate.py`: removed `freshstart`/`wazuh`/`opensearch` from the
   core-hygiene `FORBIDDEN` list per ADR-0001 (negative test retained).
+- ADR-0002 status: Proposed → **Accepted (paper decision)** by user
+  approval (2026-12-15). Unvalidated until RL07; inputs deferred to RL03/04/07.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

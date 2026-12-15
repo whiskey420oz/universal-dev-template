@@ -198,6 +198,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   port (WAL, synchronous FULL, tenant-prefixed UNIQUE dedupe with null-safe
   pre-check, ISO-text instants preserving nanos, seq ordering, close/reopen
   persistence). sqlite-jdbc 3.47.1.0 pinned. `./mvnw -B verify`: 264 tests pass.
+- Main SQLite wiring (Task 39): demo composition root now runs over a temp-file
+  SqliteEventRepository (try-with-resources, best-effort WAL sidecar cleanup);
+  jar output unchanged (report sha256 prefix identical — round-trip fidelity).
+  `./mvnw -B verify` green; `java -jar` exit 0.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

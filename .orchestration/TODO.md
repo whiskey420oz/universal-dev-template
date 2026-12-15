@@ -547,8 +547,19 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       UNIQUE(tenant,source,sensor,vendor) dedupe (null-safe pre-check), ISO-text instants,
       seq ordering, close/reopen persistence; sqlite-jdbc 3.47.1.0 pinned (resolves on Central)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 264, Failures: 0, Spotless clean (JDK21 on D:)
+- [x] Main wired to SQLite landed Task 39 (below)
 - [ ] NOT RUN: kill-9/corruption/power-loss durability drills (RL07 R-series), backup/restore D6,
       Postgres/OpenSearch impls (ADR-0010 acceptance + RL03 sizing), RL06/RL07
+
+## Task 39 — Main SQLite wiring (branch `feat/main-sqlite-wiring`)
+
+- [x] Main demo now runs over temp-file SqliteEventRepository (try-with-resources close,
+      best-effort db/-wal/-shm cleanup in finally; production DB path via config later per ADR-0010)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS (264 tests, Spotless clean);
+      `java -jar` (JDK21) prints ingestion/promotion/incident/report lines exit 0,
+      report sha256 prefix 72d81724dd0e unchanged through SQLite round-trip
+- [ ] NOT RUN: persistent-path config selection, kill-9/corruption drills, backup/restore D6,
+      Postgres/OpenSearch impls, RL06/RL07 (user HW/lab)
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

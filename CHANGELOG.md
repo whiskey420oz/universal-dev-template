@@ -103,6 +103,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   → UNRESOLVED) feeding NormalizationService (protocol lower-cased for COR-2).
   Synthetic fixtures only — shapes TBD-verify at RL06. 97 tests pass, SBOM
   regenerated (bom.json 10965 bytes, runtime comps >0 now).
+- HTTP fixture adapters (Task 14): HttpTransport seam, WazuhAlertParser
+  (endpoint telemetry → UNRESOLVED, assetRef=agent), OpenSearchFixtureAdapter
+  (index captured JSON + tolerant search parsing), MispFixtureAdapter
+  (canned attributes → ThreatIntelService FRESH lookup). Synthetic only.
+  `./mvnw -B verify`: 108 tests pass, Spotless clean.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

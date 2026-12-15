@@ -226,8 +226,19 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       (COR-1 unchanged, negative merges tested); PromotionService corroboration rules + precedence fallback
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 87, Failures: 0, Spotless clean (JDK21 temp)
 - [x] Vendor fixture adapters landed Task 13 (below)
+- [x] HTTP fixture adapters landed Task 14 (below)
 - [ ] NOT RUN: real vendor shape verification (RL06 logs), L2/L3/L7 lab correlation,
       passing OWASP audit (NVD env still not set), datapath, RL06/RL07
+
+## Task 14 — HTTP fixture adapters Wazuh/OpenSearch/MISP (branch `feat/http-fixture-adapters`)
+
+- [x] HttpTransport seam; WazuhAlertParser (synthetic alert → UNRESOLVED, assetRef=agent.id,
+      rule/severity mapping, quarantine); OpenSearchFixtureAdapter (index PUT captured JSON with
+      null-omission, search term query + tolerant hits parsing); MispFixtureAdapter (canned attributes
+      → Indicators, ThreatIntelService lookup FRESH integration test)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 108, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real Wazuh/OpenSearch/MISP servers or payload shapes (synthetic TBD-verify RL06),
+      TLS/auth to components (RL05-gated), passing OWASP audit (NVD env), datapath, RL06/RL07
 
 ## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
 

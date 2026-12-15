@@ -58,6 +58,23 @@ State A (paper packet) done; State B (ADR Accepted, paper decision) done 2026-12
 
 ---
 
+## Task 3 — RL03 hardware + reliability paper packet (branch `docs/rl03-hardware-reliability`)
+
+State A (provisional spec) done in this commit; State B (provisionally selected) and State C (bench-validated) NOT done:
+
+- [x] ADR-0003 Proposed/provisional (ten FSA §10 fields) + `docs/hardware-requirements-rl03.md`:
+      H-NIC/H-MGMT/H-WD/H-BYP/H-PWR/H-SEC/H-THERM requirements, candidate classes (a)/(b)/(c)
+- [x] Sizing worksheet (18 rows, all user values Unknown-TODO) + threshold register (all TBD, freeze pre-RL07)
+- [x] FMEA sketch (9 modes) + B1–B5/R1–R7 reliability test-plan skeleton mapped to ADR-0002 V5/V8/V9
+- [x] Evidence: `validate.py` exit 0 / zero ERROR (doc-level State-A only); claim audit (no SKU/threshold/validated claims)
+- [ ] `[!]` HW provisionally selected — blocked on user: candidate HW/NIC inventory or budget class;
+      link speeds/frame mix; envelope thresholds; bypass fitted + de-energised behaviour;
+      fail-mode intent per deployment; VLAN/symmetry/mgmt placement; site/power/thermal; HA Y/N; lab window
+- [ ] `[!]` Fail-mode default — RL03 decision record + ADR acceptance + lab evidence (DOM-3; not in ADR-0003)
+- [ ] NOT RUN: B1–B5 bench, R1–R7 failure/reliability execution, soak/thermal — no HW/lab (user, RL07)
+
+---
+
 ## Phase 1 — Planning (RL01 baseline + deferred decisions)
 
 - [x] Product baseline: FSA-RD-001 v1.0 saved + adopted into control plane (Task 1)
@@ -113,7 +130,7 @@ State A (paper packet) done; State B (ADR Accepted, paper decision) done 2026-12
 | # | Task | Pri | Owner | Acceptance criteria (exit) | User HW/lab evidence / blocker |
 | --- | --- | --- | --- | --- | --- |
 | T2 | RL02 Inline network architecture + packet-processing design | P0 | ARCHITECT | ADR-0002 **Accepted (paper decision, 2026-12-15)**: alternatives compared, L2+AF_PACKET conditional baseline, failure semantics + health vocabulary, envelope-to-freeze to RL03, labelled "unvalidated until RL07" (V1–V9 NOT RUN). User inputs deferred to RL03/04/07 per Task 2 section. | Paper stage: no HW. Lab proof at T7. |
-| T3 | RL03 Appliance HW spec + reliability test plan | P0 | ARCHITECT | Spec sized from T2 envelope (requirements, not invented SKUs); fail-open/closed, bypass, watchdog, HA requirements + bench plan. Selection provisional pending T7. | `[!]` Final selection blocked on user candidate HW/NIC inventory + lab availability. |
+| T3 | RL03 Appliance HW spec + reliability test plan | P0 | ARCHITECT | ADR-0003 **Proposed/provisional** + hardware-requirements doc: feature requirements, sizing worksheet, threshold register, FMEA, B/R plan. No SKU/threshold/fail-default. Selection provisional pending T7. | `[!]` Provisional selection blocked on user HW/envelope/bypass/lab inputs (Task 3 section). |
 | T4 | RL04 Security intelligence architecture + integration plan | P0 | ARCHITECT | Wazuh/Zeek/OpenSearch/MISP placement + enrolment flows; normalized event schema + correlation contracts locked; adapters (`A5`); stub plan. | Paper stage: no HW. Lab segment/endpoints needed at T6/T7. |
 | T5 | RL05 Product security + compliance architecture/register | P0 | ARCHITECT (REVIEWER gates `S6`) | STRIDE per boundary (+FMEA inputs); authN/Z + tenancy design; encryption (`S8`); licence register + SBOM process (`S7`); secure updates. **Blocks T6 live auth.** | User/legal: security contact + licensing constraints. No HW. |
 | T6 | RL06 Plug-and-play installation workflow | P0 | DEVELOPER (ARCHITECT spec first) | Provision → first-boot config → discovery → endpoint deployment → policy init → health checks run in-repo; stubs→wiring per phases. | `[!]` Cannot complete on mocks: user installs on physical appliance, supplies real install/health logs. |
@@ -128,7 +145,8 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 - RL01→Task 1: FSA saved+committed; Task 1 evidence above. Phase 1 stack/auth items *baselined*, not closed.
 - RL02: ADR-0002 **Accepted (paper decision, 2026-12-15)**; inputs deferred to RL03/04/07.
       Paper decision only — V1–V9 NOT RUN until RL07. Gate to RL03 open.
-- RL03: HW spec + reliability plan approved vs envelope; selection provisional until T7 bench.
+- RL03: Provisional spec packet done (ADR-0003 Proposed); **Accepted/selection** gate blocked on user
+      inputs (Task 3 section); bench validation at RL07 (B1–B5/R1–R7 NOT RUN).
 - RL04: Architecture/integration plan approved; event contracts locked; TI licence inputs → RL05.
 - RL05: Threat models complete; auth/encryption/update decisions in `ARCHITECTURE.md`; SBOM process active; no unaccepted Critical/High. Blocks Phase 4 live auth.
 - RL06: Workflow runs end-to-end **on user hardware** with supplied logs. Mock pass = Phase 3 exit only.
@@ -166,3 +184,4 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | Two-plane architecture (data packet path vs management/control layers); RULES §0 scopes S3/A6/D1 | ARCHITECT | Template linear web flow cannot describe inline verdict path |
 | 2026-12-15 | ADR-0002 Proposed: L2 + AF_PACKET as RL07 evaluation baseline only; no fail-mode default, HW, or threshold selected | ARCHITECT (REVIEWER+QA reviewed) | Plug-and-play/topology fit; conditional triggers + V1–V9 NOT RUN pending user inputs + lab |
 | 2026-12-15 | ADR-0002 Accepted (paper decision only, unvalidated); inputs deferred to RL03/04/07 | User (Architect proposal) | "accept, and lets move forward" — acceptance changes paper status, not evidence status (DOM-4) |
+| 2026-12-15 | ADR-0003 Proposed/provisional: HW classes + requirements/sizing/threshold/FMEA/B-R plan; no SKU/threshold/fail-default | ARCHITECT (REVIEWER+QA reviewed) | RL03 paper packet State A; selection blocked on user HW/envelope inputs + RL07 bench |

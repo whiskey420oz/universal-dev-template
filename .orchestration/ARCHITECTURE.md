@@ -159,10 +159,11 @@ Future multi-customer tenant isolation/RBAC: Research Line 08.
   correlation IDs. Full-payload capture is off unless configured + threat-modeled.
 - Health/readiness **signals** for every component (`A9`): management plane,
   datapath forwarding, inspection active, ruleset loaded (version), event
-  pipeline accepting/acking, bypass/watchdog state. `process up` ≠ inspecting;
+  pipeline accepting/acking, bypass/watchdog state, thermal/fan/throttle
+  (added RL03). `process up` ≠ inspecting;
   degraded fail-open must signal degraded, never green. Signal *vocabulary*
-  (incl. bypass commanded-vs-actual) is defined in ADR-0002 §4; exact
-  thresholds/set are finalized by the RL03 ADR.
+  (incl. bypass commanded-vs-actual) is defined in ADR-0002 §4 / RL03
+  hardware requirements; thresholds frozen with the envelope (RL03/RL07).
 - Error reporting wired before release; alerts on Critical failure modes.
 
 ## Non-negotiable architecture
@@ -187,10 +188,12 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | --- | --- | --- |
 | [ADR-0001](docs/adr/0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed (pending user approval) |
 | [ADR-0002](docs/adr/0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode: L2 + AF_PACKET RL07 baseline (conditional, unvalidated) | Accepted (paper decision, 2026-12-15; inputs deferred RL03/04/07) |
+| [ADR-0003](docs/adr/0003-hardware-platform-reliability.md) | HW platform classes + reliability requirements (provisional, no SKU/threshold/default) | Proposed (provisional pending user inputs + RL07) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM; fail-mode
-default + bypass/watchdog/HA (RL03; ADR-0002 owns mechanism/health
-vocabulary); hardware/OS; Core language; data stores/event schema/retention;
+default + bypass/watchdog/HA finalization (RL03 provisional in ADR-0003;
+ADR-0002 owns mechanism/health vocabulary); Core language/OS lock;
+data stores/event schema/retention;
 auth + identity system of record; system-of-record + conflict policy;
 policy distribution/rollback mechanics; management-plane exposure;
 Zeek placement; multi-tenancy (RL08).

@@ -31,6 +31,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   core-hygiene `FORBIDDEN` list per ADR-0001 (negative test retained).
 - ADR-0002 status: Proposed → **Accepted (paper decision)** by user
   approval (2026-12-15). Unvalidated until RL07; inputs deferred to RL03/04/07.
+- ADR-0003 (Proposed, provisional) + RL03 hardware requirements (Task 3):
+  candidate classes, sizing worksheet, threshold register, FMEA sketch,
+  B/R reliability test plan. No SKU/threshold/fail-mode default selected;
+  selection provisional pending user HW + RL07 bench. NOT RUN.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

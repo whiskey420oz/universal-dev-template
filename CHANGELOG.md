@@ -194,6 +194,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (raw token returned once at create/rotate, never persisted; get/logout return
   hashed records, rotation collision leaves old session valid, duplicate-token
   errors show digest not raw). `./mvnw -B verify`: 258 tests pass.
+- SQLite event repository (Task 38): SqliteEventRepository behind EventRepository
+  port (WAL, synchronous FULL, tenant-prefixed UNIQUE dedupe with null-safe
+  pre-check, ISO-text instants preserving nanos, seq ordering, close/reopen
+  persistence). sqlite-jdbc 3.47.1.0 pinned. `./mvnw -B verify`: 264 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

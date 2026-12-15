@@ -537,8 +537,18 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       IngestionPipelineService dedupe now outcome-driven (count-delta race removed);
       ReportService depends on the port; assertSame→assertEquals replacements (C9-safe)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 259, Failures: 0, Spotless clean (JDK21 on D:)
-- [ ] NOT RUN: SQLite/Postgres/OpenSearch implementations (ADR-0010 pending acceptance + RL03 sizing),
-      contract-suite persistence cases (restart/kill), RL06/RL07
+- [x] SQLite impl landed Task 38 (below) — events persistence cases green at stub level
+- [ ] NOT RUN: Postgres/OpenSearch implementations (ADR-0010 pending acceptance + RL03 sizing),
+      kill-9/corruption suite, RL06/RL07
+
+## Task 38 — SQLite event repository (branch `feat/sqlite-event-repository`)
+
+- [x] SqliteEventRepository behind EventRepository port: WAL + synchronous FULL + busy_timeout,
+      UNIQUE(tenant,source,sensor,vendor) dedupe (null-safe pre-check), ISO-text instants,
+      seq ordering, close/reopen persistence; sqlite-jdbc 3.47.1.0 pinned (resolves on Central)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 264, Failures: 0, Spotless clean (JDK21 on D:)
+- [ ] NOT RUN: kill-9/corruption/power-loss durability drills (RL07 R-series), backup/restore D6,
+      Postgres/OpenSearch impls (ADR-0010 acceptance + RL03 sizing), RL06/RL07
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

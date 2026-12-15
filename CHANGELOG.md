@@ -108,6 +108,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (index captured JSON + tolerant search parsing), MispFixtureAdapter
   (canned attributes → ThreatIntelService FRESH lookup). Synthetic only.
   `./mvnw -B verify`: 108 tests pass, Spotless clean.
+- Session/audit stubs (Task 15, ST-2/ST-3): SessionService (server-generated
+  tokens only, expiry/revocation/rotation with absolute lifetime, re-auth on
+  validate), shared AllowAllIdentityPort test fake, AuditCompletenessTest
+  (every enrolment/policy mutation audited in exact action order; denied
+  enrolment leaves state untouched). 128 tests pass. Policy service auth gate
+  remains a separate task (noted, not hidden).
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

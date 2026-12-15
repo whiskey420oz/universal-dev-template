@@ -237,8 +237,21 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       null-omission, search term query + tolerant hits parsing); MispFixtureAdapter (canned attributes
       → Indicators, ThreatIntelService lookup FRESH integration test)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 108, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Session/audit stubs landed Task 15 (below)
 - [ ] NOT RUN: real Wazuh/OpenSearch/MISP servers or payload shapes (synthetic TBD-verify RL06),
       TLS/auth to components (RL05-gated), passing OWASP audit (NVD env), datapath, RL06/RL07
+
+## Task 15 — Session/token + audit completeness stubs (branch `feat/session-audit-stubs`) ST-2/ST-3
+
+- [x] SessionService: server-generated tokens only (no client-token surface, fixation tested),
+      expiry-instant-invalid, revocation/logout idempotent, rotation preserves absolute expiry,
+      re-authentication on validate, StubIdentityPort denial; shared AllowAllIdentityPort test fake
+- [x] AuditCompletenessTest: enrolment chain + policy exception chain each step audited in exact
+      action order; denied enrolment adds AUTH_DENIED with no state change (PolicyLifecycleService
+      has no IdentityPort gate yet — flagged separate task, not hidden)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 128, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real session/IdP/TLS wiring (RL05 acceptance + RL06), passing OWASP audit (NVD env
+      still not set), policy-service auth gate, vendor live adapters, datapath, RL06/RL07
 
 ## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
 

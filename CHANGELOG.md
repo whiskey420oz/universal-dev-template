@@ -148,6 +148,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   tenant-prefixed dedupe (eventId basis includes tenant), correlation partitioned
   by tenant, scoped policy/enrolment getters, TI cache keyed by tenant with
   global fallback. `./mvnw -B verify`: 193 tests pass.
+- Incident records (Task 24, CT-T3): IncidentService candidate→confirmed→
+  containment→close chain with per-action gates (incident.triage/.confirm/
+  .propose/.approve/.execute), cross-tenant constituent rejection, scoped
+  getters, full audit. `./mvnw -B verify`: 203 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

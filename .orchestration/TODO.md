@@ -446,8 +446,18 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       never merge), scoped policy/enrolment getters (indistinguishable mismatch), TI cache
       (tenant,feed,record) key + exact-then-global lookup; legacy unscoped APIs kept flagged
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 193, Failures: 0, Spotless clean (JDK21 temp)
-- [ ] NOT RUN: persistent store/index tenancy (OpenSearch live), CT-T3/T4, pilot P-1…P-5,
-      passing OWASP audit (NVD env), RL06/RL07 (user HW/lab)
+- [x] Incident records landed Task 24 (below) — CT-T3 stub semantics green
+- [ ] NOT RUN: persistent store/index tenancy (OpenSearch live), CT-T4 report/export extensions,
+      pilot P-1…P-5, passing OWASP audit (NVD env), RL06/RL07 (user HW/lab)
+
+## Task 24 — Incident record service (branch `feat/incident-records`) CT-T3
+
+- [x] IncidentRecord/IncidentState + IncidentService gated per-action (incident.triage/.confirm/
+      .propose/.approve/.execute): candidate creation rejects cross-tenant/empty constituents,
+      full chain CANDIDATE→…→CLOSED audited, denied confirm leaves TRIAGED unchanged, scoped get/list
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 203, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: pilot incident lifecycle P-3, report generation/export (CT-T4 remainder),
+      persistence/concurrency, passing OWASP audit (NVD env), RL06/RL07
 
 ## Open unknowns / blocked items (never guess)
 

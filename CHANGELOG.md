@@ -138,6 +138,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   Amass/Nuclei/Naabu permissive-clean; Suricata GPL-2.0-only + Wazuh GPL/AGPL
   split + MISP AGPL need legal bundling review; Nmap NPSL probe data ⛔ excluded.
   Engineering research, not legal advice.
+- RL08 managed-SOC packet (Task 22): ADR-0009 Proposed + `docs/managed-soc-rl08.md`
+  — (d)+(a) hybrid tenancy (tenantId reserved now, server-derived scope),
+  outbound-only store-and-forward SOC channel, pull-based signed policy,
+  incident-candidate→confirmed workflow, response-authority matrix, pilot
+  criteria P-1…P-5 + 13 negative isolation tests. Paper only; DOM-7.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

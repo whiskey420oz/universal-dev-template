@@ -224,6 +224,7 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0006](docs/adr/0006-installation-workflow.md) | Plug-and-play installation workflow S0–S11, signed offline media primary | Proposed (pending user/HW inputs; live identity gated on ADR-0005) |
 | [ADR-0007](docs/adr/0007-lab-validation-report.md) | RL07 lab validation report shell; master matrix Stages 0–10, all NOT RUN | Proposed (plan; zero claims validated) |
 | [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Accepted (paper decision, 2026-12-15) |
+| [ADR-0009](docs/adr/0009-managed-soc-multitenancy.md) | Managed SOC: (d)+(a) hybrid tenancy, outbound-only channel, tenantId reserved now | Proposed (pending pilot/role/residency decisions) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode

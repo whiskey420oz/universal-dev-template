@@ -396,7 +396,7 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 | T5 | RL05 Product security + compliance architecture/register | P0 | ARCHITECT (REVIEWER gates `S6`) | ADR-0005 **Proposed** + RL05 packet: conditional hybrid auth/SoR, encryption, signed updates, tenancy design-input, register+SBOM gates, STRIDE/FMEA status. **Blocks T6 live auth until Accepted.** | `[!]` User/legal inputs (Task 5 section). No HW. |
 | T6 | RL06 Plug-and-play installation workflow | P0 | DEVELOPER (ARCHITECT spec first) | ADR-0006 **Proposed** + RL06 packet: S0–S11 workflow, offline signed media, stub build plan; stubs→wiring per phases. Acceptance `[!]` on user/HW inputs. | `[!]` Cannot complete on mocks: user installs on physical appliance, supplies real install/health logs. Live identity gated on ADR-0005. |
 | T7 | RL07 Laboratory validation + performance report | P0 | QA (DEVELOPER fixes) | ADR-0007 **Proposed shell** + master plan (Stages 0–10/G0–G9, alias groups, freeze protocol, manifest): real-log report vs T2/T3; deviations fixed/risk-accepted; `R5` sign-off. Execution `[!]` blocked on user HW/lab/thresholds. Failures reopen T2–T6 per reopen table. | `[!]` Hard blocker: user lab HW + traffic generation + raw logs (hashes in tracked summary; raw logs/pcaps stay out of git). |
-| T8 | RL08 Managed SOC + multi-customer ops | P1 | PM + ARCHITECT | Centralized monitoring, tenant-isolated analyst access exercised, incident/response-authorisation workflows, reporting + SOPs. Isolation *design* input already in T5. | User: pilot tenant/analyst constraints + SOP approval; lab/pilot evidence. |
+| T8 | RL08 Managed SOC + multi-customer ops | P1 | PM + ARCHITECT | ADR-0009 **Proposed** + RL08 packet (paper State A done): (d)+(a) tenancy, outbound SOC channel, incident/response matrix, reporting, pilot P-1…P-5 defined. Exercised access/workflows `[!]` pending user pilot. | User: pilot tenant/analyst constraints + SOP approval; lab/pilot evidence. |
 | T9 | Phase 6 release / handover | P1 | PM | Release checklist complete; backup/restore tested (`D6`); docs handover. Release (SOC-feature) vs release-(ops) checklists kept separate. | `[!]` User release authorisation + restore window. |
 
 P2 backlog: empty until T7 results exist — new scope enters here via PM with priority + owner (no silent growth).
@@ -418,7 +418,23 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 - RL07: Plan consolidated (ADR-0007 Proposed, all NOT RUN); **validated** gate requires every
       threshold met from real logs or risk-accepted in writing + QA sign-off, per claim. First gate
       where RL02/RL03 performance claims may be "validated".
-- RL08→Release: SOC exercised in lab/pilot with evidence; Phase 6 checklist incl. tested restore.
+- RL08→Release: Paper packet done (ADR-0009 Proposed); SOC exercised in lab/pilot with evidence
+      (P-1…P-5) still owed; Phase 6 checklist incl. tested restore.
+
+## Task 22 — RL08 managed SOC paper packet (branch `docs/rl08-managed-soc`)
+
+- [x] ADR-0009 Proposed (ten fields) + `docs/managed-soc-rl08.md`: (d)+(a) hybrid tenancy with
+      tenantId reserved now (server-derived), outbound-only store-and-forward + pull policy,
+      tenant lifecycle (suspended = local protection continues), incident candidate→confirmed
+      workflow, response-authority matrix (proposer≠approver), reporting, STRIDE/failure modes
+- [x] Pilot criteria P-1…P-5 + 13 negative isolation tests defined; stub gap recorded honestly:
+      no tenant fields/scope exist in code today (CT-T1…T4 specify the closing tests, NOT RUN)
+- [x] Evidence: docs validator OK exit 0 (doc-level State-A only)
+- [ ] `[!]` ADR-0009 Accepted + pilot — user decisions: pilot tenants/single-tenant confirmation,
+      role titles + proposer≠approver freeze, residency/retention legal basis, report cadence,
+      response matrix sign-off, support-hours/SLA values, pull interval, SOC hosting region.
+      First code follow-up after acceptance: tenantId reservation + scoped ports (before any persistent store).
+- [ ] NOT RUN: CT-T1…T4 stub tests, pilot P-1…P-5, live SOC operations (all user/lab gated)
 
 ## Open unknowns / blocked items (never guess)
 
@@ -460,3 +476,4 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | ADR-0008 Proposed: Go primary conditional / Rust flip on proven team depth / C++ excluded for Core; signed Linux bundle | ARCHITECT+DEVELOPER+REVIEWER/QA | FSA §4 is candidates-only (no locked stack); acceptance blocked on user team/asset/hiring answers |
 | 2026-12-15 | Stack inputs: Java strongest + enterprise-grade → ADR-0008 primary flipped to Java/Kotlin (Go fallback) | User | Flip rule executed per ADR-0008 §10; explicit acceptance + RL03 footprint check remain |
 | 2026-12-15 | ADR-0008 Accepted (paper): Java 21 LTS/Maven stack locked, annex commands filled, Go fallback recorded | User (“go accept”) | Phase-3 stub build unblocked; skeleton pins exact versions next |
+| 2026-12-15 | ADR-0009 Proposed: (d)+(a) hybrid tenancy, tenantId reserved now, outbound-only SOC, candidate→confirmed incidents | ARCHITECT+PM/QA+REVIEWER | RL08 paper packet State A (last research line); acceptance blocked on pilot/role/residency decisions |

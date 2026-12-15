@@ -32,10 +32,10 @@ AUTHORITY: Structural decisions. Developer does not invent a second architecture
 
 | Topic | Choice | Source |
 | --- | --- | --- |
-| Language/framework | {{STACK}} | `ARCHITECTURE.md` |
-| Data stores | {{DATA_STORES}} | `ARCHITECTURE.md` |
-| Auth model | {{AUTH_MODEL}} | `ARCHITECTURE.md` |
-| Sync/conflict policy | {{CONFLICT_POLICY}} | `ARCHITECTURE.md` |
+| Language/framework | Not locked — candidates only (FSA-RD-001 §4) | `ARCHITECTURE.md` |
+| Data stores | Unknown-TODO — recording required, store not chosen | `ARCHITECTURE.md` |
+| Auth model | Unknown-TODO — stub identity port until RL05 | `ARCHITECTURE.md` |
+| Sync/conflict policy | Unknown-TODO — ADR required (A8) | `ARCHITECTURE.md` |
 
 ## Handshake
 

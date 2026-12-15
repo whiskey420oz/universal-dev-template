@@ -1,102 +1,188 @@
-# ARCHITECTURE — {{PROJECT_NAME}}
+# ARCHITECTURE — FreshStart Aegis
 
 ```text
 PURPOSE: Single source of truth for layers, folders, data, and integrations.
 READ WHEN: Any change to structure, state, auth, storage, APIs, or deployment.
 RULE: If code contradicts this file, fix one of them in the same PR — never leave both.
+SOURCE: docs/FSA-RD-001.md (repo root, v1.0). Candidate/subject-to-research
+  items are tagged, never silently locked.
 ```
 
-## Product (fill)
+## Product
 
-{{ONE_LINE_PURPOSE}}
+Proposed integrated network defense and SOC platform: a dedicated inline
+appliance between the existing firewall and the internal network —
+`INTERNET → EXISTING FIREWALL → AEGIS → INTERNAL NETWORK` — not replacing
+the firewall; plug-and-play deployment objective. *(Locked: topology/role.
+Forwarding implementation: subject to Research Line 02 + lab testing.)*
 
-Users: {{USERS}}
-Stack: {{STACK}}
-Auth: {{AUTH_MODEL}}
-Data stores: {{DATA_STORES}}
-Deployment: {{DEPLOYMENT_MODEL}}
+Users: authorized appliance operators/admins and SOC personnel. Exact role
+titles/RBAC: **Unknown-TODO** (RL05/RL08). Internal-network systems are
+traffic subjects, not necessarily system users.
+Stack: **not locked** (see below and `docs/stack-annex.md`).
+Auth: **Unknown-TODO** — stub identity port until RL05 decides.
+Data stores: **Unknown-TODO** — recording requirement locked, stores not chosen.
+Deployment: physical inline appliance concept; hardware, L2-vs-L3,
+inline mode, bypass/watchdog/HA, fail-mode default all **Unknown-TODO**
+(RL02/RL03 + lab).
 
-**Locked stack?** Record the chosen language/framework here plus build/test
-commands (also in `docs/stack-annex.md`). Change only with an ADR + user ask.
+**Locked stack? No.** Locked principle only: integrate mature open-source
+technologies; proprietary effort is Aegis Core orchestration/management
+(FSA §4.1: "Reuse proven technology. Engineer the integration. Own the
+product experience."). Candidate components (pending compatibility /
+performance / security / maintenance / licensing evaluation, FSA §4):
+Wazuh (SIEM/endpoint), OpenSearch (log analytics), Suricata (IDS/IPS inline),
+Zeek (network intelligence), MISP (threat intelligence), OWASP Amass,
+Nuclei, Naabu. Aegis Core language/framework/OS/packaging: **Unknown-TODO**.
+A stack ADR (with build/test commands in `docs/stack-annex.md`) is required
+before any lock — change only with an ADR + user ask.
 
 ## Layers (law: dependencies point inward)
 
-Adapt names to the chosen stack; keep the direction. Example shape:
+Aegis has **two planes**. The template request/response layering describes
+the management/control plane only; RULES §0 scopes template rules accordingly.
 
 ```text
-Presentation   UI / CLI / API handlers — thin. Calls application services only.
-Application    Use cases / orchestration — coordinates domain + data.
-Domain         Entities, rules, ports/interfaces — framework-free core.
-Data           Repositories, persistence, mappers, migrations.
-Infrastructure DB/network clients, queues, vendor SDK adapters, config, logging.
+DATA PLANE (untrusted traffic, line-rate — no UI, no request/response flow)
+  NIC / bridge / router → inline sensor verdict (candidate: Suricata inline)
+    → forward | silently discard (per prevention policy; no RST/ICMP, DOM-1)
+  passive observation (candidate: Zeek) — placement TBD, never presumed verdict
+        │  asynchronous security events (queued, acknowledged — A7/D2)
+        ▼
+MANAGEMENT / CONTROL PLANE (operators; template layers apply here)
+Presentation   UI / CLI / API handlers — thin, management only. No packet path.
+Application    Use cases: event normalization/correlation, triage, policy
+               lifecycle (propose → review → exception → deploy → rollback),
+               incident/response orchestration, exposure-scan jobs, health.
+Domain         Framework-free core: NormalizedEvent, EnforcementDecision
+               (allowed/detected/prevented/unresolved/incident), Policy,
+               PolicyException, Asset, Indicator; ports/interfaces. (A3)
+Data           Repositories behind ports (names are contracts, not storage
+               choices): Policy, Event, Indicator, Audit repositories.
+Infrastructure Adapters (A5) + platform: NIC/bypass/watchdog, sensors/indexes/
+               feeds/scanners behind adapters, config/secrets, logging, health.
 ```
 
 Domain never imports presentation, data, infrastructure, or vendor SDKs.
 Presentation never imports data/infrastructure directly (RULES `A1`–`A3`, `A5`).
+Datapath/kernel/driver code, when it exists, lives in Infrastructure behind
+ports; domain purity applies to policy/Core logic (layer-mapping ADR required
+before datapath code — see TODO).
 
-## Source tree (fill)
+Vendor placement (all candidates, behind project-owned adapters per `A5`):
+Suricata → inline-sensor + detection-event adapter (verdict path is
+synchronous/bounded; event egress async); Zeek → network-intelligence log
+source; Wazuh → SIEM adapter; OpenSearch → log-analytics repository;
+MISP → threat-intel adapter (upstream candidate; Core holds cache, not truth);
+Amass/Nuclei/Naabu → async exposure-scan job port.
 
-Replace `{{SOURCE_TREE}}` with the real tree once the skeleton exists.
-Until then, keep this sketch and mark folders as planned.
+**Aegis Core port sketch (contract-first; semantics TODO where marked):**
+event normalization (malformed → quarantine, never crash collector; dedupe by
+`(source, vendorEventId)`); policy evaluation returning
+allow / silent-drop / detect-only with `sensorUnavailable` surfaced distinctly
+so the configured fail-mode (DOM-3) decides — ownership Core-vs-sensor-local
+**Unknown-TODO**; policy lifecycle with audit record (`D3`); threat-intel fetch
+with staleness flagging; async idempotent scan submit/status; component health
+(incl. bypass/watchdog state, `A9`); identity stub port (`authenticate` /
+`authorize`, mock adapter until RL05).
+
+## Source tree (planned only — no skeleton exists)
+
+Module names below are FSA §5 responsibilities, **not** folders/services.
+Do not map them 1:1 to repos/packages before the stack ADR.
 
 ```text
-{{SOURCE_TREE}}
+(planned) Aegis Core | Network Intelligence | Threat Defense |
+          Threat Intelligence | Exposure Intelligence |
+          Security Operations | Response | Management
 ```
 
-Guidance: organize by feature/capability first, layer second. Add a feature
-folder only when the product requires it. Do not copy another project's
-folders wholesale.
+Guidance: organize by capability first, layer second. Add a folder only when
+the product requires it. Do not copy another project's tree wholesale.
 
-## Data flow (default)
+## Data flow
 
 ```text
-User/system action
-  → Entry point (UI / HTTP / CLI / job)  [validate at boundary — C8/S3]
-    → Application use case
-      → Domain logic (pure)
-        → Repository / port
-          → Storage or integration adapter  [transaction where invariants span writes — D3/D4]
+Control plane:
+  sensor/feed/scanner event → adapter (vendor-native) → normalization (domain)
+    → repository/port → application correlation/triage → operator (presentation)
+
+Data plane:
+  NIC → inline verdict → forward / silently discard
+  event emission is a side channel; backpressure/loss policy TODO (DOM-1≠D1)
 ```
 
-Sync/async policy (fill): {{CONFLICT_POLICY}}
-Default suggestion: single system of record per data class; queued writes
-acknowledged before discard (`D1`–`D2`); last-write-wins only where the
-domain explicitly accepts it, with `lastModified` audit fields (`D3`).
+Sync/async + system-of-record policy: **Unknown-TODO.** One system of record
+per data class (`A8`) is a *requirement to decide by ADR*, not yet decided:
+raw vendor events (producing sensor), normalized events/enforcement actions
+(Core candidate), policies+exceptions (Core candidate, versioned),
+assets (**undecided** — discovery source vs Core registry), indicators
+(MISP candidate upstream → Core cache), identities (**Unknown-TODO**;
+per-component user stores are a split-brain risk), config/secrets
+(environment/secret manager only, `S1`/`A4`). Conflict policy: **Unknown** —
+FSA is silent; last-write-wins only where domain explicitly accepts it (`D3`
+audit fields). Queued writes acknowledged before discard (`D1`–`D2`).
 
 ## Auth (fill)
 
-{{AUTH_MODEL}}
+**Unknown-TODO.** Locked: only authorized personnel perform policy
+exceptions/review/rollback and receive SOC notifications (FSA §§1.2, 6.1).
+No model is specified (local accounts, federated login, per-component stores,
+agent enrollment auth — FSA §8 #5 is research, not a decision).
 
 Until filled: stub identity behind an interface/port with a mock adapter.
-Never hardcode credentials; never trust client-supplied role flags (RULES `S5`).
+Never hardcode credentials; never trust client-supplied role flags (`S5` —
+scoped to control plane; traffic subjects are never authenticated).
+Future multi-customer tenant isolation/RBAC: Research Line 08.
 
 ## Configuration & environment
 
 - Secrets and environment values via environment variables / secret manager
   only (RULES `S1`, `A4`). `.env.example` at repo root is the contract.
+  It is necessary, not sufficient: policy/ruleset/feed distribution and
+  signing for plug-and-play appliances need their own model (**TODO**, RL06).
 - Validate configuration at startup; fail fast with actionable messages.
+  Invalid config/ruleset loads fail closed on the control plane (`S3` scope,
+  RULES §0) — "keep last-good" behaviour is **undecided**, not assumed.
 - Public/client-safe values are explicitly allowlisted — everything else
   stays server-side (or out of the client bundle entirely).
+- Interface/VLAN/addressing/fail-mode values are configuration, never
+  hardcoded (`A4`, DOM-3).
 
 ## Observability
 
-- Structured logs (no secrets/PII per `S4`), levels by severity, correlation IDs.
-- Health/readiness endpoints or signals for every long-running component (`A9`).
+- Structured logs (no secrets/PII/payloads per `S4`), levels by severity,
+  correlation IDs. Full-payload capture is off unless configured + threat-modeled.
+- Health/readiness **signals** for every component (`A9`): management plane,
+  datapath forwarding, inspection active, ruleset loaded (version), event
+  pipeline accepting/acking, bypass/watchdog state. `process up` ≠ inspecting;
+  degraded fail-open must signal degraded, never green. Exact set: RL03 ADR.
 - Error reporting wired before release; alerts on Critical failure modes.
 
 ## Non-negotiable architecture
 
 1. Presentation never touches storage or vendor SDKs directly.
-2. Graceful failure with mapped errors — never raw internals to users (`A6`).
+2. Graceful failure with mapped errors on the management plane — never raw
+   internals to operators (`A6`); wire behaviour to untrusted senders is DOM-1.
 3. No credentials in git; no environment values in source (`S1`, `A4`).
 4. New modules follow this file's layering and tree; deviations need an ADR.
-5. One system of record per data class (`A8`).
+5. One system of record per data class (`A8`) — by ADR, per class above.
+6. No component is "complete" without the DOM-4 evidence gate (FSA §10):
+   tested, measured/recorded evidence, limitations documented. Lab claims
+   require user-supplied real logs (RL07); docs alone never validate.
 
 ## Decisions
 
 Significant choices (stack, datastore, auth model, sync/conflict policy,
-deployment shape) are recorded as ADRs in `docs/adr/`. Link them here:
+deployment shape) are recorded as ADRs in `.orchestration/docs/adr/`.
+Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| — | — | — |
+| [ADR-0001](docs/adr/0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed (pending user approval) |
+
+Planned ADRs (see TODO): component selection + licensing/SBOM; L2 vs L3 +
+inline mode; fail-mode default + bypass/watchdog/HA; hardware/OS; Core
+language; data stores/event schema/retention; auth + identity system of
+record; system-of-record + conflict policy; policy distribution/rollback
+mechanics; management-plane exposure; Zeek placement; multi-tenancy (RL08).

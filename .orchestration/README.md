@@ -1,4 +1,4 @@
-# .orchestration — {{PROJECT_NAME}}
+# .orchestration — FreshStart Aegis
 
 ```text
 PURPOSE: Project control plane for coding agents and humans.
@@ -8,16 +8,20 @@ READ WHEN: Start of every session, after AGENTS.md.
 
 ## One-line product
 
-{{ONE_LINE_PURPOSE}}
+Proposed integrated network defense + SOC platform: dedicated inline
+appliance between the existing firewall and the internal network; plug-and-play
+objective; forwarding architecture pending Research Line 02 + lab testing.
 
 | Field | Value |
 | --- | --- |
-| Project | {{PROJECT_NAME}} |
-| Users | {{USERS}} |
-| Stack | {{STACK}} |
-| Auth | {{AUTH_MODEL}} |
-| Data stores | {{DATA_STORES}} |
-| Deployment | {{DEPLOYMENT_MODEL}} |
+| Project | FreshStart Aegis |
+| Users | Authorized appliance operators/admins + SOC personnel (roles/RBAC Unknown-TODO, RL05/RL08) |
+| Stack | Not locked — candidates only, see `docs/stack-annex.md` + `ARCHITECTURE.md` |
+| Auth | Unknown-TODO — stub identity port until RL05 decides |
+| Data stores | Unknown-TODO — event/metadata recording required, store not chosen |
+| Deployment | Physical inline appliance concept alongside existing firewall; HW/L2-vs-L3/fail-mode Unknown-TODO (RL02/RL03) |
+
+Product scope source: repo-root `docs/FSA-RD-001.md` (FSA-RD-001 v1.0).
 
 ## How this kit works
 
@@ -51,6 +55,8 @@ Phases / roadmap / dependencies →  agents/PROJECT_PLANNER.md
 Repo root also has `AGENTS.md` (load first),
 `.cursor/rules/orchestration.mdc` (Cursor always-on shim), and
 `opencode.json` (OpenCode instructions). Codex reads `AGENTS.md` natively.
+Product research baseline: `docs/FSA-RD-001.md` at repo root (not under
+`.orchestration/` — it is a product document, not control-plane method).
 
 ## Collaboration flow
 
@@ -75,10 +81,12 @@ Per feature: Planner/PM task → Architect spec if structural → Developer
 4. **Security by default** — secrets via environment, least privilege,
    validate at boundaries, nothing sensitive in logs (`S1`–`S7`).
 5. **No silent data loss** — acknowledge before discarding queued work
-   (`D1`–`D3`).
+   (`D1`–`D3`). Packet discard per prevention policy is DOM-1, not loss.
 6. **Document as you build** — keep `ARCHITECTURE.md`, `RULES.md`, and
    `TODO.md` current; significant decisions become ADRs.
-7. **{{DOMAIN_RULES}}** — replace with this product's highest law.
+7. **Domain law first** — RULES §0 (DOM-1…DOM-7, from FSA-RD-001 §§6/9.6/10)
+   is the highest precedence; template web-app rules are scoped to the
+   management/control plane where they conflict with the inline packet path.
 
 ## Getting started (new session)
 

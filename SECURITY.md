@@ -1,4 +1,4 @@
-# Security Policy — {{PROJECT_NAME}}
+# Security Policy — FreshStart Aegis
 
 ## Reporting a vulnerability
 

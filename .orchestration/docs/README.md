@@ -1,4 +1,4 @@
-# Docs Index — {{PROJECT_NAME}}
+# Docs Index — FreshStart Aegis
 
 ```text
 PURPOSE: Everything that outgrows ARCHITECTURE.md lives here.
@@ -8,7 +8,7 @@ READ WHEN: Writing standards, decisions, templates, or runbooks.
 | Doc | Use |
 | --- | --- |
 | `engineering-standards.md` | Git, testing, logging/errors, config, CI, release standards (binding via RULES). |
-| `stack-annex-template.md` | Copy to `stack-annex.md`; fill build/test/lint/run commands per language. |
+| `stack-annex.md` | Stack commands/conventions (currently NOT locked — TBD fields name deciding RL/ADR). Copy `stack-annex-template.md` if restarting. |
 | `skills-registry.md` | How agent skills are registered, pinned, and mapped to phases. |
 | `adr/README.md` | Architecture Decision Records — when and how to write one. |
 | `threat-model-template.md` | Short threat model for new trust boundaries (RULES `S6`). |

@@ -56,9 +56,13 @@ REQUIRED = [
 
 # Prior-project / stack identities that must never leak into the core.
 # Scoped to core paths below; root README provenance stays generic too.
+# Adoption note (ADR-0001): this repo IS FreshStart Aegis, so its own name
+# and its FSA-RD-001 candidate-stack names (wazuh, opensearch) are legitimate
+# in core files and are no longer forbidden. Every other prior-project
+# identity below remains forbidden.
 FORBIDDEN = [
-    r"freshstart", r"\bbasa\b", r"marungko", r"\bbibo\b", r"wazuh",
-    r"opensearch", r"\bhive\b", r"firestore", r"riverpod", r"gorouter",
+    r"\bbasa\b", r"marungko", r"\bbibo\b",
+    r"\bhive\b", r"firestore", r"riverpod", r"gorouter",
     r"drizzle", r"next\.js", r"depEd", r"phil-iri", r"\blrn\b",
 ]
 

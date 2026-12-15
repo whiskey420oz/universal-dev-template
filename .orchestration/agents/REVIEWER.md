@@ -31,7 +31,7 @@ AUTHORITY: Block on Always-block items. Request changes on style/contract issues
 
 ### Domain
 
-- [ ] `RULES.md` §0 respected (`{{DOMAIN_RULES}}`)
+- [ ] `RULES.md` §0 respected (DOM-1…DOM-7 + scoping notes)
 
 ## Always block
 

@@ -1,9 +1,12 @@
-# TODO — {{PROJECT_NAME}} Live Task Tracker
+# TODO — FreshStart Aegis Live Task Tracker
 
 ```text
 PURPOSE: Live task list owned by PM. Agents check this before coding and tick items when done.
 READ WHEN: Start of work. Update when a task finishes or blocks.
 SEQUENCING: Interface/contract (stubs/mocks) first. Services/integrations second.
+SOURCE: docs/FSA-RD-001.md Research Lines 01-08. One task at a time.
+        Nothing is [x] without real test-log evidence (DOM-4 / FSA §9.6).
+        User owns all physical hardware/lab + supplies real logs.
 ```
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (note why)
@@ -13,69 +16,119 @@ Layer: Interface · Service
 
 ---
 
-## Template bootstrap (delete section when adoption is complete)
+## Task 1 — Template bootstrap / adoption (one commit, branch `docs/fsa-bootstrap-task1`)
 
-- [ ] Replace every `{{PLACEHOLDER}}` (search repo for `{{`)
-- [ ] Fill `RULES.md` §0 (domain rules) — or record why deferred
-- [ ] Fill `ARCHITECTURE.md` (stack, auth, data, deployment, source tree)
-- [ ] Copy `docs/stack-annex-template.md` to `docs/stack-annex.md` and fill stack commands
-- [ ] Create `.env` from `.env.example`; confirm `.gitignore` covers secrets/logs/build output
-- [ ] Replace root `README.md` with the project README (`docs/project-readme-template.md`)
-- [ ] Run `python scripts/validate.py` — zero ERRORs
-- [ ] Delete unused `.gitignore` stack sections and irrelevant issue templates
+- [x] Preserve FSA-RD-001 verbatim at `docs/FSA-RD-001.md` (included in Task 1 commit)
+- [x] Fill live placeholders from FSA-RD-001 only, or textually defer naming the deciding RL
+- [x] Fill RULES §0 (DOM-1…DOM-7 + S3/A6/D1 scoping notes); gaps recorded below, not invented
+- [x] Fill `ARCHITECTURE.md` (two-plane model; Locked/Candidate/Unknown-TODO tags)
+- [x] Create `.orchestration/docs/stack-annex.md` (stack NOT locked; commands TBD pending stack ADR)
+- [x] Replace root `README.md` with project README; fix stale `docs/…` paths (`.orchestration/docs/…`)
+- [x] Adapt `scripts/validate.py` FORBIDDEN list narrowly + ADR-0001 (see Decisions log)
+- [x] Evidence: `validate.py` exit 0 / zero ERROR; strict log recorded as remaining-work list;
+      `{{` recount triaged; `git check-ignore -v .env` clean; FORBIDDEN negative test fires
+- [x] Local `.env` created from `.env.example` (gitignored, never committed)
+- [ ] `[!]` User-supplied identity facts still blocked: `{{SECURITY_CONTACT}}` (SECURITY.md),
+      `{{OWNER_HANDLE}}` (.github/CODEOWNERS), `{{COPYRIGHT_HOLDER}}` (LICENSE) — supply to unblock.
+      Template bootstrap `.gitignore` stack-section pruning deferred until stack ADR (RL02/RL06).
+
+QA sign-off (Task 1): orchestrator-as-QA after validator/grep/git evidence above; REVIEWER persona
+review (subagent, read-only) + ARCHITECT/PLANNER+PM analyses reviewed by orchestrator pre-edit.
+Bootstrap section deleted on adoption per template instruction; outcome lives in Phase 1 below.
 
 ---
 
-## Phase 1 — Planning
+## Phase 1 — Planning (RL01 baseline + deferred decisions)
 
-- [ ] Product one-pager (name, users, problem, success metrics)
-- [ ] Stack + data stores + deployment shape decided (ADR if significant)
-- [ ] Auth model and tenancy decided (or stub boundary defined)
+- [x] Product baseline: FSA-RD-001 v1.0 saved + adopted into control plane (Task 1)
+- [ ] Stack + data stores + deployment shape decided (ADR) — **deferred to RL02–RL05 by FSA §4/§8; do not lock early**
+- [ ] Auth model and tenancy decided (or stub boundary defined) — **deferred to RL05 (design input RL08)**
 
 ### ARCHITECT
 
-- [ ] Layer diagram + source tree sketch in `ARCHITECTURE.md`
-- [ ] Data model / API contract sketch (interfaces and error modes)
+- [x] Layer diagram + source-tree sketch (planned modules only) in `ARCHITECTURE.md`
+- [~] Data model / API contract sketch — port sketch in `ARCHITECTURE.md`; event schema locks at RL04
 
 ### PM
 
-- [ ] Backlog prioritized (P0/P1/P2) with acceptance criteria on P0/P1
-- [ ] Milestones mapped to real-world calendar constraints
+- [~] Backlog prioritized (P0/P1/P2) with acceptance criteria on P0/P1 — queue T2–T9 below
+- [!] Milestones mapped to real-world calendar constraints — **no dates invented; user to supply HW/lab availability**
 
 ## Phase 2 — Design
 
-- [ ] Contracts locked: entry points, domain operations, data ports
-- [ ] Schema/migration sketch (if persistent data)
-- [ ] Config/env contract (`.env.example`) finalized
-- [ ] Threat model for new trust boundaries (RULES `S6`), if any
+- [ ] Contracts locked: entry points, domain operations, data ports (per-RL, see queue)
+- [ ] Schema/migration sketch (if persistent data) — after data-store ADR
+- [ ] Config/env contract (`.env.example`) finalized — after stack ADR; APP_NAME only confirmed today
+- [ ] Threat model for new trust boundaries (RULES `S6`), per boundary as designed (RL02 inline sketch inside RL02; full RL05)
 
 ## Phase 3 — Interface build (stubs/mocks first)
 
-- [ ] Entry points (UI/routes/CLI/jobs) built against stub services
-- [ ] Shared components/utilities extracted only when reused
-- [ ] Navigation/flows work end-to-end on stubs
+- [ ] Entry points (UI/routes/CLI/jobs) built against stub services — control-plane contracts only;
+      stubbed packet path never proves forwarding/inspection/throughput (DOM-4)
 
 ## Phase 4 — Services & integration
 
-- [ ] Repositories/data layer replace stubs
-- [ ] Auth live behind adapter; authorization enforced server-side (`S5`)
+- [ ] Repositories/data layer replace stubs — after store ADR
+- [ ] Auth live behind adapter; authorization enforced (`S5`) — **gate: not before RL05 exit**
 - [ ] Integrations wired through adapters (`A5`); queues acknowledge before discard (`D2`)
 - [ ] Migrations + rollback tested (`D4`)
 
-## Phase 5 — QA & validation
+## Phase 5 — QA & validation (RL07 lab evidence lives here)
 
 - [ ] Unit tests for domain logic; integration tests for data/auth paths
-- [ ] Error/empty/loading (or failure) states verified — no blank/crash paths
+- [ ] Error/empty/loading (or failure) states verified — no blank/crash paths (`A6`, management plane)
 - [ ] Regression pass on main flows; security checks per `SECURITY.md`
-- [ ] QA sign-off recorded (RULES `R5`)
+- [ ] QA sign-off recorded (RULES `R5`) with real logs — doc-only claims never pass (DOM-4)
 
 ## Phase 6 — Release
 
-- [ ] Release checklist in `docs/engineering-standards.md` completed
-- [ ] `CHANGELOG.md` updated; version tagged
-- [ ] Monitoring/logging/backups verified live
+- [ ] Release checklist in `.orchestration/docs/engineering-standards.md` completed
+- [ ] `CHANGELOG.md` updated; version tagged — only when user authorises release
+- [ ] Monitoring/logging/backups verified live; restore tested (`D6`)
 
 ---
+
+## Task queue after Task 1 (sequential, one at a time — FSA Research Lines)
+
+| # | Task | Pri | Owner | Acceptance criteria (exit) | User HW/lab evidence / blocker |
+| --- | --- | --- | --- | --- | --- |
+| T2 | RL02 Inline network architecture + packet-processing design | P0 | ARCHITECT | ADR accepted (`R4`): L2 vs L3 + Suricata inline mode (AF_PACKET/NFQUEUE/DPDK) decided with alternatives; forwarding/enforcement + failure semantics; throughput/latency envelope to RL03. Labelled "unvalidated until RL07". | Paper stage: no HW. User: placement/VLAN/routing/symmetry constraints. |
+| T3 | RL03 Appliance HW spec + reliability test plan | P0 | ARCHITECT | Spec sized from T2 envelope (requirements, not invented SKUs); fail-open/closed, bypass, watchdog, HA requirements + bench plan. Selection provisional pending T7. | `[!]` Final selection blocked on user candidate HW/NIC inventory + lab availability. |
+| T4 | RL04 Security intelligence architecture + integration plan | P0 | ARCHITECT | Wazuh/Zeek/OpenSearch/MISP placement + enrolment flows; normalized event schema + correlation contracts locked; adapters (`A5`); stub plan. | Paper stage: no HW. Lab segment/endpoints needed at T6/T7. |
+| T5 | RL05 Product security + compliance architecture/register | P0 | ARCHITECT (REVIEWER gates `S6`) | STRIDE per boundary (+FMEA inputs); authN/Z + tenancy design; encryption (`S8`); licence register + SBOM process (`S7`); secure updates. **Blocks T6 live auth.** | User/legal: security contact + licensing constraints. No HW. |
+| T6 | RL06 Plug-and-play installation workflow | P0 | DEVELOPER (ARCHITECT spec first) | Provision → first-boot config → discovery → endpoint deployment → policy init → health checks run in-repo; stubs→wiring per phases. | `[!]` Cannot complete on mocks: user installs on physical appliance, supplies real install/health logs. |
+| T7 | RL07 Laboratory validation + performance report | P0 | QA (DEVELOPER fixes) | Real-log report vs T2/T3: traffic gen, FP/FN, loss, throughput/latency, failure injection + recovery, regression; deviations fixed or risk-accepted in writing; `R5` sign-off. Failures reopen T2/T3/T4 as new tasks. | `[!]` Hard blocker: user lab HW + traffic generation + raw logs (hashes in tracked summary; raw logs/pcaps stay out of git). |
+| T8 | RL08 Managed SOC + multi-customer ops | P1 | PM + ARCHITECT | Centralized monitoring, tenant-isolated analyst access exercised, incident/response-authorisation workflows, reporting + SOPs. Isolation *design* input already in T5. | User: pilot tenant/analyst constraints + SOP approval; lab/pilot evidence. |
+| T9 | Phase 6 release / handover | P1 | PM | Release checklist complete; backup/restore tested (`D6`); docs handover. Release (SOC-feature) vs release-(ops) checklists kept separate. | `[!]` User release authorisation + restore window. |
+
+P2 backlog: empty until T7 results exist — new scope enters here via PM with priority + owner (no silent growth).
+
+## Phase gates (additional to DOM-4/FSA §10 for every item)
+
+- RL01→Task 1: FSA saved+committed; Task 1 evidence above. Phase 1 stack/auth items *baselined*, not closed.
+- RL02: ADR accepted; failure semantics + envelope issued. Paper decision only.
+- RL03: HW spec + reliability plan approved vs envelope; selection provisional until T7 bench.
+- RL04: Architecture/integration plan approved; event contracts locked; TI licence inputs → RL05.
+- RL05: Threat models complete; auth/encryption/update decisions in `ARCHITECTURE.md`; SBOM process active; no unaccepted Critical/High. Blocks Phase 4 live auth.
+- RL06: Workflow runs end-to-end **on user hardware** with supplied logs. Mock pass = Phase 3 exit only.
+- RL07: Every threshold met from real logs or risk-accepted in writing; QA sign-off. First gate where RL02/RL03 performance claims may be "validated".
+- RL08→Release: SOC exercised in lab/pilot with evidence; Phase 6 checklist incl. tested restore.
+
+## Open unknowns / blocked items (never guess)
+
+| Item | Why unknown | Unblocked by |
+| --- | --- | --- |
+| Security contact, owner handle, copyright holder, project licence intent | User-supplied facts; not in FSA-RD-001 | User input |
+| ADR-0001 approval (validator identity) | Proposed on branch, pending user approval | User approves merge |
+| Locked stack / Core language / OS / build-test commands | FSA §4 candidates pending evaluation | RL02–RL05 + stack ADR |
+| Auth model, identity system of record, roles/RBAC | No FSA decision; topics only (§8 #5) | RL05 ADR (tenant ops RL08) |
+| Data stores, event schema, retention, conflict policy, asset system of record | FSA silent / candidate-only | RL04 + ADRs |
+| L2 vs L3, inline mode, HW, bypass/watchdog/HA, fail-mode default | Research questions (§8 #1–4) | RL02/RL03 ADR + RL07 lab logs |
+| Event-pipeline overload/backpressure/loss policy | Undefined in FSA (§8 #2) | ADR + overload test evidence |
+| Policy/ruleset distribution, signing, keep-last-good on bad load | Undefined; `.env` insufficient | RL06 design + ADR |
+| Evidence-storage convention (raw logs/pcaps outside git; `.gitignore` has no pcap rule) | Convention must be agreed before RL02 | Small decision task pre-T2 |
+| ADR template lacks FSA §10 fields (standards/verification/test-results/approval) | Template gap flagged in review | Separate approved task (ADR-0001 carries full fields meanwhile) |
+| Milestone dates, HW SKUs, numeric thresholds | Not stated in FSA; user calendar/HW | User input |
 
 ## Open bugs
 
@@ -87,4 +140,6 @@ Layer: Interface · Service
 
 | Date | Decision | Persona | Rationale |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 2026-12-15 | Adopt `universal-dev` template in place as FreshStart Aegis control plane; preserve FSA-RD-001 at `docs/FSA-RD-001.md` | PM/Orchestrator | User direction: modify the dev template from FSA-RD-001 scope/research |
+| 2026-12-15 | ADR-0001 (Proposed): narrowly allow project identity + candidate names in validator | ARCHITECT/PLANNER → Orchestrator | Only reconciliation of "fill placeholders" + "zero ERRORs"; branch pending user approval |
+| 2026-12-15 | Two-plane architecture (data packet path vs management/control layers); RULES §0 scopes S3/A6/D1 | ARCHITECT | Template linear web flow cannot describe inline verdict path |

@@ -1,4 +1,4 @@
-# RULES — {{PROJECT_NAME}}
+# RULES — FreshStart Aegis
 
 ```text
 PURPOSE: Numbered laws. Agents must cite IDs (e.g. S1, A2, C3) when blocking work.
@@ -12,17 +12,37 @@ Keep this file short. Add project rules in §0 only; add stack rules in
 
 ---
 
-## 0. Domain rules (fill when the product exists)
+## 0. Domain rules (FreshStart Aegis — derived only from FSA-RD-001)
 
-Replace this section with the project's non-negotiables (safety invariants,
-money/stock rules, compliance duties, privacy constraints). Until filled,
-do not invent domain rules from other projects.
+Source: `docs/FSA-RD-001.md` (repo root) §§6, 9.6, 10 and §§2–5, 8, 11.
+Anything FSA-RD-001 leaves undecided stays undecided here — gaps are listed
+in `.orchestration/TODO.md`, never filled by invention.
 
-{{DOMAIN_RULES}}
+| ID | Rule |
+| --- | --- |
+| DOM-1 | **Silent discard ≠ silence internally.** Discard packets matching configured prevention rules; generate no deliberate TCP RST or ICMP rejection for silent-drop policies; discarded traffic must not reach the protected network. Record security events internally, preserve packet/flow metadata *where configured*, notify authorized SOC personnel, and support policy exceptions, review, and rollback. Never claim undetectability — timeouts may still leak inference. (§6.1) |
+| DOM-2 | **Internal visibility.** Distinguish detected / prevented / allowed / unresolved-suspicious / confirmed-incident activity. Absence of an external rejection must not lose internal security evidence. (§6.2) |
+| DOM-3 | **Inline failure is configurable; no default is stated.** The final failure policy must be configurable per customer requirements. Design must investigate hardware bypass, service health monitoring, watchdog/recovery, power-loss, link failure, process crash, HA/failover, and recovery/event reporting. Encoding fail-open *or* fail-closed as the default requires a Research Line 03 decision + ADR + lab evidence. (§6.3) |
+| DOM-4 | **Evidence gate (§10).** No feature is validated by documentation alone (§9.6). Complete requires: requirements documented, architecture documented, dependencies/licenses reviewed, security risks assessed, implementation tested, performance measured where applicable, failure behaviour tested where applicable, evidence recorded, limitations documented. Every significant decision gets an ADR with all ten FSA §10 fields (incl. standards, verification procedure, test results, approval). |
+| DOM-5 | **Candidates ≠ selected.** Every FSA §4 technology is a candidate pending compatibility, performance, security, maintenance, and commercial-licensing evaluation. Each FSA §8 challenge ends in a documented decision + verification report. Reuse proven technology; engineer the integration; own the product experience. (§§4, 4.1, 8) |
+| DOM-6 | **Encrypted-traffic honesty.** Encrypted-traffic handling is an open evaluation (metadata, endpoint telemetry, authorized selective inspection). Never claim full payload inspection of encrypted traffic. (§8 #7) |
+| DOM-7 | **Future ≠ current.** Multi-customer managed SOC, tenant isolation operation, RBAC, and remote policy management are future scope (§11, Research Line 08). The initial appliance does not include them; building them requires an RL08 decision. Tenant-isolation *design input* is pulled forward into RL05 only. |
 
-Examples of what belongs here later: "balances never go negative without
-override", "personal data never leaves the tenancy boundary",
-"audit log entries are append-only".
+**Scoping notes (template rules vs inline packet path — read with § above):**
+
+- `S3` "fail closed on invalid input" governs *control-plane* input (config,
+  rulesets, feeds, management requests): reject invalid loads. Traffic
+  behaviour when the appliance/inspection fails is DOM-3 (configurable, no
+  default). Do not conflate the two scopes in review.
+- `A6`/`C10` mapped errors govern *management-plane* responses to operators.
+  DOM-1 governs wire behaviour to the untrusted sender. Silent internal
+  failure (swallowed enforcement/config errors) is still a violation.
+- `D1`/`D2` govern *security-event records*: never discard a queued event
+  without downstream acknowledgement. Discarding a *packet* per DOM-1 is the
+  intended verdict, not data loss. Event-pipeline overload/backpressure
+  policy is currently undefined — shipping an implicit policy blocks review.
+- `C1`/`C2` (localization/theme tokens) are dormant until a management UI
+  stack exists; mark N/A-TBD with reason, do not invent i18n/theming.
 
 ---
 
@@ -50,7 +70,7 @@ override", "personal data never leaves the tenancy boundary",
 | A5 | Third-party SDKs live behind adapter/client classes owned by this project — never called ad hoc from presentation or domain code. |
 | A6 | Fail gracefully: user/system-facing errors are mapped, logged with context, and never expose raw stack traces, SQL, or internals. No blank-screen/crash-on-missing-dependency paths on main flows. |
 | A7 | Async and sync work is explicit: queues/outboxes are acknowledged before discard; retries use backoff; handlers are idempotent where redelivery is possible. |
-| A8 | One system of record per data class. Do not split truth across stores without an `ARCHITECTURE.md` decision and a conflict policy (`{{CONFLICT_POLICY}}`). |
+| A8 | One system of record per data class. Do not split truth across stores without an `ARCHITECTURE.md` decision and a conflict policy (currently **Unknown-TODO** — see `ARCHITECTURE.md`). |
 | A9 | Every long-running component exposes health/readiness signals; every boundary emits structured logs sufficient to diagnose failures without a debugger. |
 
 ## 3. Code quality (C)

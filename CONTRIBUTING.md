@@ -1,4 +1,4 @@
-# Contributing — {{PROJECT_NAME}}
+# Contributing — FreshStart Aegis
 
 > The binding rules live in `.orchestration/RULES.md`. This file is the
 > short human version: how work flows, branch/PR conventions, and quality

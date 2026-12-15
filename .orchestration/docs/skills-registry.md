@@ -1,4 +1,4 @@
-# Skills Registry — {{PROJECT_NAME}}
+# Skills Registry — FreshStart Aegis
 
 ```text
 PURPOSE: Single inventory of agent skills: what exists, where, pinned how, when to load.

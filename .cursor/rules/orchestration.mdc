@@ -23,9 +23,10 @@ never calls storage, databases, or vendor SDKs directly (RULES `A1`).
 
 ## Placeholders
 
-If you see `{{PROJECT_NAME}}` or other `{{…}}` tokens, the product sheet is
-not filled. Ask the user or keep stubs. Do not copy another project's
-content into this one.
+If you see an unfilled template token in a live file, that field is
+unknown: ask the user or keep stubs (retained `*-template.md` files and the
+blocked items in `.orchestration/TODO.md` are the exceptions). Do not copy
+another project's content into this one.
 
 ## What this is not
 

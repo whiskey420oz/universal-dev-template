@@ -1,4 +1,4 @@
-# Architecture Decision Records — {{PROJECT_NAME}}
+# Architecture Decision Records — FreshStart Aegis
 
 ADRs record **significant** decisions: stack/framework, datastore choice,
 auth model, sync/conflict policy, deployment shape, public contract changes.
@@ -42,4 +42,4 @@ Rejected options and why.
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| — | — | — |
+| [0001](0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed |

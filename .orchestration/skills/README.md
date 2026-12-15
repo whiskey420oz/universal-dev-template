@@ -1,4 +1,4 @@
-# Skills Convention — {{PROJECT_NAME}}
+# Skills Convention — FreshStart Aegis
 
 ```text
 PURPOSE: Where project agent skills live and how they're structured.

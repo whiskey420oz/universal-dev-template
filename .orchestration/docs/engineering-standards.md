@@ -1,4 +1,4 @@
-# Engineering Standards — {{PROJECT_NAME}}
+# Engineering Standards — FreshStart Aegis
 
 ```text
 PURPOSE: How the RULES are satisfied in practice. RULES.md is law; this doc is method.

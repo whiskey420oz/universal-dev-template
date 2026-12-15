@@ -1,4 +1,4 @@
-# AGENTS.md — {{PROJECT_NAME}}
+# AGENTS.md — FreshStart Aegis
 
 > **For coding agents (OpenCode, Cursor, Codex, and any AGENTS.md reader).**
 > Read this file first in every new session. Then follow the load order.
@@ -6,19 +6,38 @@
 
 ## What this project is
 
-**{{PROJECT_NAME}}** — {{ONE_LINE_PURPOSE}}
+**FreshStart Aegis** — proposed integrated network defense and SOC platform:
+a dedicated inline security appliance between the existing firewall and the
+internal network (`INTERNET → EXISTING FIREWALL → AEGIS → INTERNAL NETWORK`),
+providing inspection, silent threat discard, internal security visibility,
+and unified management. Source of truth for scope: `docs/FSA-RD-001.md`
+(v1.0, 2026-12-15). Forwarding architecture is a *concept* pending Research
+Line 02 + laboratory testing — do not claim built/validated capability.
 
-- Users: {{USERS}}
-- Stack: {{STACK}} (see `.orchestration/docs/stack-annex.md`)
-- Auth model: {{AUTH_MODEL}}
-- Data stores: {{DATA_STORES}}
-- Deployment: {{DEPLOYMENT_MODEL}}
+- Users: authorized appliance operators/admins and SOC personnel
+  (exact roles/RBAC: **Unknown-TODO**, Research Lines 05/08). Internal-network
+  users/systems are traffic subjects, not necessarily system users.
+- Stack: **not locked** — see `.orchestration/docs/stack-annex.md`.
+  Candidate technologies only (Wazuh, OpenSearch, Suricata, Zeek, MISP,
+  OWASP Amass, Nuclei, Naabu), pending compatibility / performance /
+  security / maintenance / licensing evaluation (FSA-RD-001 §4).
+  Proprietary development is Aegis Core (orchestration/management).
+- Auth model: **Unknown-TODO** — stub identity behind an interface/port with
+  a mock adapter until decided (Research Line 05). Never hardcode credentials;
+  never trust client-supplied role flags (RULES `S5`).
+- Data stores: **Unknown-TODO** — requirement locked (record security events
+  and packet/flow metadata where configured; distinguish detected /
+  prevented / allowed / unresolved / incident), store choice not made.
+- Deployment: initial concept is a physical inline appliance alongside the
+  existing firewall (not a firewall replacement), plug-and-play objective.
+  Hardware, L2-bridge vs L3-routing, inline mode, fail-open/closed default:
+  **Unknown-TODO** pending Research Lines 02/03 + lab testing.
 
 Files under `.orchestration/agents/` are **role instructions for you**
 (how to architect, build, review, test). They are not user-facing bots.
-This project is **only** what the filled fields above say. If they still
-contain `{{…}}`, the domain is unknown: ask, stub, or leave a TODO —
-never invent a product or copy another project's content.
+Research Lines 02–08 must not be pre-empted: where FSA-RD-001 says
+candidate/subject-to-research, record Unknown-TODO + the deciding research
+line — never invent a locked decision.
 
 ## Load order (mandatory)
 
@@ -52,7 +71,10 @@ Spanning roles? Architect spec first, then Developer, then Reviewer, then QA.
 **Interface/contract first, services second.** Build against stubs/mocks
 with agreed contracts until the interface is reviewed; then wire real
 repositories, auth, and integrations. Do not start by wiring production
-backends, databases, or third-party SDKs into UI/flow code.
+backends, databases, or third-party SDKs into UI/flow code. A stubbed packet
+path proves control-plane contracts only — never forwarding, inspection,
+bypass, or throughput behaviour (those exit only at Research Line 07 lab
+validation with real logs).
 
 ## Hard stops
 
@@ -61,13 +83,19 @@ backends, databases, or third-party SDKs into UI/flow code.
 - No new architecture style, datastore, or framework unless `ARCHITECTURE.md`
   is updated first **and** the user asked for it.
 - No silent data loss, no fire-and-forget writes for records that matter (`D1`–`D3`).
-- Unfilled `{{PLACEHOLDER}}` means "unknown — ask or stub", never "guess a domain".
+  Note the RULES §0 distinction: silently discarding a *packet* per prevention
+  policy is the required verdict (DOM-1); silently losing its *security-event
+  record* is forbidden data loss.
+- An unfilled template token means "unknown — ask or stub", never "guess a
+  domain". Retained `*-template.md` files legitimately contain tokens;
+  live-file survivors are listed as blocked in `.orchestration/TODO.md`.
 
-## Placeholders (fill on adoption, then delete this list)
+## Orchestrator add-ons (project owner instruction, stricter than template)
 
-`{{PROJECT_NAME}}` · `{{ONE_LINE_PURPOSE}}` · `{{USERS}}` · `{{STACK}}` ·
-`{{AUTH_MODEL}}` · `{{DATA_STORES}}` · `{{DEPLOYMENT_MODEL}}` ·
-`{{DOMAIN_RULES}}` · `{{CONFLICT_POLICY}}` · `{{SOURCE_TREE}}` ·
-`{{COPYRIGHT_HOLDER}}` · `{{SECURITY_CONTACT}}` · `{{OWNER_HANDLE}}`
-
-Search the repo for `{{` to find every occurrence.
+- One task at a time; commit clean progress to git per task (on a
+  `feat/fix/docs/<slug>` branch — never directly to `main`).
+- Nothing is marked complete without test evidence (real logs/output);
+  documentation claiming success is not validation (FSA-RD-001 §9.6, DOM-4).
+- The user handles all physical hardware/lab work and supplies real logs;
+  the agent handles all software. Hardware/lab claims without user-supplied
+  logs stay blocked, never `[x]`.

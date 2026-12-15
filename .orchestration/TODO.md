@@ -304,8 +304,20 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       rejected, abort-from-FAILED rejected until resumed; snapshot()/restoreFromSnapshot() continuity
       (state-only snapshot: FAILED snapshot loses rollback target — documented limit)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 181, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Licence register verified Task 21 (below)
 - [ ] NOT RUN: real power-loss/boot sequencing on HW (RL06 HW-09/R7), passing OWASP audit (NVD env),
       datapath/vendor live adapters, RL06/RL07
+
+## Task 21 — Licence verification research (branch `docs/licence-verification`)
+
+- [x] `docs/licence-register.md`: SPDX per component from upstream texts fetched 2026-12-15 —
+      OpenSearch/Zeek/Amass/Nuclei(+templates)/Naabu permissive (notice duties);
+      Suricata GPL-2.0-only, Wazuh GPL-2.0-only stable (+AGPL engine on main, dual shared libs),
+      MISP AGPL-3.0 all ⚠️ legal bundling review before Phase-4 wiring; Nmap NPSL data ⛔ excluded
+- [x] Evidence: upstream URLs per component in register; RL05 packet §6 status updated from UNVERIFIED
+- [ ] `[!]` Legal review owed (user/counsel): Suricata linking model, Wazuh derivative interpretation,
+      MISP AGPL §5/§6/§13 boundary for appliance bundling, NPSL avoidance confirmation, exact-version
+      NOTICE/SBOM capture at wiring. Engineering research only — not legal advice.
 
 ## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
 

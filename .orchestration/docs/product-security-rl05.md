@@ -152,7 +152,10 @@ analyst assignment, response authorization, SOPs, remote policy ops.
 **Licence/SBOM gates (S7):** per candidate AND per feed: SPDX id verified from
 upstream text (never memory), commercial/redistribution/derivative rights,
 attribution, copyleft-on-distribution, trademark/patent limits, maintenance.
-All 8 FSA §4 candidates currently **UNVERIFIED**. SBOM at build (lockfile) +
+All 8 FSA §4 candidates **SPDX-verified from upstream texts 2026-12-15** — see
+`licence-register.md` (permissive Apache/BSD/MIT clean; Suricata/Wazuh GPL and
+MISP AGPL need legal bundling review; Nmap NPSL data must not be bundled).
+SBOM at build (lockfile) +
 per-release scan; Critical/High block release unless risk-accepted **in
 writing** (finding, compensating control, owner signature, review/expiry).
 **Decided 2026-12-15:** FreshStart Aegis original code, Aegis Core, management

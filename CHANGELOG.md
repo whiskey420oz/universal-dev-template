@@ -133,6 +133,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   fail/resume (pre-failure state restored, double-resume rejected), operator
   abort → NOT_GO_LIVE (idempotent), snapshot/restore power-loss continuity.
   `./mvnw -B verify`: 181 tests pass, Spotless clean.
+- Licence register (Task 21 research): all 8 FSA §4 candidates SPDX-verified
+  from upstream texts 2026-12-15 (`docs/licence-register.md`): OpenSearch/Zeek/
+  Amass/Nuclei/Naabu permissive-clean; Suricata GPL-2.0-only + Wazuh GPL/AGPL
+  split + MISP AGPL need legal bundling review; Nmap NPSL probe data ⛔ excluded.
+  Engineering research, not legal advice.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

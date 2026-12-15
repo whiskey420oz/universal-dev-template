@@ -129,6 +129,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Log redaction stub (Task 19, ST-4): LogRedactionService (sensitive-key =
   /JSON/Bearer patterns → REDACTED, structured sink lines, canary fixtures
   prove secrets never reach output; benign text preserved). 167 tests pass.
+- Workflow abort/resume fixtures (Task 20, P3-SM-02/03): WorkflowSimulator
+  fail/resume (pre-failure state restored, double-resume rejected), operator
+  abort → NOT_GO_LIVE (idempotent), snapshot/restore power-loss continuity.
+  `./mvnw -B verify`: 181 tests pass, Spotless clean.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

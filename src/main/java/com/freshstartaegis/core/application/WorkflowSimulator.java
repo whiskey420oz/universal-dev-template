@@ -15,6 +15,8 @@ public final class WorkflowSimulator {
 
   private final HealthEvaluator healthEvaluator = new HealthEvaluator();
   private WorkflowState currentState;
+  private WorkflowState preFailureState;
+  private String failureReason;
 
   public WorkflowSimulator() {
     this(WorkflowState.MEDIA_VERIFICATION);
@@ -29,6 +31,104 @@ public final class WorkflowSimulator {
 
   public WorkflowState currentState() {
     return currentState;
+  }
+
+  /** Reason passed to {@link #fail(String)}, or {@code null} if no failure is recorded. */
+  public String failureReason() {
+    return failureReason;
+  }
+
+  /** State captured by {@link #fail(String)} as the resume target, or {@code null} if none. */
+  public WorkflowState preFailureState() {
+    return preFailureState;
+  }
+
+  /**
+   * Whether the current state is {@code FAILED}. This is state-based: FAILED reached via {@link
+   * #transitionTo(WorkflowState)} or {@link #restoreFromSnapshot(WorkflowState)} reports true even
+   * though no failure reason is recorded for it.
+   */
+  public boolean isFailed() {
+    return currentState == WorkflowState.FAILED;
+  }
+
+  /**
+   * Injects a failure, recording the current state as the rollback target for {@link #resume()} and
+   * moving directly to {@code FAILED} (bypassing the allowed-next map). Allowed from every state
+   * except {@code FAILED} and {@code REJECTED}; in particular {@code NOT_GO_LIVE} may fail and
+   * later resume to {@code NOT_GO_LIVE}.
+   */
+  public WorkflowState fail(String reason) {
+    requireReason(reason);
+    if (currentState == WorkflowState.FAILED || currentState == WorkflowState.REJECTED) {
+      throw new IllegalStateException("cannot fail from " + currentState);
+    }
+    preFailureState = currentState;
+    failureReason = reason;
+    currentState = WorkflowState.FAILED;
+    return currentState;
+  }
+
+  /**
+   * Rolls back from {@code FAILED} to the state recorded by {@link #fail(String)}, clearing the
+   * failure record. Rejected when not {@code FAILED} (so a second consecutive resume, or resume
+   * after {@link #abort(String) abort}, always throws) and when no pre-failure state was recorded.
+   */
+  public WorkflowState resume() {
+    if (currentState != WorkflowState.FAILED) {
+      throw new IllegalStateException("cannot resume from " + currentState + ": not FAILED");
+    }
+    if (preFailureState == null) {
+      throw new IllegalStateException("cannot resume: no pre-failure state recorded");
+    }
+    WorkflowState restored = preFailureState;
+    currentState = restored;
+    preFailureState = null;
+    failureReason = null;
+    return currentState;
+  }
+
+  /**
+   * Aborts directly to {@code NOT_GO_LIVE} from any state except {@code FAILED}, bypassing the
+   * allowed-next map. Abort records no failure ({@code preFailureState} and {@code failureReason}
+   * are left untouched), so {@link #resume()} after abort is rejected. Aborting from {@code FAILED}
+   * is rejected — resume first. Aborting from {@code NOT_GO_LIVE} is an idempotent no-op.
+   */
+  public WorkflowState abort(String reason) {
+    requireReason(reason);
+    if (currentState == WorkflowState.FAILED) {
+      throw new IllegalStateException("cannot abort from FAILED; resume first");
+    }
+    if (currentState == WorkflowState.NOT_GO_LIVE) {
+      return currentState;
+    }
+    currentState = WorkflowState.NOT_GO_LIVE;
+    return currentState;
+  }
+
+  /**
+   * Returns the current state as a snapshot. State only: any failure record is not carried over.
+   */
+  public WorkflowState snapshot() {
+    return currentState;
+  }
+
+  /**
+   * Creates a simulator positioned directly at {@code state} (the constructor seam sets the state
+   * without consulting the allowed-next map) with no failure recorded. Restoring {@code FAILED}
+   * therefore yields a simulator whose {@link #resume()} is rejected.
+   */
+  public static WorkflowSimulator restoreFromSnapshot(WorkflowState state) {
+    if (state == null) {
+      throw new IllegalArgumentException("state must not be null");
+    }
+    return new WorkflowSimulator(state);
+  }
+
+  private static void requireReason(String reason) {
+    if (reason == null || reason.isBlank()) {
+      throw new IllegalArgumentException("reason must not be blank");
+    }
   }
 
   public void transitionTo(WorkflowState target) {

@@ -293,8 +293,19 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 - [x] Canary tests: planted CANARY secrets in message/attrs/JSON/Bearer never appear in any sink line;
       benign text preserved exactly; null handling per spec
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 167, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Workflow abort/resume landed Task 20 (below)
 - [ ] NOT RUN: production log destination/rotation, live log-leak inspection LT-8 (lab), passing OWASP
       audit (NVD env), datapath/vendor live adapters, RL06/RL07
+
+## Task 20 — Workflow abort/resume fixtures (branch `feat/workflow-resume`) P3-SM-02/03
+
+- [x] WorkflowSimulator: fail(reason) records pre-failure state → FAILED; resume() restores it exactly
+      once (double-resume/no-failure rejected); abort(reason) → NOT_GO_LIVE idempotent, resume-after-abort
+      rejected, abort-from-FAILED rejected until resumed; snapshot()/restoreFromSnapshot() continuity
+      (state-only snapshot: FAILED snapshot loses rollback target — documented limit)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 181, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real power-loss/boot sequencing on HW (RL06 HW-09/R7), passing OWASP audit (NVD env),
+      datapath/vendor live adapters, RL06/RL07
 
 ## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
 

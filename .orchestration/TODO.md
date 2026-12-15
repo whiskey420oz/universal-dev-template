@@ -205,8 +205,18 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 - [x] OWASP dependency-check first run attempted: BUILD FAILURE at NVD update — “Invalid API Key,
       length of 0” + NoDataException (no key set). Plugin now reads env `NVD_API_KEY` via
       nvdApiKeyEnvironmentVariable. Audit = NOT RUN until user sets env key (never paste in chat/git).
-- [ ] NOT RUN: passing audit, vendor TI feed wiring (licences RL05), enrolment lifecycle code (C7/ST-6),
+- [x] Enrolment lifecycle landed Task 11 (below)
+- [ ] NOT RUN: passing audit, vendor TI feed wiring (licences RL05),
       datapath/vendor adapters, RL06/RL07 (user HW/lab)
+
+## Task 11 — Enrolment lifecycle stub (branch `feat/enrolment-lifecycle`) TEST-C7/ST-6/P3-SM-05
+
+- [x] IdentityPort domain port (StubIdentityPort implements, deny-by-default); EnrolmentService:
+      discover(idempotent)→pending→enrolling→authenticated→configured→active⇄degraded/stale→revoked→decommissioned,
+      reject path, gated heartbeat (ungated overload removed in orchestrator review), AUTH_DENIED audit
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 58, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real enrolment/TLS/manager verification (RL06 lab L6), live auth (ADR-0005 acceptance gate),
+      passing OWASP audit (user NVD env key still not set), vendor adapters, RL06/RL07
 
 ---
 

@@ -89,6 +89,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (fresh/stale/expired/revoked, latestFetchedAt wins). OWASP plugin wired to
   `NVD_API_KEY` env var; first audit run FAILED at NVD update (no key set)
   = NOT RUN pending user-provided env key. `./mvnw -B verify`: 46 tests pass.
+- Enrolment lifecycle increment (Task 11): domain IdentityPort (StubIdentityPort
+  deny-by-default implements it), EnrolmentService full state chain with
+  AUTH_DENIED auditing (ungated heartbeat overload removed in review),
+  duplicate-discover idempotent. `./mvnw -B verify`: 58 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

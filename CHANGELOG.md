@@ -114,6 +114,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (every enrolment/policy mutation audited in exact action order; denied
   enrolment leaves state untouched). 128 tests pass. Policy service auth gate
   remains a separate task (noted, not hidden).
+- Policy authorization gate (Task 16): PolicyLifecycleService now requires
+  IdentityPort (no no-arg constructor); every mutation gated on
+  `policy.manage` before id/state/justification checks, denial audited
+  `AUTH_DENIED` with state unchanged (ST-1 semantics). 131 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

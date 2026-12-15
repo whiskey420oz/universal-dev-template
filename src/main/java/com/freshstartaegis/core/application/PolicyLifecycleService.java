@@ -1,6 +1,7 @@
 package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
 import java.time.Instant;
@@ -21,6 +22,18 @@ import java.util.Optional;
  * the justification is preserved in the audit trail. Every successful transition is audited with
  * the caller-supplied actor and instant; no transition reads a clock.
  *
+ * <p>Authorization gate (S5, deny-by-default): every mutating method first requires a non-blank
+ * actor (blank actor raises {@link IllegalArgumentException} before any authorization check and
+ * writes no audit record) and {@code identityPort.authorize(actor, "policy.manage")}. A denied
+ * actor is audited as {@code AUTH_DENIED} (with the attempted action as the audit detail) and then
+ * rejected with {@code IllegalStateException("unauthorized")}; nothing is mutated. The gate runs
+ * before unknown-id, state, and justification checks. Validation order for {@code propose} is: null
+ * policy ({@link IllegalArgumentException}) -&gt; blank actor -&gt; authorization -&gt; field/state
+ * checks; the null-policy check precedes the gate because there is no policy id to use as the
+ * {@code AUTH_DENIED} target (a non-null policy contributes its id, or the literal {@code "policy"}
+ * if that id is null). For {@code rollback}, the {@code AUTH_DENIED} target is the remembered
+ * {@code previousDeployedId}, or the literal {@code "policy"} when no rollback target is known yet.
+ *
  * <p>Only one policy is deployed at a time. Deploying a new policy supersedes the currently
  * deployed one and remembers it as the single rollback target; rollback swaps the displaced policy
  * back into that slot. Unknown policy ids raise {@link IllegalArgumentException}; transitions from
@@ -28,14 +41,26 @@ import java.util.Optional;
  */
 public final class PolicyLifecycleService {
 
+  private static final String MANAGE_ACTION = "policy.manage";
+
+  private final IdentityPort identityPort;
   private final Map<String, Policy> policies = new LinkedHashMap<>();
   private final List<AuditRecord> auditRecords = new ArrayList<>();
   private String previousDeployedId;
+
+  public PolicyLifecycleService(IdentityPort identityPort) {
+    if (identityPort == null) {
+      throw new IllegalArgumentException("identityPort must not be null");
+    }
+    this.identityPort = identityPort;
+  }
 
   public Policy propose(Policy policy, String actor, Instant at) {
     if (policy == null) {
       throw new IllegalArgumentException("policy must not be null");
     }
+    requireAuthorized(
+        actor, "PROPOSE", policy.policyId() != null ? policy.policyId() : "policy", at);
     requireNonBlank(policy.policyId(), "policyId");
     requireNonBlank(policy.version(), "version");
     requireNonBlank(policy.action(), "action");
@@ -51,17 +76,20 @@ public final class PolicyLifecycleService {
   }
 
   public Policy review(String policyId, String actor, Instant at) {
+    requireAuthorized(actor, "REVIEW", policyId, at);
     return transition(
         policyId, PolicyState.DRAFT, PolicyState.IN_REVIEW, actor, at, "REVIEW", null);
   }
 
   public Policy approve(String policyId, String actor, Instant at) {
+    requireAuthorized(actor, "APPROVE", policyId, at);
     return transition(
         policyId, PolicyState.IN_REVIEW, PolicyState.APPROVED, actor, at, "APPROVE", null);
   }
 
   public Policy approveException(
       String policyId, String actor, String justification, Instant expiresAt, Instant at) {
+    requireAuthorized(actor, "APPROVE_EXCEPTION", policyId, at);
     Policy current = requirePolicy(policyId);
     if (current.state() != PolicyState.IN_REVIEW) {
       throw new IllegalStateException(
@@ -82,6 +110,7 @@ public final class PolicyLifecycleService {
   }
 
   public Policy deploy(String policyId, String actor, Instant at) {
+    requireAuthorized(actor, "DEPLOY", policyId, at);
     Policy current = requirePolicy(policyId);
     if (current.state() != PolicyState.APPROVED) {
       throw new IllegalStateException("policy must be APPROVED to deploy: " + policyId);
@@ -98,6 +127,8 @@ public final class PolicyLifecycleService {
   }
 
   public Policy rollback(String actor, Instant at) {
+    requireAuthorized(
+        actor, "ROLLBACK", previousDeployedId != null ? previousDeployedId : "policy", at);
     if (previousDeployedId == null) {
       throw new IllegalStateException("no previous deployed policy to roll back to");
     }
@@ -122,6 +153,7 @@ public final class PolicyLifecycleService {
   }
 
   public Policy reject(String policyId, String actor, Instant at) {
+    requireAuthorized(actor, "REJECT", policyId, at);
     return transition(
         policyId, PolicyState.IN_REVIEW, PolicyState.REJECTED, actor, at, "REJECT", null);
   }
@@ -160,6 +192,14 @@ public final class PolicyLifecycleService {
     policies.put(policyId, updated);
     addAudit(actor, action, policyId, at, detail);
     return updated;
+  }
+
+  private void requireAuthorized(String actor, String action, String targetIdForAudit, Instant at) {
+    requireNonBlank(actor, "actor");
+    if (!identityPort.authorize(actor, MANAGE_ACTION)) {
+      addAudit(actor, "AUTH_DENIED", targetIdForAudit, at, action);
+      throw new IllegalStateException("unauthorized");
+    }
   }
 
   private Policy requirePolicy(String policyId) {

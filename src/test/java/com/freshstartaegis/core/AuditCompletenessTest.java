@@ -18,10 +18,7 @@ import org.junit.jupiter.api.Test;
  * policy happy chains produces exactly one audit record, in transition order, and a denied
  * enrolment attempt produces an {@code AUTH_DENIED} record with no state change.
  *
- * <p>The enrolment happy chain runs behind the shared {@link AllowAllIdentityPort} fake. {@code
- * PolicyLifecycleService} currently has no identity-port gate (no such constructor), so its chain
- * runs on the service exactly as constructed today; adding a policy authorization gate is out of
- * scope for this stub task and is noted as a risk in the task report.
+ * <p>Both happy chains run behind the shared {@link AllowAllIdentityPort} fake.
  */
 class AuditCompletenessTest {
 
@@ -76,7 +73,7 @@ class AuditCompletenessTest {
 
   @Test
   void policyChainViaApproveExceptionProducesExactlyOneAuditRecordPerTransition() {
-    PolicyLifecycleService service = new PolicyLifecycleService();
+    PolicyLifecycleService service = new PolicyLifecycleService(new AllowAllIdentityPort());
     Policy draft = new Policy("policy-1", "1.0", "BLOCK", null, PolicyState.DRAFT);
 
     service.propose(draft, "analyst", AT);

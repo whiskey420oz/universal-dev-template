@@ -250,8 +250,20 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       action order; denied enrolment adds AUTH_DENIED with no state change (PolicyLifecycleService
       has no IdentityPort gate yet — flagged separate task, not hidden)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 128, Failures: 0, Spotless clean (JDK21 temp)
+- [x] Policy auth gate landed Task 16 (below)
 - [ ] NOT RUN: real session/IdP/TLS wiring (RL05 acceptance + RL06), passing OWASP audit (NVD env
-      still not set), policy-service auth gate, vendor live adapters, datapath, RL06/RL07
+      still not set), vendor live adapters, datapath, RL06/RL07
+
+## Task 16 — Policy authorization gate (branch `feat/policy-auth-gate`) ST-1 semantics
+
+- [x] PolicyLifecycleService(IdentityPort) single constructor (null→IAE, no-arg removed);
+      requireAuthorized gate first in all mutators (blank actor IAE no-audit; denied → AUTH_DENIED
+      audit + IllegalStateException, state unchanged); existing tests migrated to AllowAllIdentityPort
+- [x] Tests: denied propose (StubIdentityPort, not stored, exactly one AUTH_DENIED), denied deploy
+      by intruder (still APPROVED), blank actor rejected with empty trail
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 131, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: real IdP/role wiring (ADR-0005 acceptance + RL06), role-title bundles (user TBD),
+      passing OWASP audit (NVD env), vendor live adapters, datapath, RL06/RL07
 
 ## Task 13 — Jackson vendor fixture adapters (branch `feat/vendor-adapters`)
 

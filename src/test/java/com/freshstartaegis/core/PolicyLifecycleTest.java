@@ -2,8 +2,10 @@ package com.freshstartaegis.core;
 
 import com.freshstartaegis.core.application.PolicyLifecycleService;
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
+import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
@@ -13,7 +15,26 @@ class PolicyLifecycleTest {
 
   private static final Instant AT = Instant.parse("2026-12-15T00:00:00Z");
 
-  private final PolicyLifecycleService service = new PolicyLifecycleService();
+  private final PolicyLifecycleService service =
+      new PolicyLifecycleService(new AllowAllIdentityPort());
+
+  /**
+   * Selective fake for the denied-deploy scenario only: allows {@code admin}, denies everyone else.
+   * {@link AllowAllIdentityPort} cannot express "denied on the same service that previously
+   * succeeded", which that scenario needs.
+   */
+  private static final class AdminOnlyIdentityPort implements IdentityPort {
+
+    @Override
+    public boolean authenticate(String subjectRef) {
+      return "admin".equals(subjectRef);
+    }
+
+    @Override
+    public boolean authorize(String subjectRef, String action) {
+      return "admin".equals(subjectRef);
+    }
+  }
 
   @Test
   void happyPathProposeReviewApproveDeployIsAudited() {
@@ -134,6 +155,53 @@ class PolicyLifecycleTest {
         IllegalArgumentException.class, () -> service.review("missing", "analyst", AT));
     Assertions.assertThrows(
         IllegalArgumentException.class, () -> service.deploy("missing", "security-admin", AT));
+  }
+
+  @Test
+  void deniedActorCannotPropose() {
+    PolicyLifecycleService deniedService = new PolicyLifecycleService(new StubIdentityPort());
+
+    IllegalStateException thrown =
+        Assertions.assertThrows(
+            IllegalStateException.class,
+            () -> deniedService.propose(draft("policy-1"), "intruder", AT));
+
+    Assertions.assertEquals("unauthorized", thrown.getMessage());
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> deniedService.getPolicy("policy-1"));
+    Assertions.assertEquals(1, deniedService.auditTrail().size());
+    AuditRecord audit = deniedService.auditTrail().get(0);
+    Assertions.assertEquals("AUTH_DENIED", audit.action());
+    Assertions.assertEquals("intruder", audit.actor());
+    Assertions.assertEquals("policy-1", audit.targetId());
+    Assertions.assertEquals("PROPOSE", audit.detail());
+  }
+
+  @Test
+  void deniedDeployLeavesStateApproved() {
+    PolicyLifecycleService selectiveService =
+        new PolicyLifecycleService(new AdminOnlyIdentityPort());
+    selectiveService.propose(draft("policy-1"), "admin", AT);
+    selectiveService.review("policy-1", "admin", AT.plusSeconds(1));
+    selectiveService.approve("policy-1", "admin", AT.plusSeconds(2));
+
+    Assertions.assertThrows(
+        IllegalStateException.class,
+        () -> selectiveService.deploy("policy-1", "intruder", AT.plusSeconds(3)));
+
+    Assertions.assertEquals(PolicyState.APPROVED, selectiveService.getPolicy("policy-1").state());
+    List<AuditRecord> trail = selectiveService.auditTrail();
+    AuditRecord last = trail.get(trail.size() - 1);
+    Assertions.assertEquals("AUTH_DENIED", last.action());
+    Assertions.assertEquals("DEPLOY", last.detail());
+  }
+
+  @Test
+  void blankActorRejected() {
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> service.propose(draft("policy-1"), " ", AT));
+
+    Assertions.assertTrue(service.auditTrail().isEmpty());
   }
 
   private void approve(String policyId) {

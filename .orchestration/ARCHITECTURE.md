@@ -24,7 +24,8 @@ Auth: **Unknown-TODO** — stub identity port until RL05 decides.
 Data stores: **Unknown-TODO** — recording requirement locked, stores not chosen.
 Deployment: physical inline appliance concept; hardware, L2-vs-L3,
 inline mode, bypass/watchdog/HA, fail-mode default all **Unknown-TODO**
-(RL02/RL03 + lab).
+(RL02/RL03 + lab). ADR-0002 proposes L2 bridge + AF_PACKET as the
+RL07 *evaluation baseline only* — not a locked selection.
 
 **Locked stack? No.** Locked principle only: integrate mature open-source
 technologies; proprietary effort is Aegis Core orchestration/management
@@ -70,8 +71,10 @@ ports; domain purity applies to policy/Core logic (layer-mapping ADR required
 before datapath code — see TODO).
 
 Vendor placement (all candidates, behind project-owned adapters per `A5`):
-Suricata → inline-sensor + detection-event adapter (verdict path is
-synchronous/bounded; event egress async); Zeek → network-intelligence log
+Suricata → inline-sensor + detection-event adapter (verdict-path
+blocking/queueing semantics are **conditional on inline mode** —
+AF_PACKET/NFQUEUE/DPDK per ADR-0002, never assumed; event egress async);
+Zeek → network-intelligence log
 source; Wazuh → SIEM adapter; OpenSearch → log-analytics repository;
 MISP → threat-intel adapter (upstream candidate; Core holds cache, not truth);
 Amass/Nuclei/Naabu → async exposure-scan job port.
@@ -156,7 +159,9 @@ Future multi-customer tenant isolation/RBAC: Research Line 08.
 - Health/readiness **signals** for every component (`A9`): management plane,
   datapath forwarding, inspection active, ruleset loaded (version), event
   pipeline accepting/acking, bypass/watchdog state. `process up` ≠ inspecting;
-  degraded fail-open must signal degraded, never green. Exact set: RL03 ADR.
+  degraded fail-open must signal degraded, never green. Signal *vocabulary*
+  (incl. bypass commanded-vs-actual) is defined in ADR-0002 §4; exact
+  thresholds/set are finalized by the RL03 ADR.
 - Error reporting wired before release; alerts on Critical failure modes.
 
 ## Non-negotiable architecture
@@ -180,9 +185,11 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [ADR-0001](docs/adr/0001-validator-project-identity.md) | Validator allows this project's own identity/candidate names | Proposed (pending user approval) |
+| [ADR-0002](docs/adr/0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode: L2 + AF_PACKET proposed RL07 baseline (conditional, unvalidated) | Proposed (pending user inputs + approval) |
 
-Planned ADRs (see TODO): component selection + licensing/SBOM; L2 vs L3 +
-inline mode; fail-mode default + bypass/watchdog/HA; hardware/OS; Core
-language; data stores/event schema/retention; auth + identity system of
-record; system-of-record + conflict policy; policy distribution/rollback
-mechanics; management-plane exposure; Zeek placement; multi-tenancy (RL08).
+Planned ADRs (see TODO): component selection + licensing/SBOM; fail-mode
+default + bypass/watchdog/HA (RL03; ADR-0002 owns mechanism/health
+vocabulary); hardware/OS; Core language; data stores/event schema/retention;
+auth + identity system of record; system-of-record + conflict policy;
+policy distribution/rollback mechanics; management-plane exposure;
+Zeek placement; multi-tenancy (RL08).

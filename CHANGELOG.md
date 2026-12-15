@@ -18,6 +18,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (Research Line 01), preserved verbatim from the project owner.
 - ADR-0001 (Proposed): validator narrowly allows this project's identity
   and candidate-stack names; all other prior-project tokens remain forbidden.
+- ADR-0002 (Proposed, Task 2 / RL02 paper packet): inline forwarding and
+  Suricata inline-mode alternatives compared; L2 bridge + AF_PACKET proposed
+  as the RL07 evaluation baseline only (conditional, unvalidated, no numeric
+  performance claims); failure-semantics + health vocabulary defined;
+  V1–V9 lab verification procedures specified as NOT RUN. No fail-mode
+  default, hardware, or threshold selected (RL03 + user inputs + RL07 lab).
 
 ### Changed
 

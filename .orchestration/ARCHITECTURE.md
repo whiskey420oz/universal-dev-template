@@ -204,6 +204,7 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0004](docs/adr/0004-security-intelligence-architecture.md) | Security intelligence: candidate placement, event schema v0.1, correlation, TI, enrolment contracts | Proposed (paper; overload policy needs acceptance pre-implementation) |
 | [ADR-0005](docs/adr/0005-product-security-compliance.md) | Product security: hybrid auth proposal, identity SoR, encryption, signed updates, compliance register | Proposed (pending user/legal inputs) |
 | [ADR-0006](docs/adr/0006-installation-workflow.md) | Plug-and-play installation workflow S0–S11, signed offline media primary | Proposed (pending user/HW inputs; live identity gated on ADR-0005) |
+| [ADR-0007](docs/adr/0007-lab-validation-report.md) | RL07 lab validation report shell; master matrix Stages 0–10, all NOT RUN | Proposed (plan; zero claims validated) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode

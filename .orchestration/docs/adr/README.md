@@ -48,3 +48,4 @@ Rejected options and why.
 | [0004](0004-security-intelligence-architecture.md) | Security intelligence architecture + event schema v0.1 (RL04) | Proposed |
 | [0005](0005-product-security-compliance.md) | Product security & compliance: hybrid auth, encryption, updates, register (RL05) | Proposed |
 | [0006](0006-installation-workflow.md) | Plug-and-play installation workflow (RL06) | Proposed |
+| [0007](0007-lab-validation-report.md) | Laboratory validation report shell + master plan (RL07) | Proposed (all NOT RUN) |

@@ -138,6 +138,26 @@ State A (paper packet) done in this commit; stub-verified / installed-on-HW / va
 
 ---
 
+## Task 7 — RL07 lab validation plan consolidation (branch `docs/rl07-lab-validation`)
+
+Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
+
+- [x] ADR-0007 Proposed report shell (ten fields; per-claim verdict table all NOT RUN) +
+      `docs/lab-validation-plan-rl07.md`: 69 IDs → alias groups A–I, Stages 0–10 with gates G0–G9,
+      COR-1…4 disambiguation, minimal first session (V4/V1→V2→V3)
+- [x] Threshold-freeze protocol (one hashed register, freeze-before-run, change=deviation+rerun) +
+      evidence manifest/integrity rules (clock proof voids timing claims; canary leak checks; hashes tracked, raw out of git)
+- [x] Traceability FSA §8 #1–12 with gaps carried open (#7 encrypted by-design, #10 tenant=no test→RL08,
+      #1 comparative only on trigger, RFC 2889 assigned B2) + per-failure-class reopen rules
+- [x] Evidence: `validate.py` exit 0 / zero ERROR (doc-level State-A only); ID-inventory + claim audits clean
+- [ ] `[!]` Execution — user supplies: target HW/NICs, envelope+THR values frozen, bypass declaration,
+      placement/VLAN/symmetry, lab endpoints+traffic gen+calibration, NTP/skew budget, policy/ruleset pack,
+      signing custodian, RoE for LT-6, evidence-storage location, drill window. Stack ADR gates Stage 0 stubs;
+      ADR-0005 Accepted gates live-auth tests; overload ADR gates L5/R6.
+- [ ] NOT RUN: V/B/R/C/L/ST/LT/P3/HW families — every row NOT RUN/Blocked until logs land (R5 sign-off chain)
+
+---
+
 ## Phase 1 — Planning (RL01 baseline + deferred decisions)
 
 - [x] Product baseline: FSA-RD-001 v1.0 saved + adopted into control plane (Task 1)
@@ -197,7 +217,7 @@ State A (paper packet) done in this commit; stub-verified / installed-on-HW / va
 | T4 | RL04 Security intelligence architecture + integration plan | P0 | ARCHITECT | ADR-0004 **Proposed** + RL04 packet: candidate placement (co-location TBD), schema v0.1, correlation/TI/enrolment contracts, overload proposal, stub plan; adapters (`A5`). Acceptance `[!]` on user approval/inputs. | Paper stage: no HW. Lab segment/endpoints at T6/T7. |
 | T5 | RL05 Product security + compliance architecture/register | P0 | ARCHITECT (REVIEWER gates `S6`) | ADR-0005 **Proposed** + RL05 packet: conditional hybrid auth/SoR, encryption, signed updates, tenancy design-input, register+SBOM gates, STRIDE/FMEA status. **Blocks T6 live auth until Accepted.** | `[!]` User/legal inputs (Task 5 section). No HW. |
 | T6 | RL06 Plug-and-play installation workflow | P0 | DEVELOPER (ARCHITECT spec first) | ADR-0006 **Proposed** + RL06 packet: S0–S11 workflow, offline signed media, stub build plan; stubs→wiring per phases. Acceptance `[!]` on user/HW inputs. | `[!]` Cannot complete on mocks: user installs on physical appliance, supplies real install/health logs. Live identity gated on ADR-0005. |
-| T7 | RL07 Laboratory validation + performance report | P0 | QA (DEVELOPER fixes) | Real-log report vs T2/T3: traffic gen, FP/FN, loss, throughput/latency, failure injection + recovery, regression; deviations fixed or risk-accepted in writing; `R5` sign-off. Failures reopen T2/T3/T4 as new tasks. | `[!]` Hard blocker: user lab HW + traffic generation + raw logs (hashes in tracked summary; raw logs/pcaps stay out of git). |
+| T7 | RL07 Laboratory validation + performance report | P0 | QA (DEVELOPER fixes) | ADR-0007 **Proposed shell** + master plan (Stages 0–10/G0–G9, alias groups, freeze protocol, manifest): real-log report vs T2/T3; deviations fixed/risk-accepted; `R5` sign-off. Execution `[!]` blocked on user HW/lab/thresholds. Failures reopen T2–T6 per reopen table. | `[!]` Hard blocker: user lab HW + traffic generation + raw logs (hashes in tracked summary; raw logs/pcaps stay out of git). |
 | T8 | RL08 Managed SOC + multi-customer ops | P1 | PM + ARCHITECT | Centralized monitoring, tenant-isolated analyst access exercised, incident/response-authorisation workflows, reporting + SOPs. Isolation *design* input already in T5. | User: pilot tenant/analyst constraints + SOP approval; lab/pilot evidence. |
 | T9 | Phase 6 release / handover | P1 | PM | Release checklist complete; backup/restore tested (`D6`); docs handover. Release (SOC-feature) vs release-(ops) checklists kept separate. | `[!]` User release authorisation + restore window. |
 
@@ -217,7 +237,9 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       ST/LT evidence (NOT RUN).
 - RL06: Paper packet done (ADR-0006 Proposed); **Accepted/installed** gates blocked on user/HW inputs
       + ADR-0005 for live identity. Workflow must run end-to-end **on user hardware** with supplied logs. Mock pass = Phase 3 exit only.
-- RL07: Every threshold met from real logs or risk-accepted in writing; QA sign-off. First gate where RL02/RL03 performance claims may be "validated".
+- RL07: Plan consolidated (ADR-0007 Proposed, all NOT RUN); **validated** gate requires every
+      threshold met from real logs or risk-accepted in writing + QA sign-off, per claim. First gate
+      where RL02/RL03 performance claims may be "validated".
 - RL08→Release: SOC exercised in lab/pilot with evidence; Phase 6 checklist incl. tested restore.
 
 ## Open unknowns / blocked items (never guess)
@@ -256,3 +278,4 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | ADR-0005 Proposed: hybrid auth (conditional), Core identity SoR, encryption/signed-update designs, compliance register + SBOM gates | ARCHITECT (REVIEWER+QA reviewed) | RL05 paper packet State A; ⚠ proprietary-vs-MIT licence conflict flagged for legal; live auth blocked until Accepted |
 | 2026-12-15 | Initial Product Security Decisions recorded: both segments, local+Entra/Google SSO, offline-first local auth, proprietary intent, 365d retention, exception authority, vault breakglass | User | Resolves ADR-0005 segment/IdP/offline/licence-intent/retention [U-DECISION]s; holder/contact/org names still TBD |
 | 2026-12-15 | ADR-0006 Proposed: S0–S11 plug-and-play workflow, signed offline media primary, no default policy/fail-mode, factory-reset proposal | ARCHITECT (REVIEWER+QA reviewed) | RL06 paper packet State A; completion blocked on user HW install logs + ADR-0005 acceptance for live identity |
+| 2026-12-15 | ADR-0007 Proposed shell + RL07 master plan: 69 IDs consolidated Stages 0–10/G0–G9, freeze+manifest protocols, reopen rules | QA (ARCHITECT+REVIEWER reviewed) | RL07 plan State A; all tests NOT RUN pending user HW/lab/thresholds; gaps #7/#10 carried open |

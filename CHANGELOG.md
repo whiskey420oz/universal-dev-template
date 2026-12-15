@@ -55,6 +55,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   orchestration + partial-failure states, factory-reset proposal, stub build
   plan, P3/HW-01…10 verification tables. Completion needs user HW install logs.
   NOT RUN.
+- ADR-0007 (Proposed report shell) + RL07 master validation plan (Task 7):
+  69 IDs consolidated into alias groups + Stages 0–10/G0–G9, threshold-freeze
+  protocol, evidence manifest/integrity rules, §8 #1–12 traceability with gaps
+  (#7/#10 carried open), reopen rules, minimal first lab session. All NOT RUN.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

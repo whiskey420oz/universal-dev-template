@@ -467,8 +467,18 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       (all enum counts zero-filled) + SHA-256 hash stable across regenerations; EXPORTED audit
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 210, Failures: 0, Spotless clean (JDK21 temp)
 - [x] Component-evaluation plans landed Task 26 (below)
+- [x] OpenSearch tenant indexing landed Task 27 (below)
 - [ ] NOT RUN: report storage/delivery/expiry links, pilot P-3/P-5, persistence, passing OWASP audit
       (NVD env still not set), datapath/vendor live adapters, RL06/RL07
+
+## Task 27 — OpenSearch tenant-scoped indexing (branch `feat/opensearch-tenancy`)
+
+- [x] indexForTenant sanitization (lowercase, [^a-z0-9-]->-, strip, aegis- prefix; blank/empty IAE);
+      indexEvent PUTs /<index>/_doc/<eventId> with tenantId field; searchByFlowId(tenantId, flowId)
+      POSTs bool filter (flowId + tenantId terms) to the tenant index; sanitization-collision limit documented
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 213, Failures: 0, Spotless clean (JDK21 temp)
+- [ ] NOT RUN: live OpenSearch keyword mapping/index lifecycle (RL06), server honoring filters
+      (TBD-verify at wiring), passing OWASP audit (NVD env), datapath, RL06/RL07
 
 ## Task 26 — Component evaluation plans (branch `docs/component-evaluations`)
 

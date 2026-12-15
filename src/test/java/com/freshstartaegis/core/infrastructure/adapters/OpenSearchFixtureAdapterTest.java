@@ -39,10 +39,11 @@ class OpenSearchFixtureAdapterTest {
 
     Assertions.assertEquals("{}", response);
     Assertions.assertEquals("PUT", transport.method);
-    Assertions.assertEquals("/_doc/evt-1", transport.uri);
+    Assertions.assertEquals("/aegis-tenant-a/_doc/evt-1", transport.uri);
     Assertions.assertTrue(transport.body.contains("\"eventId\":\"evt-1\""), transport.body);
     Assertions.assertTrue(transport.body.contains("\"disposition\":\"PREVENTED\""), transport.body);
     Assertions.assertTrue(transport.body.contains("\"flowId\":\"flow-1\""), transport.body);
+    Assertions.assertTrue(transport.body.contains("\"tenantId\":\"tenant-a\""), transport.body);
     Assertions.assertFalse(transport.body.contains("assetRef"), transport.body);
     Assertions.assertFalse(transport.body.contains("indicatorRef"), transport.body);
   }
@@ -52,11 +53,12 @@ class OpenSearchFixtureAdapterTest {
     FakeTransport transport = new FakeTransport(TWO_HITS);
     OpenSearchFixtureAdapter adapter = new OpenSearchFixtureAdapter(transport);
 
-    List<NormalizedEvent> events = adapter.searchByFlowId("flow-1");
+    List<NormalizedEvent> events = adapter.searchByFlowId("tenant-a", "flow-1");
 
     Assertions.assertEquals("POST", transport.method);
-    Assertions.assertEquals("/_search", transport.uri);
+    Assertions.assertEquals("/aegis-tenant-a/_search", transport.uri);
     Assertions.assertTrue(transport.body.contains("\"flowId\":\"flow-1\""), transport.body);
+    Assertions.assertTrue(transport.body.contains("\"tenantId\":\"tenant-a\""), transport.body);
     Assertions.assertEquals(2, events.size());
 
     NormalizedEvent first = events.get(0);
@@ -84,10 +86,61 @@ class OpenSearchFixtureAdapterTest {
     FakeTransport transport = new FakeTransport("{not json");
     OpenSearchFixtureAdapter adapter = new OpenSearchFixtureAdapter(transport);
 
-    Assertions.assertThrows(QuarantineException.class, () -> adapter.searchByFlowId("flow-1"));
+    Assertions.assertThrows(
+        QuarantineException.class, () -> adapter.searchByFlowId("tenant-a", "flow-1"));
+  }
+
+  @Test
+  void sameEventIdInDifferentTenantsProducesDifferentUris() {
+    FakeTransport transport = new FakeTransport("{}");
+    OpenSearchFixtureAdapter adapter = new OpenSearchFixtureAdapter(transport);
+
+    adapter.indexEvent(event("evt-1", "tenant-a"));
+    String firstUri = transport.uri;
+    adapter.indexEvent(event("evt-1", "tenant-b"));
+
+    Assertions.assertEquals("/aegis-tenant-a/_doc/evt-1", firstUri);
+    Assertions.assertEquals("/aegis-tenant-b/_doc/evt-1", transport.uri);
+    Assertions.assertNotEquals(firstUri, transport.uri);
+  }
+
+  @Test
+  void tenantIdIsSanitizedForIndexName() {
+    FakeTransport transport = new FakeTransport("{}");
+    OpenSearchFixtureAdapter adapter = new OpenSearchFixtureAdapter(transport);
+
+    adapter.indexEvent(event("evt-1", "Tenant_A.1"));
+
+    Assertions.assertEquals("/aegis-tenant-a-1/_doc/evt-1", transport.uri);
+    Assertions.assertTrue(transport.body.contains("\"tenantId\":\"Tenant_A.1\""), transport.body);
+  }
+
+  @Test
+  void blankTenantIsRejectedForIndexAndSearch() {
+    FakeTransport transport = new FakeTransport("{}");
+    OpenSearchFixtureAdapter adapter = new OpenSearchFixtureAdapter(transport);
+
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> adapter.indexEvent(event("evt-1", " ")));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> adapter.indexEvent(event("evt-1", null)));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> adapter.indexEvent(event("evt-1", "___")));
+    Assertions.assertThrows(IllegalArgumentException.class, () -> adapter.indexEvent(null));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> adapter.searchByFlowId(" ", "flow-1"));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> adapter.searchByFlowId(null, "flow-1"));
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> adapter.searchByFlowId("tenant-a", " "));
+    Assertions.assertNull(transport.uri);
   }
 
   private static NormalizedEvent event() {
+    return event("evt-1", "tenant-a");
+  }
+
+  private static NormalizedEvent event(String eventId, String tenantId) {
     Instant observed = Instant.parse("2026-12-15T00:00:00Z");
     return new NormalizedEvent(
         "0.1",
@@ -95,7 +148,7 @@ class OpenSearchFixtureAdapterTest {
         "suricata",
         "987654321",
         Disposition.PREVENTED,
-        "evt-1",
+        eventId,
         observed,
         observed,
         "flow-1",
@@ -109,7 +162,7 @@ class OpenSearchFixtureAdapterTest {
         443,
         "tcp",
         null,
-        "tenant-a");
+        tenantId);
   }
 
   private static final class FakeTransport implements HttpTransport {

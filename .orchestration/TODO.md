@@ -490,8 +490,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       no further retries; lastError retained), pending/deadLetters scoped views, full audit
 - [x] Loopback-proven over real JdkHttpTransport + HttpServer (PUT path/payload asserted)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 250, Failures: 0, Spotless clean (JDK21 on D:)
+- [x] Signed policy pull landed Task 33 (below)
 - [ ] NOT RUN: live SOC endpoint/TLS/auth, persistence/backoff scheduling/concurrency,
       pilot P-4 SOC-disconnect drill, datapath, RL06/RL07 (user HW/lab)
+
+## Task 33 — Signed policy pull (branch `feat/policy-pull`)
+
+- [x] SignedPolicyPullService: gate policy.pull before any fetch (denied = 0 transport calls +
+      AUTH_DENIED audit) → envelope parse (malformed/Base64 → quarantine) → tenant binding check →
+      MediaVerificationService verify (canonical stub payload policyId|version|action|indicatorRef|tenant;
+      manifest/policy version binding documented as RL06 bundle-format gap) → lifecycle
+      propose→review→approve→deploy; POLICY_PULLED audit on success only
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 257, Failures: 0, Spotless clean (JDK21 on D:)
+- [ ] NOT RUN: live SOC bundle endpoint/TLS/signing custody (RL06), real bundle format,
+      pilot pull-cycle, datapath, RL06/RL07 (user HW/lab)
 
 ## Task 28 — JDK HTTP transport + loopback integration (branch `feat/jdk-http-transport`)
 

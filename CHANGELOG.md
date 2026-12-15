@@ -178,6 +178,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - SOC outbox (Task 32): OutboxService store-and-forward — gated enqueue
   (tenant+event dedupe), flushTenant via HttpTransport with failure-counted
   retries → DEAD after 3, loopback-proven. `./mvnw -B verify`: 250 tests pass.
+- Signed policy pull (Task 33): SignedPolicyPullService — gated pull →
+  envelope parse → tenant-binding check → media verification (hash/signature/
+  downgrade) → policy lifecycle deploy; stub canonical payload documented
+  (real bundle format TBD RL06). `./mvnw -B verify`: 257 tests pass.
   Also: Jackson 2.17.2→2.21.5 CVE fix merged+pushed (clean OWASP audit);
   JDK 21 + Maven cache relocated to D: (machine setup, no repo change).
 

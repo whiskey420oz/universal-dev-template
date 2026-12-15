@@ -11,8 +11,11 @@ STATUS: Core stack DECIDED — ADR-0008 Accepted (paper) 2026-12-15: Java LTS /
   `./mvnw -B verify` green (14 tests, Spotless clean; JDK 21, Maven 3.9.9
   wrapper, JUnit 5.11.3/Surefire 3.5.2/Spotless 2.43.0 pinned in pom).
   SBOM pluginManagement pinned (CycloneDX 2.9.2 verified: generates
-  target/bom.json+xml, 0 runtime components yet); OWASP audit pinned not yet
-  executed (NVD priming owed). Main entrypoint landed Task 9:
+  target/bom.json+xml, 0 runtime components yet); OWASP plugin declared with
+  `nvdApiKeyEnvironmentVariable=NVD_API_KEY` — first execution 2026-12-15
+  FAILED at NVD update (no API key set: “Invalid API Key, length of 0” +
+  NoDataException) = NOT RUN pending user-set env key + first-run priming.
+  Main entrypoint landed Task 9:
   `java -jar target/aegis-core-0.1.0-SNAPSHOT.jar` exits 0 (stub demo, JDK 21).
 ```
 

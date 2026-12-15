@@ -190,8 +190,23 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 32, Failures: 0 (JDK21/Maven3.9.9 temp);
       SBOM `makeAggregateBom` BUILD SUCCESS target/bom.json+xml (0 runtime components);
       `java -jar` (JDK21 binary) prints stored=1 disposition=PREVENTED exit 0. Spotless clean.
-- [ ] NOT RUN: OWASP dependency-check execution (NVD download/priming owed), TEST-C5/C6-full/L/ST/LT suites,
+- [x] Policy/threat-intel landed Task 10 (below); OWASP executed once — FAILED NVD key (see below)
+- [ ] NOT RUN: OWASP audit passing run (needs user-set NVD_API_KEY env + priming), TEST-C6-full/L/ST/LT suites,
       vendor adapters, datapath, RL06/RL07 (blocked on stack wiring + user HW/lab as before)
+
+## Task 10 — Policy lifecycle + threat-intel cache (branch `feat/policy-threatintel`)
+
+- [x] PolicyLifecycleService: propose (duplicate-id guard added in orchestrator review) → review →
+      approve / approveException (justification+expiry enforced, audited) → deploy (supersede) →
+      rollback (single-slot swap, documented) / reject; audit trail records actor/action/target/at/detail
+- [x] ThreatIntelService cache-aside: refresh upsert by (sourceFeed, sourceRecordId) latest fetchedAt wins;
+      lookup FRESH/STALE/EXPIRED/REVOKED precedence (TEST-C5 semantics at stub level)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 46, Failures: 0, Spotless clean (JDK21 temp)
+- [x] OWASP dependency-check first run attempted: BUILD FAILURE at NVD update — “Invalid API Key,
+      length of 0” + NoDataException (no key set). Plugin now reads env `NVD_API_KEY` via
+      nvdApiKeyEnvironmentVariable. Audit = NOT RUN until user sets env key (never paste in chat/git).
+- [ ] NOT RUN: passing audit, vendor TI feed wiring (licences RL05), enrolment lifecycle code (C7/ST-6),
+      datapath/vendor adapters, RL06/RL07 (user HW/lab)
 
 ---
 

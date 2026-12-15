@@ -83,6 +83,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   grouping, presentation Main stub (java -jar exits 0), CycloneDX/OWASP
   plugin pins + SBOM generated (0 runtime comps). `./mvnw -B verify`:
   32 tests pass, Spotless clean. Audit execution NOT RUN (NVD priming owed).
+- Policy/threat-intel increment (Task 10): PolicyLifecycleService
+  (propose→review→approve/approveException→deploy→rollback, audit trail,
+  duplicate-propose guard added in review), ThreatIntelService cache-aside
+  (fresh/stale/expired/revoked, latestFetchedAt wins). OWASP plugin wired to
+  `NVD_API_KEY` env var; first audit run FAILED at NVD update (no key set)
+  = NOT RUN pending user-provided env key. `./mvnw -B verify`: 46 tests pass.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

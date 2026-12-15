@@ -2,19 +2,19 @@ package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.SessionRecord;
+import com.freshstartaegis.core.domain.SessionStore;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * In-memory server-side session lifecycle (RL05 section 1 session properties; RL05 section 7, ST-2
- * session/token shapes: fixation, expiry, revocation).
+ * Server-side session lifecycle (RL05 section 1 session properties; RL05 section 7, ST-2
+ * session/token shapes: fixation, expiry, revocation), persisted behind {@link SessionStore} so
+ * sessions survive a restart when a durable implementation is wired.
  *
  * <p>Fixation-safe surface: no method accepts a client-supplied token to <em>create</em> a session.
  * A raw token is always obtained from the constructor-supplied token supplier at creation/rotation
@@ -24,8 +24,8 @@ import java.util.function.Supplier;
  * expiry instant (the expiry instant itself is invalid), and {@code
  * identityPort.authenticate(subjectRef)} still succeeds.
  *
- * <p>Tokens at rest: the internal store is keyed by the lowercase SHA-256 hex digest of the raw
- * token, and every stored {@link SessionRecord} likewise carries that digest in its {@code
+ * <p>Tokens at rest: the {@link SessionStore} is keyed by the lowercase SHA-256 hex digest of the
+ * raw token, and every stored {@link SessionRecord} likewise carries that digest in its {@code
  * sessionId} component — never the raw token. At-rest records (including their {@code toString()}
  * in logs) therefore contain no usable credential. This creates a deliberate asymmetry in what
  * callers see: {@link #createSession} and {@link #rotate} return a transient copy whose {@code
@@ -48,17 +48,22 @@ public final class SessionService {
 
   private final IdentityPort identityPort;
   private final Supplier<String> tokenSupplier;
-  private final Map<String, SessionRecord> sessions = new LinkedHashMap<>();
+  private final SessionStore sessionStore;
 
-  public SessionService(IdentityPort identityPort, Supplier<String> tokenSupplier) {
+  public SessionService(
+      IdentityPort identityPort, Supplier<String> tokenSupplier, SessionStore sessionStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
     if (tokenSupplier == null) {
       throw new IllegalArgumentException("tokenSupplier must not be null");
     }
+    if (sessionStore == null) {
+      throw new IllegalArgumentException("sessionStore must not be null");
+    }
     this.identityPort = identityPort;
     this.tokenSupplier = tokenSupplier;
+    this.sessionStore = sessionStore;
   }
 
   /**
@@ -93,12 +98,12 @@ public final class SessionService {
     }
     String token = requireToken();
     String hashedToken = hashToken(token);
-    if (sessions.containsKey(hashedToken)) {
+    if (sessionStore.findBySessionId(hashedToken).isPresent()) {
       throw new IllegalStateException("duplicate session token: " + hashedToken);
     }
     SessionRecord created =
         new SessionRecord(hashedToken, subjectRef, now, now.plus(ttl), false, tenantId);
-    sessions.put(hashedToken, created);
+    sessionStore.save(created);
     return withSessionId(created, token);
   }
 
@@ -116,7 +121,7 @@ public final class SessionService {
     if (rawToken == null || rawToken.isBlank() || now == null) {
       return false;
     }
-    SessionRecord record = sessions.get(hashToken(rawToken));
+    SessionRecord record = sessionStore.findBySessionId(hashToken(rawToken)).orElse(null);
     if (record == null || record.revoked() || !now.isBefore(record.expiresAt())) {
       return false;
     }
@@ -142,13 +147,17 @@ public final class SessionService {
       throw new IllegalStateException("session is not valid for rotation: " + rawToken);
     }
     String hashedCurrentToken = hashToken(rawToken);
-    SessionRecord current = sessions.get(hashedCurrentToken);
+    SessionRecord current =
+        sessionStore
+            .findBySessionId(hashedCurrentToken)
+            .orElseThrow(
+                () -> new IllegalStateException("session is not valid for rotation: " + rawToken));
     String newToken = requireToken();
     String hashedNewToken = hashToken(newToken);
-    if (sessions.containsKey(hashedNewToken)) {
+    if (sessionStore.findBySessionId(hashedNewToken).isPresent()) {
       throw new IllegalStateException("duplicate session token: " + hashedNewToken);
     }
-    sessions.put(hashedCurrentToken, current.withRevoked());
+    sessionStore.save(current.withRevoked());
     SessionRecord rotated =
         new SessionRecord(
             hashedNewToken,
@@ -157,7 +166,7 @@ public final class SessionService {
             current.expiresAt(),
             false,
             current.tenantId());
-    sessions.put(hashedNewToken, rotated);
+    sessionStore.save(rotated);
     return withSessionId(rotated, newToken);
   }
 
@@ -173,7 +182,7 @@ public final class SessionService {
       return current;
     }
     SessionRecord revoked = current.withRevoked();
-    sessions.put(hashToken(rawToken), revoked);
+    sessionStore.save(revoked);
     return revoked;
   }
 
@@ -189,11 +198,9 @@ public final class SessionService {
 
   private SessionRecord requireRecord(String rawToken) {
     requireNonBlank(rawToken, "sessionId");
-    SessionRecord record = sessions.get(hashToken(rawToken));
-    if (record == null) {
-      throw new IllegalArgumentException("unknown sessionId: " + rawToken);
-    }
-    return record;
+    return sessionStore
+        .findBySessionId(hashToken(rawToken))
+        .orElseThrow(() -> new IllegalArgumentException("unknown sessionId: " + rawToken));
   }
 
   private String requireToken() {

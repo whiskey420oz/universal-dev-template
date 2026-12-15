@@ -582,8 +582,19 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       with identical signatures/validation/audit (audit still in-memory, documented)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 279, Failures: 0, Spotless clean (JDK21 on D:);
       restart test green (bind, close, reopen, rebind still rejected with original binding intact)
+- [x] SQLite session store landed Task 42 (below)
 - [ ] NOT RUN: kill-9/corruption drills, cross-process atomicity, audit persistence (ADR-0011 step),
-      session/policy/enrolment/incident persistence, RL06/RL07 (user HW/lab)
+      policy/enrolment/incident persistence, RL06/RL07 (user HW/lab)
+
+## Task 42 — SQLite session store (branch `feat/sqlite-session-store`)
+
+- [x] domain SessionStore port (findBySessionId/save upsert/deleteBySessionId, keys are SHA-256 digests);
+      InMemory + SqliteSessionStore (WAL, synchronous FULL); SessionService refactored, signatures/
+      messages/rotation semantics unchanged; no expiry-purge loop exists (per-record check in validate)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 286, Failures: 0, Spotless clean (JDK21 on D:);
+      restart test green incl. DB-file scan (raw token absent, digest present), digest rejected as credential
+- [ ] NOT RUN: kill-9/corruption drills, token entropy/TLS production wiring (RL06 + ADR-0005),
+      policy/enrolment/incident/audit persistence, RL06/RL07 (user HW/lab)
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

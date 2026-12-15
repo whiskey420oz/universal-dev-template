@@ -210,6 +210,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   map usage incl. atomic deleteBinding + findAll), InMemory + SQLite impls
   (WAL, upsert PKs, rowid ordering); TenantService refactored with unchanged
   signatures/audit, binding survives restart. `./mvnw -B verify`: 279 tests pass.
+- SQLite session store (Task 42): domain SessionStore port (find/save/delete by
+  digest), InMemory + SQLite impls (WAL, upsert); SessionService refactored with
+  Task-35 invariant intact — raw tokens never reach the store (file-scan test),
+  sessions survive restart, revoked stays revoked. `./mvnw -B verify`: 286 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

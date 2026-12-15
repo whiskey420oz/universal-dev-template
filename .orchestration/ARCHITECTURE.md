@@ -107,12 +107,12 @@ src/main/java/com/freshstartaegis/core/
   application/     WorkflowSimulator, ConfigValidator, HealthEvaluator, NormalizationService,
                    CorrelationService, PromotionService, PolicyLifecycleService, ThreatIntelService,
                    EnrolmentService, SessionService, ExposureScanService, MediaVerificationService,
-                   LogRedactionService
+                   LogRedactionService, IncidentService, ReportService
   infrastructure/  adapters/ (SuricataEveParser, ZeekLogParser, WazuhAlertParser,
                    OpenSearchFixtureAdapter, MispFixtureAdapter, http/HttpTransport)
                    stubs/ (StubIdentityPort, InMemoryEventRepository, FakeThreatIntelPort, FakeScanRunner)
   presentation/    Main (stub demo entrypoint)
-src/test/java/...  181 tests (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
+src/test/java/...  210 tests (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
 ```
 
 ```text

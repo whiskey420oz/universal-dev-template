@@ -28,19 +28,20 @@ inline mode, bypass/watchdog/HA, fail-mode default all **Unknown-TODO**
 AF_PACKET as the RL07 *evaluation baseline only* — not a locked selection,
 unvalidated until RL07.
 
-**Locked stack? No.** Locked principle only: integrate mature open-source
-technologies; proprietary effort is Aegis Core orchestration/management
+**Locked stack? Core implementation — yes (ADR-0008); components — no.**
+Principle: integrate mature open-source technologies; proprietary effort
+is Aegis Core orchestration/management
 (FSA §4.1: "Reuse proven technology. Engineer the integration. Own the
 product experience."). Candidate components (pending compatibility /
 performance / security / maintenance / licensing evaluation, FSA §4):
 Wazuh (SIEM/endpoint), OpenSearch (log analytics), Suricata (IDS/IPS inline),
 Zeek (network intelligence), MISP (threat intelligence), OWASP Amass,
-Nuclei, Naabu. Aegis Core language/framework/OS/packaging: **Unknown-TODO**,
-with ADR-0008 *proposing Java/Kotlin primary* (user: Java strongest +
-enterprise-grade; Go fallback if JVM footprint fails RL03 envelope) and
-signed-bundle Linux packaging — not locked until user accepts ADR-0008.
-A stack ADR (with build/test commands in `docs/stack-annex.md`) is required
-before any lock — change only with an ADR + user ask.
+Nuclei, Naabu. **Core implementation stack DECIDED (ADR-0008 Accepted,
+paper): Java 21 LTS / Kotlin-on-JVM, Maven, signed offline Linux bundle**
+(user: Java strongest, enterprise-grade; Go fallback if JVM footprint fails
+RL03 envelope). Exact commands/versions in `docs/stack-annex.md`, pinned at
+Phase-3 skeleton. Candidate *components* above remain unselected (DOM-5).
+Change only with a superseding ADR + user ask.
 
 ## Layers (law: dependencies point inward)
 
@@ -208,7 +209,7 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0005](docs/adr/0005-product-security-compliance.md) | Product security: hybrid auth proposal, identity SoR, encryption, signed updates, compliance register | Proposed (pending user/legal inputs) |
 | [ADR-0006](docs/adr/0006-installation-workflow.md) | Plug-and-play installation workflow S0–S11, signed offline media primary | Proposed (pending user/HW inputs; live identity gated on ADR-0005) |
 | [ADR-0007](docs/adr/0007-lab-validation-report.md) | RL07 lab validation report shell; master matrix Stages 0–10, all NOT RUN | Proposed (plan; zero claims validated) |
-| [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Proposed (inputs received; explicit acceptance pending) |
+| [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Accepted (paper decision, 2026-12-15) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode

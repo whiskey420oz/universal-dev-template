@@ -66,6 +66,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Stack decision inputs recorded (2026-12-15): user best languages
   Python/Java/C++, strongest **Java**, enterprise-grade target → ADR-0008
   primary flipped Go → **Java/Kotlin** (Go fallback on JVM footprint).
+- ADR-0008 **Accepted (paper decision)** by user (“go accept”, 2026-12-15);
+  stack annex filled: Java 21 LTS, Maven wrapper, JUnit 5, Spotless gate,
+  CycloneDX SBOM + OWASP Dependency-Check commands (versions pinned at
+  Phase-3 skeleton). Phase-3 stub build unblocked; no code exists yet.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

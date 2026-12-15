@@ -5,47 +5,63 @@ PURPOSE: The ONLY place stack-specific commands and conventions live.
 READ WHEN: Building, testing, linting, or running anything.
 RULE: Core .orchestration stays language-agnostic. If it's Python/TS/Java/Go/
       Rust/C++/PHP-specific, it belongs here (or in RULES §0), never in core files.
-STATUS: Stack NOT locked. This annex records knowns only; TBD fields name
-  the deciding research line/ADR. Do not invent commands.
+STATUS: Core stack DECIDED — ADR-0008 Accepted (paper) 2026-12-15: Java LTS /
+  Kotlin-on-JVM primary, Maven build, signed offline bundle. Candidate
+  COMPONENTS remain unselected (DOM-5). Commands below bind at Phase-3
+  skeleton creation: exact plugin/patch versions are pinned in pom/wrapper
+  THEN and re-verified; until the skeleton lands, the only runnable repo
+  command today is `python scripts/validate.py` (marked below).
 ```
 
 ## Language & framework
 
-- Language / runtime: *(TBD — ADR-0008 proposes Java/Kotlin primary per user decision inputs (Java strongest, enterprise-grade), pending explicit acceptance; Go fallback recorded; do not treat as locked)*
-- Framework(s): *(TBD with stack ADR)*
-- Package manager + lockfile: *(TBD with stack ADR — lockfile is committed once chosen)*
-- Candidate components (FSA-RD-001 §4, **not selected** — pending compatibility,
-  performance, security, maintenance, and commercial-licensing evaluation):
-  Wazuh (SIEM/endpoint), OpenSearch (log analytics), Suricata (network
-  IDS/IPS, inline candidate), Zeek (network intelligence), MISP (threat
-  intelligence), OWASP Amass, Nuclei, Naabu. Each needs its own
-  evaluation + ADR before its adapter is real (DOM-5).
+- Language / runtime: **Java 21 LTS primary** (Kotlin permitted interoperably on JVM; one stack, not two)
+- Framework(s): *(minimal service stack TBD at skeleton — stdlib-first; any framework
+  addition is an ADR-0008-consistent choice recorded here, auth libraries via ADR-0005)*
+- Build tool: **Apache Maven via committed wrapper** (`./mvnw`); exact Maven/plugin
+  versions pinned in `pom.xml` + wrapper at skeleton creation (verify goals then)
+- Package manager + lockfile: Maven Central artifacts pinned by exact versions in
+  pom + wrapper; hermetic/offline builds use a primed/vendored local repository
+  (`-o` offline mode in CI/appliance build) — no registry fetch at install/runtime
+- Packaging: signed offline bundle (bundled pinned JRE + app artifact + service
+  definition + config templates + SBOM/hash manifest + rollback metadata, ADR-0008)
 
-Known command today (repo tooling, not product stack):
+Candidate components (FSA §4, **not selected** — pending compatibility /
+performance / security / maintenance / licensing evaluation, DOM-5):
+Wazuh, OpenSearch, Suricata, Zeek, MISP, OWASP Amass, Nuclei, Naabu.
+Each needs its own evaluation + ADR before its adapter is real.
+
+Repo tooling command (runnable today):
 
 | Task | Command |
 | --- | --- |
 | Validate template/control plane | `python scripts/validate.py` |
 
-## Commands (copy-paste exact; keep current)
+## Commands (bind at Phase-3 skeleton; keep current)
 
 | Task | Command |
 | --- | --- |
-| Install deps | *(TBD — stack ADR)* |
-| Run (dev) | *(TBD — stack ADR)* |
-| Build | *(TBD — stack ADR)* |
-| Test (unit) | *(TBD — stack ADR)* |
-| Test (integration/e2e) | *(TBD — stack ADR; lab tier at RL07 uses user HW/logs, DOM-4)* |
-| Lint / format-check | *(TBD — stack ADR)* |
-| Format (write) | *(TBD — stack ADR)* |
-| Dependency audit | *(TBD — stack ADR must define vuln scan + SBOM/licence scan per RULES S7 / DOM-4; release blocked until defined)* |
-| Database migrations | *(TBD — if/when a store is chosen; D4)* |
+| Install deps | `./mvnw -B dependency:resolve` (first build primes local repo; offline thereafter with `-o`) |
+| Run (dev) | `java -jar target/aegis-core.jar` *(artifact name/main class fixed at skeleton creation)* |
+| Build | `./mvnw -B verify` |
+| Test (unit) | `./mvnw -B test` (JUnit 5 / Surefire) |
+| Test (integration/e2e) | `./mvnw -B -Pintegration verify` (Failsafe naming; profile defined at skeleton) |
+| Lint / format-check | `./mvnw -B spotless:check` *(formatter plugin pinned at skeleton; C7 tool-enforced)* |
+| Format (write) | `./mvnw -B spotless:apply` |
+| SBOM | `./mvnw -B org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom` (bound to `package`/`verify` in pom; output `target/bom.json`) |
+| Dependency audit | `./mvnw -B org.owasp:dependency-check-maven:check` (bound to `verify`; build-time only — requires online NVD cache priming in build env, never at appliance runtime; Critical/High block per S7 unless written waiver) |
+| Database migrations | *(none yet — no store selected; Flyway/Liquibase-class only if a store ADR chooses one, D4)* |
+
+Offline note: `dependency-check` downloads NVD data on first build — prime/cache
+it in the build environment; appliance installs/runs fully offline (`-o` builds
+from the vendored/primed repository).
 
 ## Conventions for this stack
 
-- Naming, module layout, error types, logging calls: *(TBD with stack ADR; layer mapping in ARCHITECTURE.md)*
-- Layer mapping: how `ARCHITECTURE.md` layers map to real packages/folders: *(TBD — planned modules only, no skeleton)*
-- Entry points: *(TBD — appliance services/management plane/entry points per RL02/RL04/RL06)*
+- Naming, module layout, error types, logging calls: *(fixed at Phase-3 skeleton;
+  must map to ARCHITECTURE.md layers — domain framework-free, adapters in Infrastructure)*
+- Layer mapping: how `ARCHITECTURE.md` layers map to real packages/folders: *(TBD at skeleton; no 1:1 module mapping before then)*
+- Entry points: *(TBD at skeleton — long-lived Core service, supervised Linux service per ADR-0008)*
 
 ## Stack-specific RULES additions
 
@@ -58,17 +74,19 @@ Otherwise reference universal IDs (`S1`, `A2`, `C9`…) directly.
 
 ## Environment variables used by this stack
 
-Mirror `.env.example`. Confirmed today: `APP_NAME` only (value
-`FreshStart Aegis`), plus template `APP_ENV`/`LOG_LEVEL` examples —
-`APP_ENV=development` is a local-dev example and must never be a shipped
-production default (`S8`); production values are set explicitly per
-environment. All other `.env.example` keys stay commented examples until
-the stack/auth ADRs confirm them. Final contract: RL05/stack ADR,
-finalized in Phase 2.
+Mirror `.env.example`. Confirmed: `APP_NAME` ("FreshStart Aegis"); template
+`APP_ENV`/`LOG_LEVEL` examples — `APP_ENV=development` is local-dev only, never
+a shipped production default (`S8`); production values set explicitly.
+All other `.env.example` keys stay commented examples until stack/auth/store
+ADRs confirm them. Env contract category names (ADR-0008): app identity/env,
+logging, mgmt bind/settings, component endpoints, credential references,
+TLS material references, state/data locations, sensor event locations —
+final keys finalized with Phase-3 skeleton + RL05 auth acceptance.
 
 ## CI wiring
 
-*(TBD with stack ADR — point to the workflow/pipeline file and list gates
-per `engineering-standards.md` → CI expectations: build → lint → tests →
-dependency/SBOM/licence audit → artifact/secret scan. No production secrets
-in CI. Until then the only wired gate is `python scripts/validate.py`.)*
+*(to wire at skeleton: checkout → install (locked/primed deps, offline cache) →
+lint/format-check → tests → SBOM + licence scan → vuln audit (OWASP) →
+secret scan → artifact signing verify. No production secrets in CI
+(`engineering-standards.md`). Until skeleton exists, only gate is
+`python scripts/validate.py`.)*

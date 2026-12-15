@@ -49,4 +49,4 @@ Rejected options and why.
 | [0005](0005-product-security-compliance.md) | Product security & compliance: hybrid auth, encryption, updates, register (RL05) | Proposed |
 | [0006](0006-installation-workflow.md) | Plug-and-play installation workflow (RL06) | Proposed |
 | [0007](0007-lab-validation-report.md) | Laboratory validation report shell + master plan (RL07) | Proposed (all NOT RUN) |
-| [0008](0008-core-implementation-stack.md) | Core implementation stack: Java/Kotlin primary (RL02–RL07 gate) | Proposed (inputs received) |
+| [0008](0008-core-implementation-stack.md) | Core implementation stack: Java/Kotlin primary (RL02–RL07 gate) | Accepted (paper decision) |

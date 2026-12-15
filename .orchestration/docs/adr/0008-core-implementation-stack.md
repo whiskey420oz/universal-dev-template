@@ -5,9 +5,9 @@
      No commands locked until Accepted. FSA §4 candidates remain candidates. -->
 
 - **Decision ID:** ADR-0008
-- **Status:** Proposed (user decision inputs received; explicit acceptance pending)
+- **Status:** Accepted (paper decision, 2026-12-15 — user: “go accept”)
 - **Date:** 2026-12-15
-- **Deciders:** ARCHITECT + DEVELOPER + REVIEWER/QA analyses; user (Java strongest, enterprise-grade)
+- **Deciders:** ARCHITECT + DEVELOPER + REVIEWER/QA analyses; user (Java strongest, enterprise-grade) accepted
 
 ## 1. Decision ID
 
@@ -105,11 +105,12 @@ on user HW; RL07 for datapath/perf claims. Parser-boundary negative tests
 
 ## 10. Approval status
 
-**Proposed — decision inputs received 2026-12-15:** user states best
-languages are Python/Java/C++, strongest is **Java**, target is
-**enterprise grade**, and selected *Java/Kotlin enterprise* as primary
-(via recorded options). Flip rule therefore executed: Java/Kotlin primary,
-Go fallback, C++ excluded for Core. To Accept (paper): explicit user
-acceptance of this ADR + RL03 HW envelope check (JVM footprint) + exact
-JRE/lockfile/SBOM mechanism named at stack-annex fill-in. Hiring/asset
-details beyond Java depth remain nice-to-have, not blockers.
+**Accepted as paper decision by user 2026-12-15** (“go accept”), after
+recording decision inputs: best languages Python/Java/C++, strongest
+**Java**, **enterprise-grade** target, Java/Kotlin enterprise selected.
+Stack annex filled the same change (Java 21 LTS, Maven wrapper, JUnit 5,
+Spotless format gate, CycloneDX SBOM, OWASP Dependency-Check — exact plugin
+versions pinned in pom at Phase-3 skeleton creation and re-verified then).
+Residual conditions carried, not blockers to paper acceptance: RL03 HW
+envelope check for JVM footprint (Go fallback in §4 if it fails); distro/
+arch/bundle format + signing custody at RL06; keep-last-good (ADR-0005).

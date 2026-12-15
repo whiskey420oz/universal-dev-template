@@ -2,8 +2,12 @@ package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.SessionRecord;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -12,21 +16,33 @@ import java.util.function.Supplier;
  * In-memory server-side session lifecycle (RL05 section 1 session properties; RL05 section 7, ST-2
  * session/token shapes: fixation, expiry, revocation).
  *
- * <p>Fixation-safe surface: no method accepts a client-supplied token. A session id is always
- * obtained from the constructor-supplied token supplier at creation/rotation time, so a caller
- * cannot fixate another session onto a chosen id — such an id simply does not exist here until the
- * supplier happens to produce it. Validation is server-side on every call (S5): a session is valid
- * only when it exists, is not revoked, {@code now} is strictly before its expiry instant (the
- * expiry instant itself is invalid), and {@code identityPort.authenticate(subjectRef)} still
- * succeeds.
+ * <p>Fixation-safe surface: no method accepts a client-supplied token to <em>create</em> a session.
+ * A raw token is always obtained from the constructor-supplied token supplier at creation/rotation
+ * time, so a caller cannot fixate another session onto a chosen id — such an id simply does not
+ * exist here until the supplier happens to produce it. Validation is server-side on every call
+ * (S5): a session is valid only when it exists, is not revoked, {@code now} is strictly before its
+ * expiry instant (the expiry instant itself is invalid), and {@code
+ * identityPort.authenticate(subjectRef)} still succeeds.
+ *
+ * <p>Tokens at rest: the internal store is keyed by the lowercase SHA-256 hex digest of the raw
+ * token, and every stored {@link SessionRecord} likewise carries that digest in its {@code
+ * sessionId} component — never the raw token. At-rest records (including their {@code toString()}
+ * in logs) therefore contain no usable credential. This creates a deliberate asymmetry in what
+ * callers see: {@link #createSession} and {@link #rotate} return a transient copy whose {@code
+ * sessionId} is the <em>raw</em> token, so the caller receives the usable credential exactly once
+ * and must retain it; that returned copy is not the stored record. By contrast {@link #get} and
+ * {@link #logout} return the stored record, whose {@code sessionId} is the digest and cannot be
+ * presented back as a credential (it would be hashed again and miss). Every lookup method ({@link
+ * #get}, {@link #validate}, {@link #rotate}, {@link #logout}) therefore accepts the raw token,
+ * hashes it, and looks up the digest. The raw token cannot be recovered from a stored record.
  *
  * <p>Rotation preserves the absolute lifetime: the new record keeps the old record's {@code
  * expiresAt} (only {@code createdAt} moves to the rotation instant) and the old record is marked
- * revoked. Logout is idempotent for an already-revoked session. Unknown session ids raise {@link
+ * revoked. Logout is idempotent for an already-revoked session. Unknown tokens raise {@link
  * IllegalArgumentException} from {@link #get(String)} and {@link #logout(String)} (consistent with
  * {@code EnrolmentService}/{@code PolicyLifecycleService}), while {@link #validate(String,
- * Instant)} never throws for an unknown/blank id or a null {@code now} — it simply returns {@code
- * false}. No method reads a clock; every instant is caller-supplied.
+ * Instant)} never throws for an unknown/blank token or a null {@code now} — it simply returns
+ * {@code false}. No method reads a clock; every instant is caller-supplied.
  */
 public final class SessionService {
 
@@ -55,7 +71,12 @@ public final class SessionService {
    * check. A subject the identity port does not authenticate is rejected with {@code
    * IllegalStateException("authentication denied")} and nothing is stored. A null/blank or
    * already-used token from the supplier is rejected with {@link IllegalStateException} and nothing
-   * is stored.
+   * is stored; the already-used check compares SHA-256 digests of the tokens.
+   *
+   * <p>The stored record carries the token's SHA-256 hex digest in {@code sessionId}; the returned
+   * record is a copy carrying the raw supplier token in {@code sessionId} so the caller receives
+   * the usable credential exactly once. The raw token cannot be recovered afterwards from the
+   * stored record (see {@link #get(String)}).
    */
   public SessionRecord createSession(
       String subjectRef, String tenantId, Instant now, Duration ttl) {
@@ -71,27 +92,31 @@ public final class SessionService {
       throw new IllegalStateException("authentication denied");
     }
     String token = requireToken();
-    if (sessions.containsKey(token)) {
-      throw new IllegalStateException("duplicate session token: " + token);
+    String hashedToken = hashToken(token);
+    if (sessions.containsKey(hashedToken)) {
+      throw new IllegalStateException("duplicate session token: " + hashedToken);
     }
     SessionRecord created =
-        new SessionRecord(token, subjectRef, now, now.plus(ttl), false, tenantId);
-    sessions.put(token, created);
-    return created;
+        new SessionRecord(hashedToken, subjectRef, now, now.plus(ttl), false, tenantId);
+    sessions.put(hashedToken, created);
+    return withSessionId(created, token);
   }
 
   /**
-   * Returns whether {@code sessionId} identifies a currently valid session at {@code now}.
+   * Returns whether {@code rawToken} identifies a currently valid session at {@code now}.
    *
-   * <p>Returns {@code false} — never throws — when {@code sessionId} is null/blank or unknown, the
-   * session is revoked, {@code now} is null, {@code now} is not strictly before the expiry instant,
-   * or the identity port no longer authenticates the session's subject.
+   * <p>{@code rawToken} is the raw credential as returned (once) by {@link #createSession} or
+   * {@link #rotate}; it is hashed and looked up by digest, so the {@code sessionId} of a stored
+   * record from {@link #get(String)} is not accepted here. Returns {@code false} — never throws —
+   * when {@code rawToken} is null/blank or unknown, the session is revoked, {@code now} is null,
+   * {@code now} is not strictly before the expiry instant, or the identity port no longer
+   * authenticates the session's subject.
    */
-  public boolean validate(String sessionId, Instant now) {
-    if (sessionId == null || sessionId.isBlank() || now == null) {
+  public boolean validate(String rawToken, Instant now) {
+    if (rawToken == null || rawToken.isBlank() || now == null) {
       return false;
     }
-    SessionRecord record = sessions.get(sessionId);
+    SessionRecord record = sessions.get(hashToken(rawToken));
     if (record == null || record.revoked() || !now.isBefore(record.expiresAt())) {
       return false;
     }
@@ -99,57 +124,74 @@ public final class SessionService {
   }
 
   /**
-   * Rotates a valid session onto a fresh supplier token, preserving its absolute expiry.
+   * Rotates a valid session (identified by its raw token) onto a fresh supplier token, preserving
+   * its absolute expiry.
    *
    * <p>An invalid session (see {@link #validate(String, Instant)}) is rejected with {@link
    * IllegalStateException} and nothing changes. A null/blank or colliding supplier token is
-   * likewise rejected with {@link IllegalStateException} and the old session is left unchanged. On
-   * success the old record is marked revoked and the new record is stored with the same subject and
-   * tenant, {@code createdAt} set to {@code now}, and the old record's {@code expiresAt}.
+   * likewise rejected with {@link IllegalStateException} and the old session is left unchanged; a
+   * collision means the new token's SHA-256 digest is already present (which includes the current
+   * token's own digest). On success the old stored record is marked revoked and the new record is
+   * stored — under the new token's digest, with the same subject and tenant, {@code createdAt} set
+   * to {@code now}, and the old record's {@code expiresAt}. The returned record is a copy carrying
+   * the raw new token in {@code sessionId}, so the caller receives the new usable credential
+   * exactly once.
    */
-  public SessionRecord rotate(String sessionId, Instant now) {
-    if (!validate(sessionId, now)) {
-      throw new IllegalStateException("session is not valid for rotation: " + sessionId);
+  public SessionRecord rotate(String rawToken, Instant now) {
+    if (!validate(rawToken, now)) {
+      throw new IllegalStateException("session is not valid for rotation: " + rawToken);
     }
-    SessionRecord current = sessions.get(sessionId);
+    String hashedCurrentToken = hashToken(rawToken);
+    SessionRecord current = sessions.get(hashedCurrentToken);
     String newToken = requireToken();
-    if (sessions.containsKey(newToken)) {
-      throw new IllegalStateException("duplicate session token: " + newToken);
+    String hashedNewToken = hashToken(newToken);
+    if (sessions.containsKey(hashedNewToken)) {
+      throw new IllegalStateException("duplicate session token: " + hashedNewToken);
     }
-    sessions.put(sessionId, current.withRevoked());
+    sessions.put(hashedCurrentToken, current.withRevoked());
     SessionRecord rotated =
         new SessionRecord(
-            newToken, current.subjectRef(), now, current.expiresAt(), false, current.tenantId());
-    sessions.put(newToken, rotated);
-    return rotated;
+            hashedNewToken,
+            current.subjectRef(),
+            now,
+            current.expiresAt(),
+            false,
+            current.tenantId());
+    sessions.put(hashedNewToken, rotated);
+    return withSessionId(rotated, newToken);
   }
 
   /**
-   * Revokes {@code sessionId}. Unknown ids raise {@link IllegalArgumentException}; logging out an
-   * already-revoked session returns its record unchanged (idempotent).
+   * Revokes the session identified by {@code rawToken} (looked up by its SHA-256 digest). Unknown
+   * tokens raise {@link IllegalArgumentException}; logging out an already-revoked session returns
+   * its record unchanged (idempotent). The returned record is the stored record, so its {@code
+   * sessionId} is the token digest, not the raw token.
    */
-  public SessionRecord logout(String sessionId) {
-    SessionRecord current = requireRecord(sessionId);
+  public SessionRecord logout(String rawToken) {
+    SessionRecord current = requireRecord(rawToken);
     if (current.revoked()) {
       return current;
     }
     SessionRecord revoked = current.withRevoked();
-    sessions.put(sessionId, revoked);
+    sessions.put(hashToken(rawToken), revoked);
     return revoked;
   }
 
   /**
-   * Returns the record for {@code sessionId}; unknown ids raise {@link IllegalArgumentException}.
+   * Returns the stored record for {@code rawToken} (looked up by its SHA-256 digest); unknown
+   * tokens raise {@link IllegalArgumentException}. The returned record's {@code sessionId} is the
+   * token's digest, not the raw token — the raw token is available only from the return value of
+   * {@link #createSession} / {@link #rotate} and cannot be recovered here.
    */
-  public SessionRecord get(String sessionId) {
-    return requireRecord(sessionId);
+  public SessionRecord get(String rawToken) {
+    return requireRecord(rawToken);
   }
 
-  private SessionRecord requireRecord(String sessionId) {
-    requireNonBlank(sessionId, "sessionId");
-    SessionRecord record = sessions.get(sessionId);
+  private SessionRecord requireRecord(String rawToken) {
+    requireNonBlank(rawToken, "sessionId");
+    SessionRecord record = sessions.get(hashToken(rawToken));
     if (record == null) {
-      throw new IllegalArgumentException("unknown sessionId: " + sessionId);
+      throw new IllegalArgumentException("unknown sessionId: " + rawToken);
     }
     return record;
   }
@@ -160,6 +202,27 @@ public final class SessionService {
       throw new IllegalStateException("token supplier produced no token");
     }
     return token;
+  }
+
+  /** Returns the lowercase SHA-256 hex digest of {@code raw}; the only form ever stored. */
+  private static String hashToken(String raw) {
+    try {
+      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      return HexFormat.of().formatHex(digest.digest(raw.getBytes(StandardCharsets.UTF_8)));
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 unavailable", e);
+    }
+  }
+
+  /** Returns a copy of {@code record} with {@code sessionId} replaced (raw-token return copies). */
+  private static SessionRecord withSessionId(SessionRecord record, String sessionId) {
+    return new SessionRecord(
+        sessionId,
+        record.subjectRef(),
+        record.createdAt(),
+        record.expiresAt(),
+        record.revoked(),
+        record.tenantId());
   }
 
   private static void requireNonBlank(String value, String fieldName) {

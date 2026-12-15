@@ -503,8 +503,18 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       propose→review→approve→deploy; POLICY_PULLED audit on success only
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 257, Failures: 0, Spotless clean (JDK21 on D:)
 - [x] Main composition root landed Task 34 (below)
+- [x] Hashed session tokens landed Task 35 (below)
 - [ ] NOT RUN: live SOC bundle endpoint/TLS/signing custody (RL06), real bundle format,
       pilot pull-cycle, datapath, RL06/RL07 (user HW/lab)
+
+## Task 35 — Hashed session-token storage (branch `feat/session-token-hashing`)
+
+- [x] SessionService stores SHA-256 hex digests only (hash-keyed map, stored SessionRecord.sessionId
+      is digest); create/rotate return raw-token copy exactly once; get/logout return hashed records;
+      digest itself is not a usable credential (re-hash misses); duplicate errors show digest not raw
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 258, Failures: 0, Spotless clean (JDK21 on D:)
+- [ ] NOT RUN: production token supplier entropy/TLS session wiring (RL06 + ADR-0005 acceptance),
+      persistence of session store, RL06/RL07
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

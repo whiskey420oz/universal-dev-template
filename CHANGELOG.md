@@ -186,6 +186,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   incident→report over stub fixtures with redacted structured output; shade
   fat-jar packaging added (plain jar lacked Jackson at runtime — caught by jar
   smoke). `./mvnw -B verify` green; `java -jar` prints INCIDENT/CLOSED demo.
+- Hashed session tokens (Task 35): SessionService stores only SHA-256 digests
+  (raw token returned once at create/rotate, never persisted; get/logout return
+  hashed records, rotation collision leaves old session valid, duplicate-token
+  errors show digest not raw). `./mvnw -B verify`: 258 tests pass.
   Also: Jackson 2.17.2→2.21.5 CVE fix merged+pushed (clean OWASP audit);
   JDK 21 + Maven cache relocated to D: (machine setup, no repo change).
 

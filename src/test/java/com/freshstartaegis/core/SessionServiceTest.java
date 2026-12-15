@@ -4,8 +4,12 @@ import com.freshstartaegis.core.application.SessionService;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.SessionRecord;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Supplier;
@@ -15,6 +19,10 @@ import org.junit.jupiter.api.Test;
 /**
  * ST-2 session/token shapes (RL05 section 7): server-generated ids only (fixation), expiry
  * boundary, revocation/logout, rotation, and authentication denial. Synthetic tokens only.
+ *
+ * <p>Token-at-rest semantics: {@code createSession}/{@code rotate} return the raw supplier token
+ * exactly once in {@code sessionId}; the stored record (returned by {@code get}/{@code logout})
+ * carries only its lowercase SHA-256 hex digest in {@code sessionId}.
  */
 class SessionServiceTest {
 
@@ -44,14 +52,42 @@ class SessionServiceTest {
 
     SessionRecord created = service.createSession("admin", "tenant-a", AT, TTL);
 
+    // createSession returns the raw supplier token exactly once.
     Assertions.assertEquals("tok-1", created.sessionId());
     Assertions.assertEquals("admin", created.subjectRef());
     Assertions.assertEquals(AT, created.createdAt());
     Assertions.assertEquals(AT.plus(TTL), created.expiresAt());
     Assertions.assertFalse(created.revoked());
-    Assertions.assertEquals(created, service.get("tok-1"));
+    // get returns the stored record, whose sessionId is the SHA-256 digest, not the raw token.
+    SessionRecord stored = service.get("tok-1");
+    Assertions.assertEquals(sha256Hex("tok-1"), stored.sessionId());
+    Assertions.assertNotEquals("tok-1", stored.sessionId());
+    Assertions.assertNotEquals(created, stored);
+    Assertions.assertEquals(created.subjectRef(), stored.subjectRef());
+    Assertions.assertEquals(created.createdAt(), stored.createdAt());
+    Assertions.assertEquals(created.expiresAt(), stored.expiresAt());
+    Assertions.assertEquals(created.revoked(), stored.revoked());
+    Assertions.assertEquals(created.tenantId(), stored.tenantId());
     Assertions.assertTrue(service.validate("tok-1", AT));
     Assertions.assertTrue(service.validate("tok-1", AT.plus(TTL).minusSeconds(1)));
+  }
+
+  @Test
+  void storedRecordHoldsSha256HashNotRawToken() {
+    SessionService service = new SessionService(new AllowAllIdentityPort(), tokenSequence("tok-1"));
+
+    SessionRecord created = service.createSession("admin", "tenant-a", AT, TTL);
+
+    // The returned copy carries the raw token; the stored record never does.
+    Assertions.assertEquals("tok-1", created.sessionId());
+    SessionRecord stored = service.get("tok-1");
+    String expectedHash = sha256Hex("tok-1");
+    Assertions.assertEquals(expectedHash, stored.sessionId());
+    Assertions.assertNotEquals("tok-1", stored.sessionId());
+    Assertions.assertFalse(stored.toString().contains("tok-1"));
+    // The digest itself is not a usable credential (it would be hashed again and miss).
+    Assertions.assertFalse(service.validate(expectedHash, AT));
+    Assertions.assertThrows(IllegalArgumentException.class, () -> service.get(expectedHash));
   }
 
   @Test
@@ -112,6 +148,9 @@ class SessionServiceTest {
 
     SessionRecord loggedOut = service.logout("tok-1");
 
+    // logout returns the stored record: hashed sessionId, never the raw token.
+    Assertions.assertEquals(sha256Hex("tok-1"), loggedOut.sessionId());
+    Assertions.assertNotEquals("tok-1", loggedOut.sessionId());
     Assertions.assertTrue(loggedOut.revoked());
     Assertions.assertFalse(service.validate("tok-1", AT.plusSeconds(1)));
     Assertions.assertEquals(loggedOut, service.get("tok-1"));
@@ -140,6 +179,12 @@ class SessionServiceTest {
     Assertions.assertTrue(service.get("tok-1").revoked());
     Assertions.assertFalse(service.validate("tok-1", rotateAt));
     Assertions.assertTrue(service.validate("tok-2", rotateAt));
+    // Stored records hold digests only; rotate returns the raw new token exactly once.
+    Assertions.assertEquals(sha256Hex("tok-1"), service.get("tok-1").sessionId());
+    Assertions.assertEquals(sha256Hex("tok-2"), service.get("tok-2").sessionId());
+    Assertions.assertNotEquals("tok-2", service.get("tok-2").sessionId());
+    Assertions.assertFalse(service.get("tok-2").toString().contains("tok-2"));
+    Assertions.assertFalse(service.validate(service.get("tok-2").sessionId(), rotateAt));
   }
 
   @Test
@@ -271,5 +316,15 @@ class SessionServiceTest {
   private static Supplier<String> tokenSequence(String... tokens) {
     Iterator<String> iterator = List.of(tokens).iterator();
     return () -> iterator.hasNext() ? iterator.next() : null;
+  }
+
+  /** Independently computes the lowercase SHA-256 hex digest (not via {@code SessionService}). */
+  private static String sha256Hex(String raw) {
+    try {
+      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      return HexFormat.of().formatHex(digest.digest(raw.getBytes(StandardCharsets.UTF_8)));
+    } catch (NoSuchAlgorithmException e) {
+      throw new AssertionError(e);
+    }
   }
 }

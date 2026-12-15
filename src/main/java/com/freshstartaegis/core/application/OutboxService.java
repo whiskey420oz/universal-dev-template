@@ -9,16 +9,16 @@ import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.OutboxRecord;
 import com.freshstartaegis.core.domain.OutboxState;
+import com.freshstartaegis.core.domain.OutboxStore;
 import com.freshstartaegis.core.infrastructure.adapters.http.HttpTransport;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 /**
- * In-memory outbound SOC outbox (RL08 section 2: outbound-only, store-and-forward event egress;
- * RL04 section 6 overload semantics).
+ * Outbound SOC outbox (RL08 section 2: outbound-only, store-and-forward event egress; RL04 section
+ * 6 overload semantics).
  *
  * <p>Path enforced here: {@code QUEUED -> SENT} when the transport acknowledges a flush attempt,
  * {@code QUEUED -> QUEUED} (retry) when an attempt fails below {@link #MAX_ATTEMPTS}, and {@code
@@ -62,12 +62,13 @@ import java.util.Map;
  * {@code "sent"} — the response body is never logged), {@code FLUSH_FAILED} and {@code DEAD_LETTER}
  * (detail is the transport error message), each targeted at the message id.
  *
- * <p>Stub limits: this outbox is in-memory only (a restart loses queued records — no durable
- * bounded store, backoff, priority ordering or bound enforcement yet; a flush walks the tenant's
- * queued records in insertion order). The passive lookups {@link #get(String)}, {@link
- * #pending(String)}, {@link #deadLetters()} and {@link #auditTrail()} are not gated, consistent
- * with the other lifecycle services; {@code pending} fails closed (a null/blank tenant matches
- * nothing).
+ * <p>Stub limits: records live in the injected {@link OutboxStore} — with the in-memory stub a
+ * restart loses queued records, while a durable store (e.g. {@code SqliteOutboxStore}) lets them
+ * survive a restart (no bounded store, backoff, priority ordering or bound enforcement yet; a flush
+ * walks the tenant's queued records in insertion order). The passive lookups {@link #get(String)},
+ * {@link #pending(String)}, {@link #deadLetters()} and {@link #auditTrail()} are not gated,
+ * consistent with the other lifecycle services; {@code pending} fails closed (a null/blank tenant
+ * matches nothing). The audit trail itself remains in memory only.
  */
 public final class OutboxService {
 
@@ -79,19 +80,27 @@ public final class OutboxService {
 
   private final IdentityPort identityPort;
   private final HttpTransport transport;
-  private final Map<String, OutboxRecord> recordsByMessageId = new LinkedHashMap<>();
+  private final OutboxStore outboxStore;
   private final List<AuditRecord> auditRecords = new ArrayList<>();
   private int nextSequence;
 
-  public OutboxService(IdentityPort identityPort, HttpTransport transport) {
+  public OutboxService(
+      IdentityPort identityPort, HttpTransport transport, OutboxStore outboxStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
     if (transport == null) {
       throw new IllegalArgumentException("transport must not be null");
     }
+    if (outboxStore == null) {
+      throw new IllegalArgumentException("outboxStore must not be null");
+    }
     this.identityPort = identityPort;
     this.transport = transport;
+    this.outboxStore = outboxStore;
+    // Records are never deleted from the store, so seeding from the stored count keeps the
+    // generated "outbox-<n>" ids unique across a restart over a durable store.
+    this.nextSequence = outboxStore.countAll();
   }
 
   /**
@@ -106,18 +115,12 @@ public final class OutboxService {
     }
     requireNonBlank(event.tenantId(), "tenantId");
     requireNonBlank(event.eventId(), "eventId");
-    for (OutboxRecord existing : recordsByMessageId.values()) {
-      if (existing.tenantId().equals(event.tenantId())
-          && existing.eventId().equals(event.eventId())) {
-        addAudit(
-            actor,
-            "ENQUEUE_DEDUPED",
-            existing.messageId(),
-            at,
-            event.eventId(),
-            existing.tenantId());
-        return existing;
-      }
+    Optional<OutboxRecord> existing =
+        outboxStore.findByTenantAndEvent(event.tenantId(), event.eventId());
+    if (existing.isPresent()) {
+      OutboxRecord known = existing.get();
+      addAudit(actor, "ENQUEUE_DEDUPED", known.messageId(), at, event.eventId(), known.tenantId());
+      return known;
     }
     String messageId = "outbox-" + (++nextSequence);
     OutboxRecord created =
@@ -131,7 +134,7 @@ public final class OutboxService {
             null,
             at,
             at);
-    recordsByMessageId.put(messageId, created);
+    outboxStore.insert(created);
     addAudit(actor, "ENQUEUED", messageId, at, event.eventId(), event.tenantId());
     return created;
   }
@@ -144,12 +147,7 @@ public final class OutboxService {
   public FlushStats flushTenant(String tenantId, String actor, Instant at) {
     requireAuthorized(actor, FLUSH_ACTION, tenantId, at);
     requireNonBlank(tenantId, "tenantId");
-    List<OutboxRecord> due = new ArrayList<>();
-    for (OutboxRecord record : recordsByMessageId.values()) {
-      if (record.state() == OutboxState.QUEUED && tenantId.equals(record.tenantId())) {
-        due.add(record);
-      }
-    }
+    List<OutboxRecord> due = outboxStore.findByTenantAndState(tenantId, OutboxState.QUEUED);
     int attempted = 0;
     int sent = 0;
     int failed = 0;
@@ -159,26 +157,27 @@ public final class OutboxService {
       try {
         transport.send(
             "PUT", "/tenants/" + tenantId + "/events/" + record.eventId(), record.payloadJson());
-        OutboxRecord updated =
-            record.withState(OutboxState.SENT, record.attempts(), record.lastError(), at);
-        recordsByMessageId.put(record.messageId(), updated);
-        addAudit(actor, "SENT", record.messageId(), at, "sent", record.tenantId());
-        sent++;
       } catch (RuntimeException e) {
+        // Only the transport call is caught: a store failure while recording the outcome below
+        // (or after a successful send) must propagate, never be counted as a transport failure.
         int newAttempts = record.attempts() + 1;
         String error = e.getMessage();
         if (newAttempts >= MAX_ATTEMPTS) {
-          recordsByMessageId.put(
-              record.messageId(), record.withState(OutboxState.DEAD, newAttempts, error, at));
+          outboxStore.update(record.withState(OutboxState.DEAD, newAttempts, error, at));
           addAudit(actor, "DEAD_LETTER", record.messageId(), at, error, record.tenantId());
           deadLettered++;
         } else {
-          recordsByMessageId.put(
-              record.messageId(), record.withState(OutboxState.QUEUED, newAttempts, error, at));
+          outboxStore.update(record.withState(OutboxState.QUEUED, newAttempts, error, at));
           addAudit(actor, "FLUSH_FAILED", record.messageId(), at, error, record.tenantId());
           failed++;
         }
+        continue;
       }
+      OutboxRecord updated =
+          record.withState(OutboxState.SENT, record.attempts(), record.lastError(), at);
+      outboxStore.update(updated);
+      addAudit(actor, "SENT", record.messageId(), at, "sent", record.tenantId());
+      sent++;
     }
     return new FlushStats(attempted, sent, failed, deadLettered);
   }
@@ -198,24 +197,12 @@ public final class OutboxService {
     if (tenantId == null || tenantId.isBlank()) {
       return List.of();
     }
-    List<OutboxRecord> matches = new ArrayList<>();
-    for (OutboxRecord record : recordsByMessageId.values()) {
-      if (record.state() == OutboxState.QUEUED && tenantId.equals(record.tenantId())) {
-        matches.add(record);
-      }
-    }
-    return List.copyOf(matches);
+    return List.copyOf(outboxStore.findByTenantAndState(tenantId, OutboxState.QUEUED));
   }
 
   /** Returns an unmodifiable copy of all {@code DEAD} records, in insertion order. */
   public List<OutboxRecord> deadLetters() {
-    List<OutboxRecord> matches = new ArrayList<>();
-    for (OutboxRecord record : recordsByMessageId.values()) {
-      if (record.state() == OutboxState.DEAD) {
-        matches.add(record);
-      }
-    }
-    return List.copyOf(matches);
+    return List.copyOf(outboxStore.findByState(OutboxState.DEAD));
   }
 
   public List<AuditRecord> auditTrail() {
@@ -233,11 +220,9 @@ public final class OutboxService {
 
   private OutboxRecord requireRecord(String messageId) {
     requireNonBlank(messageId, "messageId");
-    OutboxRecord record = recordsByMessageId.get(messageId);
-    if (record == null) {
-      throw new IllegalArgumentException("unknown messageId: " + messageId);
-    }
-    return record;
+    return outboxStore
+        .findByMessageId(messageId)
+        .orElseThrow(() -> new IllegalArgumentException("unknown messageId: " + messageId));
   }
 
   private static String payloadJson(NormalizedEvent event) {

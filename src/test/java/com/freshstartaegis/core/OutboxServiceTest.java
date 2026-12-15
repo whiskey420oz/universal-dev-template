@@ -10,6 +10,7 @@ import com.freshstartaegis.core.domain.OutboxRecord;
 import com.freshstartaegis.core.domain.OutboxState;
 import com.freshstartaegis.core.infrastructure.adapters.http.HttpTransport;
 import com.freshstartaegis.core.infrastructure.adapters.http.JdkHttpTransport;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryOutboxStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -87,7 +88,8 @@ class OutboxServiceTest {
   @Test
   void enqueueAndFlushSuccessSendsPayloadAndMarksSent() {
     FakeTransport transport = new FakeTransport(0);
-    OutboxService service = new OutboxService(new AllowAllIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new AllowAllIdentityPort(), transport, new InMemoryOutboxStore());
 
     OutboxRecord queued = service.enqueue(event("evt-1", "tenant-a"), "admin", AT);
     Assertions.assertEquals("outbox-1", queued.messageId());
@@ -123,7 +125,8 @@ class OutboxServiceTest {
   @Test
   void dedupeReturnsExistingRecordAndFlushSendsOnce() {
     FakeTransport transport = new FakeTransport(0);
-    OutboxService service = new OutboxService(new AllowAllIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new AllowAllIdentityPort(), transport, new InMemoryOutboxStore());
 
     OutboxRecord first = service.enqueue(event("evt-1", "tenant-a"), "admin", AT);
     OutboxRecord again = service.enqueue(event("evt-1", "tenant-a"), "admin", AT.plusSeconds(1));
@@ -150,7 +153,8 @@ class OutboxServiceTest {
   @Test
   void flakyTransportRetriesTwiceThenSendsWithAttemptsCountingFailuresOnly() {
     FakeTransport transport = new FakeTransport(2);
-    OutboxService service = new OutboxService(new AllowAllIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new AllowAllIdentityPort(), transport, new InMemoryOutboxStore());
     OutboxRecord queued = service.enqueue(event("evt-1", "tenant-a"), "admin", AT);
 
     FlushStats first = service.flushTenant("tenant-a", "admin", AT.plusSeconds(1));
@@ -180,7 +184,8 @@ class OutboxServiceTest {
   @Test
   void alwaysFailingTransportDeadLettersAfterThreeAttemptsAndIsNotRetried() {
     FakeTransport transport = new FakeTransport(Integer.MAX_VALUE);
-    OutboxService service = new OutboxService(new AllowAllIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new AllowAllIdentityPort(), transport, new InMemoryOutboxStore());
     OutboxRecord queued = service.enqueue(event("evt-1", "tenant-a"), "admin", AT);
 
     Assertions.assertEquals(
@@ -208,7 +213,8 @@ class OutboxServiceTest {
   @Test
   void flushOnlySendsFlushedTenantRecords() {
     FakeTransport transport = new FakeTransport(0);
-    OutboxService service = new OutboxService(new AllowAllIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new AllowAllIdentityPort(), transport, new InMemoryOutboxStore());
     // Same eventId under both tenants: dedupe is (tenantId, eventId), so both are queued.
     OutboxRecord tenantA = service.enqueue(event("evt-1", "tenant-a"), "admin", AT);
     OutboxRecord tenantB = service.enqueue(event("evt-1", "tenant-b"), "admin", AT);
@@ -228,7 +234,8 @@ class OutboxServiceTest {
   @Test
   void deniedEnqueueIsRejectedAuditedAndNeverCallsTransport() {
     FakeTransport transport = new FakeTransport(0);
-    OutboxService service = new OutboxService(new StubIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new StubIdentityPort(), transport, new InMemoryOutboxStore());
 
     IllegalStateException thrown =
         Assertions.assertThrows(
@@ -257,7 +264,8 @@ class OutboxServiceTest {
   @Test
   void deniedFlushIsRejectedAuditedAndNeverCallsTransport() {
     FakeTransport transport = new FakeTransport(0);
-    OutboxService service = new OutboxService(new EnqueueOnlyIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new EnqueueOnlyIdentityPort(), transport, new InMemoryOutboxStore());
     OutboxRecord queued = service.enqueue(event("evt-1", "tenant-a"), "admin", AT);
 
     IllegalStateException thrown =
@@ -279,7 +287,8 @@ class OutboxServiceTest {
   @Test
   void blankActorIsIllegalArgumentBeforeAuthorizationAndWritesNoAudit() {
     FakeTransport transport = new FakeTransport(0);
-    OutboxService service = new OutboxService(new StubIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new StubIdentityPort(), transport, new InMemoryOutboxStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
@@ -294,7 +303,8 @@ class OutboxServiceTest {
   @Test
   void blankTenantAndEventIdsAreIllegalArgumentAfterGate() {
     FakeTransport transport = new FakeTransport(0);
-    OutboxService service = new OutboxService(new AllowAllIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new AllowAllIdentityPort(), transport, new InMemoryOutboxStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class, () -> service.enqueue(event("evt-1", null), "admin", AT));
@@ -326,11 +336,17 @@ class OutboxServiceTest {
   void constructorRejectsNullsUnknownMessageIdIsIllegalArgumentAndCopiesAreUnmodifiable() {
     FakeTransport transport = new FakeTransport(0);
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> new OutboxService(null, transport));
+        IllegalArgumentException.class,
+        () -> new OutboxService(null, transport, new InMemoryOutboxStore()));
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> new OutboxService(new AllowAllIdentityPort(), null));
+        IllegalArgumentException.class,
+        () -> new OutboxService(new AllowAllIdentityPort(), null, new InMemoryOutboxStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> new OutboxService(new AllowAllIdentityPort(), transport, null));
 
-    OutboxService service = new OutboxService(new AllowAllIdentityPort(), transport);
+    OutboxService service =
+        new OutboxService(new AllowAllIdentityPort(), transport, new InMemoryOutboxStore());
     Assertions.assertThrows(IllegalArgumentException.class, () -> service.get("missing"));
     Assertions.assertThrows(IllegalArgumentException.class, () -> service.get(null));
     Assertions.assertThrows(IllegalArgumentException.class, () -> service.get(" "));
@@ -375,7 +391,8 @@ class OutboxServiceTest {
     try {
       String baseUri = "http://127.0.0.1:" + server.getAddress().getPort();
       OutboxService service =
-          new OutboxService(new AllowAllIdentityPort(), new JdkHttpTransport(baseUri));
+          new OutboxService(
+              new AllowAllIdentityPort(), new JdkHttpTransport(baseUri), new InMemoryOutboxStore());
       OutboxRecord queued = service.enqueue(event("evt-loopback", "tenant-a"), "admin", AT);
 
       FlushStats stats = service.flushTenant("tenant-a", "admin", AT.plusSeconds(1));

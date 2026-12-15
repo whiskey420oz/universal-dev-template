@@ -558,8 +558,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS (264 tests, Spotless clean);
       `java -jar` (JDK21) prints ingestion/promotion/incident/report lines exit 0,
       report sha256 prefix 72d81724dd0e unchanged through SQLite round-trip
+- [x] Durable SQLite outbox landed Task 40 (below)
 - [ ] NOT RUN: persistent-path config selection, kill-9/corruption drills, backup/restore D6,
       Postgres/OpenSearch impls, RL06/RL07 (user HW/lab)
+
+## Task 40 — Durable SQLite outbox (branch `feat/sqlite-outbox`)
+
+- [x] domain OutboxStore port (find/insert/update/queries, insertion order, fail-closed blanks);
+      InMemoryOutboxStore stub impl; SqliteOutboxStore (WAL, synchronous FULL, UNIQUE(tenant,event),
+      seq ordering, idempotent close); OutboxService refactored onto port (counter seeded from store,
+      identical audit/signatures, store failure after send propagates)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 271, Failures: 0, Spotless clean (JDK21 on D:);
+      service restart-survival test green (enqueue→close→reopen→flush→SENT, payload intact)
+- [ ] NOT RUN: kill-9/corruption drills on outbox, cross-instance atomicity proof, audit persistence
+      (audit remains in-memory), event+outbox single-txn wiring, RL06/RL07 (user HW/lab)
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

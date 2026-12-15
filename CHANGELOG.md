@@ -202,6 +202,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   SqliteEventRepository (try-with-resources, best-effort WAL sidecar cleanup);
   jar output unchanged (report sha256 prefix identical — round-trip fidelity).
   `./mvnw -B verify` green; `java -jar` exit 0.
+- Durable SQLite outbox (Task 40): domain OutboxStore port, InMemory + SQLite
+  impls (WAL, UNIQUE(tenant,event), seq ordering); OutboxService refactored onto
+  the port, queue survives restart (close/reopen flush test), store failures
+  after send propagate instead of miscounting. `./mvnw -B verify`: 271 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

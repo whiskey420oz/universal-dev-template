@@ -182,6 +182,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   envelope parse → tenant-binding check → media verification (hash/signature/
   downgrade) → policy lifecycle deploy; stub canonical payload documented
   (real bundle format TBD RL06). `./mvnw -B verify`: 257 tests pass.
+- Persistent-store ADR (Task 36): ADR-0010 Proposed-conditional hybrid —
+  SQLite appliance-local primary, PostgreSQL central transactional,
+  OpenSearch derived projection only, JSONL archive; port extraction +
+  SaveOutcome contract is the first code follow-up. Paper only, NOT RUN.
 - Main composition root (Task 34): Main wires ingestion→correlation→promotion→
   incident→report over stub fixtures with redacted structured output; shade
   fat-jar packaging added (plain jar lacked Jackson at runtime — caught by jar

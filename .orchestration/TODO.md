@@ -504,8 +504,21 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 257, Failures: 0, Spotless clean (JDK21 on D:)
 - [x] Main composition root landed Task 34 (below)
 - [x] Hashed session tokens landed Task 35 (below)
+- [x] Persistent-store ADR proposed Task 36 (below)
 - [ ] NOT RUN: live SOC bundle endpoint/TLS/signing custody (RL06), real bundle format,
       pilot pull-cycle, datapath, RL06/RL07 (user HW/lab)
+
+## Task 36 — Persistent-store ADR proposal (branch `docs/store-adr`)
+
+- [x] ADR-0010 Proposed-conditional: SQLite appliance-local primary (events + outbox pulled forward),
+      PostgreSQL central transactional (RLS), OpenSearch derived-only projection, JSONL archive/spool;
+      port-first sequence (EventRepository interface + SaveOutcome replacing count-delta dedupe,
+      ingestion-seq ordering, TenantScope fail-closed) + contract suite spec (12 cases incl. fidelity/kill)
+- [x] Evidence: docs validator OK exit 0 (doc-level only — State A paper)
+- [ ] `[!]` ADR-0010 Accepted — user inputs: hybrid profile confirmation, eps/size envelope,
+      retention legal basis + residency, backup cadence/RPO, pilot tenants, per-tenant triggers.
+      Liquibase FSL trap and SQLite JDBC licence/native pin flagged TBD-verify at wiring.
+- [ ] NOT RUN: any store implementation, contract suite against persistent impls, RL07 store evidence
 
 ## Task 35 — Hashed session-token storage (branch `feat/session-token-hashing`)
 

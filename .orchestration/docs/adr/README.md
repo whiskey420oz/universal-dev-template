@@ -51,3 +51,4 @@ Rejected options and why.
 | [0007](0007-lab-validation-report.md) | Laboratory validation report shell + master plan (RL07) | Proposed (all NOT RUN) |
 | [0008](0008-core-implementation-stack.md) | Core implementation stack: Java/Kotlin primary (RL02–RL07 gate) | Accepted (paper decision) |
 | [0009](0009-managed-soc-multitenancy.md) | Managed SOC & multi-tenancy architecture (RL08) | Proposed |
+| [0010](0010-persistent-store.md) | Persistent store: SQLite-local / PostgreSQL-central hybrid | Proposed (conditional) |

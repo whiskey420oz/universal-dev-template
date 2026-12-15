@@ -21,7 +21,8 @@ titles/RBAC: **Unknown-TODO** (RL05/RL08). Internal-network systems are
 traffic subjects, not necessarily system users.
 Stack: **not locked** (see below and `docs/stack-annex.md`).
 Auth: **Unknown-TODO** — stub identity port until RL05 decides.
-Data stores: **Unknown-TODO** — recording requirement locked, stores not chosen.
+Data stores: **Proposed hybrid (ADR-0010, not yet Accepted)** — SQLite appliance-local
+primary, PostgreSQL central transactional, OpenSearch derived projection only, JSONL archive.
 Deployment: physical inline appliance concept; hardware, L2-vs-L3,
 inline mode, bypass/watchdog/HA, fail-mode default all **Unknown-TODO**
 (RL02/RL03 + lab). ADR-0002 (Accepted, paper decision) takes L2 bridge +
@@ -225,6 +226,7 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0007](docs/adr/0007-lab-validation-report.md) | RL07 lab validation report shell; master matrix Stages 0–10, all NOT RUN | Proposed (plan; zero claims validated) |
 | [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Accepted (paper decision, 2026-12-15) |
 | [ADR-0009](docs/adr/0009-managed-soc-multitenancy.md) | Managed SOC: (d)+(a) hybrid tenancy, outbound-only channel, tenantId reserved now | Proposed (pending pilot/role/residency decisions) |
+| [ADR-0010](docs/adr/0010-persistent-store.md) | Persistent store: SQLite-local primary, PostgreSQL central, OpenSearch derived-only, JSONL archive | Proposed (conditional; user sizing/residency inputs owed) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode

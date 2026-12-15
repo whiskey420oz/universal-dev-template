@@ -40,6 +40,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   deterministic correlation, cache-aside TI via policy lifecycle, stub
   enrolment contracts, proposed overload policy, Phase-3 stub plan and
   C1–C8/L1–L7 verification tables. No vendor selected; live auth RL05. NOT RUN.
+- ADR-0005 (Proposed) + RL05 product-security packet (Task 5): conditional
+  hybrid auth + Core identity SoR, per-boundary STRIDE/FMEA status, encryption
+  + signed-update designs, tenancy design input, compliance register,
+  licence/SBOM gates (all candidates UNVERIFIED), ST/LT verification plan.
+  ⚠ Licence conflict flagged: FSA proprietary Core vs unfilled MIT LICENSE
+  template — legal reconciliation blocked on owner. NOT RUN.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

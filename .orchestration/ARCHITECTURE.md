@@ -129,17 +129,24 @@ per-component user stores are a split-brain risk), config/secrets
 FSA is silent; last-write-wins only where domain explicitly accepts it (`D3`
 audit fields). Queued writes acknowledged before discard (`D1`–`D2`).
 
-## Auth (fill)
+## Auth (proposed in ADR-0005 — not yet Accepted)
 
-**Unknown-TODO.** Locked: only authorized personnel perform policy
-exceptions/review/rollback and receive SOC notifications (FSA §§1.2, 6.1).
-No model is specified (local accounts, federated login, per-component stores,
-agent enrollment auth — FSA §8 #5 is research, not a decision).
+**Proposed-conditional (RL05):** hybrid local baseline + optional federation,
+Core-mediated component access (ADR-0005 full packet in
+`docs/product-security-rl05.md`). Core owns operator identity lifecycle/roles/
+breakglass/audit; IdP if present owns credential proofing only; component
+accounts are machine identities, never operator truth. Segment/IdP/role
+choices are **[U-DECISION]** — mechanism remains Unknown-TODO until Accepted.
+Locked: only authorized personnel perform policy exceptions/review/rollback
+and receive SOC notifications (FSA §§1.2, 6.1); three identity classes
+(operator / machine / traffic-subject-never-authenticated).
 
-Until filled: stub identity behind an interface/port with a mock adapter.
-Never hardcode credentials; never trust client-supplied role flags (`S5` —
-scoped to control plane; traffic subjects are never authenticated).
-Future multi-customer tenant isolation/RBAC: Research Line 08.
+Until Accepted: stub identity behind an interface/port with a mock adapter;
+live auth wiring gated until RL05 exit (then RL06). Never hardcode
+credentials; never trust client-supplied role flags (`S5` — scoped to control
+plane). S6 gate: no live trust boundary merges without its accepted threat
+model + FMEA. Future multi-tenant operation: Research Line 08 (design input
+only in RL05).
 
 ## Configuration & environment
 
@@ -192,8 +199,10 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0002](docs/adr/0002-inline-forwarding-suricata-mode.md) | Inline forwarding + Suricata mode: L2 + AF_PACKET RL07 baseline (conditional, unvalidated) | Accepted (paper decision, 2026-12-15; inputs deferred RL03/04/07) |
 | [ADR-0003](docs/adr/0003-hardware-platform-reliability.md) | HW platform classes + reliability requirements (provisional, no SKU/threshold/default) | Proposed (provisional pending user inputs + RL07) |
 | [ADR-0004](docs/adr/0004-security-intelligence-architecture.md) | Security intelligence: candidate placement, event schema v0.1, correlation, TI, enrolment contracts | Proposed (paper; overload policy needs acceptance pre-implementation) |
+| [ADR-0005](docs/adr/0005-product-security-compliance.md) | Product security: hybrid auth proposal, identity SoR, encryption, signed updates, compliance register | Proposed (pending user/legal inputs) |
 
-Planned ADRs (see TODO): component selection + licensing/SBOM; fail-mode
+Planned ADRs (see TODO): component selection + licensing/SBOM (register in
+RL05 packet); fail-mode
 default + bypass/watchdog/HA finalization (RL03 provisional in ADR-0003;
 ADR-0002 owns mechanism/health vocabulary); Core language/OS lock;
 data stores/retention (event schema v0.1 proposed in ADR-0004);

@@ -95,6 +95,26 @@ State A (paper packet) done in this commit; stub-verified (Phase 3) and lab-vali
 
 ---
 
+## Task 5 — RL05 product security + compliance paper packet (branch `docs/rl05-security-compliance`)
+
+State A (paper packet) done in this commit; Accepted and security-validated NOT done. RL05 exit gates T6 live auth:
+
+- [x] ADR-0005 Proposed (ten fields) + `docs/product-security-rl05.md`: hybrid C+E auth proposal
+      conditional on [U]; Core identity SoR; 3 identity classes; breakglass/audit contracts
+- [x] Per-boundary STRIDE/FMEA consolidation status (8 boundaries; owed rows named) + S6 gate wording
+- [x] Encryption properties per boundary + key-management requirements; secure-update design
+      (signed/staged/rollback; keep-last-good [U]); tenancy design-input only (RL08 operates)
+- [x] Compliance register (FSA §7 → obligation/control/evidence/gap, guidance-only) +
+      licence/SBOM process (8 candidates UNVERIFIED; Critical/High block unless written waiver)
+- [x] Evidence: `validate.py` exit 0; secrets grep over diff clean; claim/placeholder audits recorded
+- [ ] `[!]` ADR-0005 Accepted — user/legal inputs: security contact+SLA, owner handle, copyright holder,
+      project licence intent (⚠ FSA "proprietary Core" vs MIT LICENSE template — reconcile), segment/IdP,
+      roles/step-up values, retention+legal basis, feed/component licence texts, key custody, cert model,
+      encrypted-traffic policy inputs, single-tenant confirmation, lab RoE, risk-acceptance authority
+- [ ] NOT RUN: ST-1…ST-6 stub tests, LT-1…LT-8 lab security tests, SBOM/vuln execution, pen-style assessment, restore test
+
+---
+
 ## Phase 1 — Planning (RL01 baseline + deferred decisions)
 
 - [x] Product baseline: FSA-RD-001 v1.0 saved + adopted into control plane (Task 1)
@@ -152,7 +172,7 @@ State A (paper packet) done in this commit; stub-verified (Phase 3) and lab-vali
 | T2 | RL02 Inline network architecture + packet-processing design | P0 | ARCHITECT | ADR-0002 **Accepted (paper decision, 2026-12-15)**: alternatives compared, L2+AF_PACKET conditional baseline, failure semantics + health vocabulary, envelope-to-freeze to RL03, labelled "unvalidated until RL07" (V1–V9 NOT RUN). User inputs deferred to RL03/04/07 per Task 2 section. | Paper stage: no HW. Lab proof at T7. |
 | T3 | RL03 Appliance HW spec + reliability test plan | P0 | ARCHITECT | ADR-0003 **Proposed/provisional** + hardware-requirements doc: feature requirements, sizing worksheet, threshold register, FMEA, B/R plan. No SKU/threshold/fail-default. Selection provisional pending T7. | `[!]` Provisional selection blocked on user HW/envelope/bypass/lab inputs (Task 3 section). |
 | T4 | RL04 Security intelligence architecture + integration plan | P0 | ARCHITECT | ADR-0004 **Proposed** + RL04 packet: candidate placement (co-location TBD), schema v0.1, correlation/TI/enrolment contracts, overload proposal, stub plan; adapters (`A5`). Acceptance `[!]` on user approval/inputs. | Paper stage: no HW. Lab segment/endpoints at T6/T7. |
-| T5 | RL05 Product security + compliance architecture/register | P0 | ARCHITECT (REVIEWER gates `S6`) | STRIDE per boundary (+FMEA inputs); authN/Z + tenancy design; encryption (`S8`); licence register + SBOM process (`S7`); secure updates. **Blocks T6 live auth.** | User/legal: security contact + licensing constraints. No HW. |
+| T5 | RL05 Product security + compliance architecture/register | P0 | ARCHITECT (REVIEWER gates `S6`) | ADR-0005 **Proposed** + RL05 packet: conditional hybrid auth/SoR, encryption, signed updates, tenancy design-input, register+SBOM gates, STRIDE/FMEA status. **Blocks T6 live auth until Accepted.** | `[!]` User/legal inputs (Task 5 section). No HW. |
 | T6 | RL06 Plug-and-play installation workflow | P0 | DEVELOPER (ARCHITECT spec first) | Provision → first-boot config → discovery → endpoint deployment → policy init → health checks run in-repo; stubs→wiring per phases. | `[!]` Cannot complete on mocks: user installs on physical appliance, supplies real install/health logs. |
 | T7 | RL07 Laboratory validation + performance report | P0 | QA (DEVELOPER fixes) | Real-log report vs T2/T3: traffic gen, FP/FN, loss, throughput/latency, failure injection + recovery, regression; deviations fixed or risk-accepted in writing; `R5` sign-off. Failures reopen T2/T3/T4 as new tasks. | `[!]` Hard blocker: user lab HW + traffic generation + raw logs (hashes in tracked summary; raw logs/pcaps stay out of git). |
 | T8 | RL08 Managed SOC + multi-customer ops | P1 | PM + ARCHITECT | Centralized monitoring, tenant-isolated analyst access exercised, incident/response-authorisation workflows, reporting + SOPs. Isolation *design* input already in T5. | User: pilot tenant/analyst constraints + SOP approval; lab/pilot evidence. |
@@ -169,7 +189,9 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       inputs (Task 3 section); bench validation at RL07 (B1–B5/R1–R7 NOT RUN).
 - RL04: Paper packet done (ADR-0004 Proposed, schema v0.1); **Accepted** gate on user approval/inputs;
       TI licence inputs → RL05 register; stub-verified Phase 3, lab-validated RL06/07 (NOT RUN).
-- RL05: Threat models complete; auth/encryption/update decisions in `ARCHITECTURE.md`; SBOM process active; no unaccepted Critical/High. Blocks Phase 4 live auth.
+- RL05: Paper packet done (ADR-0005 Proposed; owed STRIDE/FMEA rows named); **Accepted** gate blocked
+      on user/legal inputs. Blocks Phase 4/T6 live auth until Accepted. Security-validated only after
+      ST/LT evidence (NOT RUN).
 - RL06: Workflow runs end-to-end **on user hardware** with supplied logs. Mock pass = Phase 3 exit only.
 - RL07: Every threshold met from real logs or risk-accepted in writing; QA sign-off. First gate where RL02/RL03 performance claims may be "validated".
 - RL08→Release: SOC exercised in lab/pilot with evidence; Phase 6 checklist incl. tested restore.
@@ -207,3 +229,4 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | ADR-0002 Accepted (paper decision only, unvalidated); inputs deferred to RL03/04/07 | User (Architect proposal) | "accept, and lets move forward" — acceptance changes paper status, not evidence status (DOM-4) |
 | 2026-12-15 | ADR-0003 Proposed/provisional: HW classes + requirements/sizing/threshold/FMEA/B-R plan; no SKU/threshold/fail-default | ARCHITECT (REVIEWER+QA reviewed) | RL03 paper packet State A; selection blocked on user HW/envelope inputs + RL07 bench |
 | 2026-12-15 | ADR-0004 Proposed: candidate placement, schema v0.1, deterministic correlation, cache-aside TI, stub enrolment, overload proposal | ARCHITECT (REVIEWER+QA reviewed) | RL04 paper packet State A; no vendor selected, live auth gated RL05, all C/L tests NOT RUN |
+| 2026-12-15 | ADR-0005 Proposed: hybrid auth (conditional), Core identity SoR, encryption/signed-update designs, compliance register + SBOM gates | ARCHITECT (REVIEWER+QA reviewed) | RL05 paper packet State A; ⚠ proprietary-vs-MIT licence conflict flagged for legal; live auth blocked until Accepted |

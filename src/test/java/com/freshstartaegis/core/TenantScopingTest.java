@@ -14,6 +14,7 @@ import com.freshstartaegis.core.domain.QuarantineException;
 import com.freshstartaegis.core.domain.SaveOutcome;
 import com.freshstartaegis.core.domain.VendorEvent;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryPolicyStore;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -127,7 +128,8 @@ class TenantScopingTest {
 
   @Test
   void scopedPolicyGetRejectsTenantMismatchIndistinguishablyFromUnknownId() {
-    PolicyLifecycleService service = new PolicyLifecycleService(new AllowAllIdentityPort());
+    PolicyLifecycleService service =
+        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
     service.propose(draft("policy-1", "tenant-a"), "analyst", AT);
 
     Assertions.assertEquals(PolicyState.DRAFT, service.getPolicy("policy-1", "tenant-a").state());
@@ -146,7 +148,8 @@ class TenantScopingTest {
 
   @Test
   void scopedDeployedPolicyIsOnlyVisibleToItsTenant() {
-    PolicyLifecycleService service = new PolicyLifecycleService(new AllowAllIdentityPort());
+    PolicyLifecycleService service =
+        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
     service.propose(draft("policy-1", "tenant-a"), "analyst", AT);
     service.review("policy-1", "analyst", AT.plusSeconds(1));
     service.approve("policy-1", "security-admin", AT.plusSeconds(2));

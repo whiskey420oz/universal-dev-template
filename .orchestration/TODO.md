@@ -593,8 +593,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       messages/rotation semantics unchanged; no expiry-purge loop exists (per-record check in validate)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 286, Failures: 0, Spotless clean (JDK21 on D:);
       restart test green incl. DB-file scan (raw token absent, digest present), digest rejected as credential
+- [x] SQLite policy store landed Task 43 (below)
 - [ ] NOT RUN: kill-9/corruption drills, token entropy/TLS production wiring (RL06 + ADR-0005),
-      policy/enrolment/incident/audit persistence, RL06/RL07 (user HW/lab)
+      enrolment/incident/audit persistence, RL06/RL07 (user HW/lab)
+
+## Task 43 — SQLite policy store (branch `feat/sqlite-policy-store`)
+
+- [x] domain PolicyStore port mirrors REAL service semantics discovered in code (policyId-keyed,
+      deployed found by DEPLOYED state scan, single global previousDeployedId rollback pointer —
+      no same-id multi-version redesign); InMemory + SqlitePolicyStore (WAL, composite PK
+      (tenant,policy,version), singleton rollback-pointer table); service refactored identically
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 294, Failures: 0, Spotless clean (JDK21 on D:);
+      restart test green (deploy p2 over p1, close/reopen, deployed intact, rollback swaps both ways)
+- [ ] NOT RUN: multi-statement txn across deploy saves (crash mid-deploy could split pointer/state —
+      precedent autocommit limitation), kill-9 drills, audit persistence, enrolment/incident stores, RL06/RL07
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

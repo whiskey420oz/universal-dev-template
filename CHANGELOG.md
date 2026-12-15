@@ -214,6 +214,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   digest), InMemory + SQLite impls (WAL, upsert); SessionService refactored with
   Task-35 invariant intact — raw tokens never reach the store (file-scan test),
   sessions survive restart, revoked stays revoked. `./mvnw -B verify`: 286 tests pass.
+- SQLite policy store (Task 43): domain PolicyStore port mirroring actual
+  PolicyLifecycleService semantics (id-keyed records, deployed = DEPLOYED state,
+  single global rollback pointer — no redesign), InMemory + SQLite impls (WAL,
+  composite PK); service refactored, audit still in-memory.
+  `./mvnw -B verify`: 294 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

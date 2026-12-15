@@ -4,16 +4,19 @@ import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
+import com.freshstartaegis.core.domain.PolicyStore;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
- * In-memory policy lifecycle (RL04 section 4; RL05 section 1 exceptions).
+ * Policy lifecycle (RL04 section 4; RL05 section 1 exceptions). Policy records, the deployed record
+ * and the single rollback target live in the injected {@link PolicyStore} (in-memory stub or
+ * durable, e.g. SQLite), so they survive a restart when a durable store is wired. The audit trail
+ * itself remains in memory only -- audit persistence is a later ADR-0011 step, deliberately not
+ * part of the policy store.
  *
  * <p>Path: {@code DRAFT -> IN_REVIEW -> APPROVED -> DEPLOYED}, with {@code REJECTED} reachable from
  * review and {@code SUPERSEDED} for a deployed policy displaced by a newer deploy. There is no
@@ -55,15 +58,20 @@ public final class PolicyLifecycleService {
   private static final String MANAGE_ACTION = "policy.manage";
 
   private final IdentityPort identityPort;
-  private final Map<String, Policy> policies = new LinkedHashMap<>();
+  private final PolicyStore policyStore;
+  // The audit trail remains in memory only (a restart loses it); persisting it is a later
+  // ADR-0011 step, deliberately not part of the policy store.
   private final List<AuditRecord> auditRecords = new ArrayList<>();
-  private String previousDeployedId;
 
-  public PolicyLifecycleService(IdentityPort identityPort) {
+  public PolicyLifecycleService(IdentityPort identityPort, PolicyStore policyStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
+    if (policyStore == null) {
+      throw new IllegalArgumentException("policyStore must not be null");
+    }
     this.identityPort = identityPort;
+    this.policyStore = policyStore;
   }
 
   public Policy propose(Policy policy, String actor, Instant at) {
@@ -83,10 +91,10 @@ public final class PolicyLifecycleService {
     if (policy.state() != PolicyState.DRAFT) {
       throw new IllegalStateException("policy must be DRAFT to propose: " + policy.policyId());
     }
-    if (policies.containsKey(policy.policyId())) {
+    if (policyStore.findByPolicyId(policy.policyId()).isPresent()) {
       throw new IllegalArgumentException("duplicate policyId: " + policy.policyId());
     }
-    policies.put(policy.policyId(), policy);
+    policyStore.save(policy);
     addAudit(actor, "PROPOSE", policy.policyId(), at, null, policy.tenantId());
     return policy;
   }
@@ -120,7 +128,7 @@ public final class PolicyLifecycleService {
           "exception approval requires a justification and an expiration after the approval time");
     }
     Policy updated = current.withState(PolicyState.APPROVED);
-    policies.put(policyId, updated);
+    policyStore.save(updated);
     addAudit(actor, "APPROVE_EXCEPTION", policyId, at, justification, current.tenantId());
     return updated;
   }
@@ -132,17 +140,18 @@ public final class PolicyLifecycleService {
       throw new IllegalStateException("policy must be APPROVED to deploy: " + policyId);
     }
     Optional<Policy> deployed = deployedPolicy();
-    previousDeployedId = deployed.map(Policy::policyId).orElse(null);
+    policyStore.saveRollbackTargetId(deployed.map(Policy::policyId).orElse(null));
     if (deployed.isPresent()) {
-      policies.put(deployed.get().policyId(), deployed.get().withState(PolicyState.SUPERSEDED));
+      policyStore.save(deployed.get().withState(PolicyState.SUPERSEDED));
     }
     Policy updated = current.withState(PolicyState.DEPLOYED);
-    policies.put(policyId, updated);
+    policyStore.save(updated);
     addAudit(actor, "DEPLOY", policyId, at, null, current.tenantId());
     return updated;
   }
 
   public Policy rollback(String actor, Instant at) {
+    String previousDeployedId = policyStore.findRollbackTargetId().orElse(null);
     requireAuthorized(
         actor,
         "ROLLBACK",
@@ -152,7 +161,7 @@ public final class PolicyLifecycleService {
     if (previousDeployedId == null) {
       throw new IllegalStateException("no previous deployed policy to roll back to");
     }
-    Policy previous = policies.get(previousDeployedId);
+    Policy previous = policyStore.findByPolicyId(previousDeployedId).orElse(null);
     if (previous == null) {
       throw new IllegalStateException("previous deployed policy not found: " + previousDeployedId);
     }
@@ -163,11 +172,11 @@ public final class PolicyLifecycleService {
     }
     String displacedId = deployed.map(Policy::policyId).orElse(null);
     if (deployed.isPresent()) {
-      policies.put(displacedId, deployed.get().withState(PolicyState.SUPERSEDED));
+      policyStore.save(deployed.get().withState(PolicyState.SUPERSEDED));
     }
     Policy restored = previous.withState(PolicyState.DEPLOYED);
-    policies.put(previousDeployedId, restored);
-    previousDeployedId = displacedId;
+    policyStore.save(restored);
+    policyStore.saveRollbackTargetId(displacedId);
     addAudit(actor, "ROLLBACK", restored.policyId(), at, null, restored.tenantId());
     return restored;
   }
@@ -193,7 +202,7 @@ public final class PolicyLifecycleService {
    * tenant's policy ids.
    */
   public Policy getPolicy(String policyId, String tenantId) {
-    Policy policy = policies.get(policyId);
+    Policy policy = policyStore.findByPolicyId(policyId).orElse(null);
     if (policy == null || !Objects.equals(policy.tenantId(), tenantId)) {
       throw new IllegalArgumentException("unknown policyId: " + policyId);
     }
@@ -206,12 +215,7 @@ public final class PolicyLifecycleService {
    * #deployedPolicy(String)}.
    */
   public Optional<Policy> deployedPolicy() {
-    for (Policy policy : policies.values()) {
-      if (policy.state() == PolicyState.DEPLOYED) {
-        return Optional.of(policy);
-      }
-    }
-    return Optional.empty();
+    return policyStore.findDeployed();
   }
 
   /**
@@ -222,7 +226,7 @@ public final class PolicyLifecycleService {
     if (tenantId == null || tenantId.isBlank()) {
       return Optional.empty();
     }
-    return deployedPolicy().filter(policy -> tenantId.equals(policy.tenantId()));
+    return policyStore.findDeployed(tenantId);
   }
 
   public List<AuditRecord> auditTrail() {
@@ -243,7 +247,7 @@ public final class PolicyLifecycleService {
           "policy must be " + expected + " for " + action + ": " + policyId);
     }
     Policy updated = current.withState(next);
-    policies.put(policyId, updated);
+    policyStore.save(updated);
     addAudit(actor, action, policyId, at, detail, current.tenantId());
     return updated;
   }
@@ -258,11 +262,9 @@ public final class PolicyLifecycleService {
   }
 
   private Policy requirePolicy(String policyId) {
-    Policy policy = policies.get(policyId);
-    if (policy == null) {
-      throw new IllegalArgumentException("unknown policyId: " + policyId);
-    }
-    return policy;
+    return policyStore
+        .findByPolicyId(policyId)
+        .orElseThrow(() -> new IllegalArgumentException("unknown policyId: " + policyId));
   }
 
   private void addAudit(
@@ -277,7 +279,7 @@ public final class PolicyLifecycleService {
     if (policyId == null) {
       return null;
     }
-    Policy policy = policies.get(policyId);
+    Policy policy = policyStore.findByPolicyId(policyId).orElse(null);
     return policy == null ? null : blankToNull(policy.tenantId());
   }
 

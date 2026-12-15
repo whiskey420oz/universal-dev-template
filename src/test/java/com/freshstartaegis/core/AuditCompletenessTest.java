@@ -7,6 +7,7 @@ import com.freshstartaegis.core.domain.EnrolmentState;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryPolicyStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.time.Instant;
 import java.util.List;
@@ -73,7 +74,8 @@ class AuditCompletenessTest {
 
   @Test
   void policyChainViaApproveExceptionProducesExactlyOneAuditRecordPerTransition() {
-    PolicyLifecycleService service = new PolicyLifecycleService(new AllowAllIdentityPort());
+    PolicyLifecycleService service =
+        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
     Policy draft = new Policy("policy-1", "1.0", "BLOCK", null, PolicyState.DRAFT, "tenant-a");
 
     service.propose(draft, "analyst", AT);

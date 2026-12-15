@@ -9,16 +9,21 @@ PURPOSE: RL05 deliverable companion to ADR-0005: auth proposal, per-boundary
 READ WHEN: Deciding auth segment/IdP; wiring any live trust boundary (S6 gate).
 ```
 
-## 1. AuthN/Z proposal (ADR-0005: hybrid C+E, conditional)
+## 1. AuthN/Z proposal (ADR-0005: hybrid C+E — user decisions recorded)
 
-Decision criteria for user [U-DECISION]: primary segment (unmanaged SMB vs
-enterprise-with-IdP) · IdP type/reachability (OIDC vs SAML-only) · offline/
-air-gapped operation · single appliance vs estate/SOC (ops RL08) ·
-regulatory central-IdP/MFA/audit-export needs. Shipping default follows the
-segment answer; local breakglass retained regardless. Standard shapes only:
+**Decided by user 2026-12-15 — Initial Product Security Decisions:**
+segments = **both SMB and enterprise** (SMB plug-and-play priority,
+enterprise-scalable architecture); login = **local accounts + company IdP
+(Microsoft Entra ID / Google Workspace SSO)** — SSO for organizations,
+local accounts for standalone deployments and emergency access; **offline
+required** — local authentication and core security functions must work
+without internet, cloud connectivity must not be a mandatory dependency
+for local protection. This resolves the conditional proposal in favor of
+hybrid C+E with local baseline always available. Still [U-DECISION]: exact
+role titles, step-up operation list, session/idle/lockout values (freeze in
+ADR before lab verification), cert provisioning model. Standard shapes only:
 OIDC authorization-code (browser mgmt) and/or SAML 2.0 where IdP offers only
-SAML — libraries/endpoints to stack ADR. Session/idle/lockout values
-[U-DECISION], frozen in ADR before lab verification.
+SAML — libraries/endpoints to stack ADR.
 
 **Identity SoR (A8 proposal):** Core owns operator lifecycle, role/capability
 assignment, tenant scope (design), breakglass, all authorization decisions +
@@ -43,12 +48,21 @@ Session properties: server-side validation every op (S5); short-lived
 revocable tokens rotated on privilege/compromise change; step-up re-auth for
 sensitive mutations [U: which ops]; secrets env-only never logged (S1/S4).
 Breakglass: distinct local account, **no default/shared credential shipped**,
-established at RL06 first-boot, mgmt-path only; custody/rotation/alerting
-[U]. Recovery cases specified (IdP down, identity-store corrupt→D6 restore,
-clock skew, lost admin→breakglass→reprovision); executed RL06, evidenced RL07.
+established at RL06 first-boot, mgmt-path only. **Custody decided 2026-12-15:**
+primary system administrator + one separately authorized backup administrator,
+stored in a secure password vault with access logged and reviewed; never
+hardcoded into software. Recovery cases specified (IdP down, identity-store
+corrupt→D6 restore, clock skew, lost admin→breakglass→reprovision);
+executed RL06, evidenced RL07.
 Audit (D3) extended to: auth success/failure, role/mapping changes, breakglass
 use, policy lifecycle, feed/update activation, enrolment transitions;
 retention/export [U]; integrity mechanism requirement now, mechanism stack ADR.
+**Exceptions + retention decided 2026-12-15:** Security Administrator or
+Security Operations Lead approves exceptions; high-impact (disabling inline
+protection, allowing high-risk connection) requires explicit authorization +
+recorded justification + expiration + audit trail. Retention target 365 days:
+90 days readily searchable primary, remainder protected archival, configurable
+by customer/storage/legal obligations.
 
 ## 2. Threat models + FMEA (S6 gate — consolidated status)
 
@@ -141,8 +155,11 @@ attribution, copyleft-on-distribution, trademark/patent limits, maintenance.
 All 8 FSA §4 candidates currently **UNVERIFIED**. SBOM at build (lockfile) +
 per-release scan; Critical/High block release unless risk-accepted **in
 writing** (finding, compensating control, owner signature, review/expiry).
-⚠️ **Conflict:** FSA calls Aegis Core proprietary; root `LICENSE` is unfilled
-MIT template — [U-LEGAL reconcile intent+holder before attribution/notices].
+**Decided 2026-12-15:** FreshStart Aegis original code, Aegis Core, management
+interface, product-specific components = **proprietary**; integrated OSS
+retain their licences/obligations. ⚠️ Root `LICENSE` is still the unfilled MIT
+template — replace with proprietary notice once copyright holder legal name
+finalized (founders vs legally established company), before distribution.
 No candidate wired until its row clears evaluation (DOM-5).
 
 **SDL pipeline (defined now, wired post-stack-ADR):** build → lint → tests
@@ -174,11 +191,16 @@ unwaived Critical/High dep. R5 paper sign-off ≠ implementation sign-off.
 
 ## 8. Open user/legal inputs (block Acceptance, not paper packet)
 
-Security contact + disclosure SLA acceptance · owner handle · copyright
-holder + project licence intent (proprietary-vs-MIT reconciliation) ·
-segment/IdP (OIDC/SAML/both) + offline need · role titles + proposer≠approver ·
-session/lockout/step-up values · retention per class + legal basis ·
-feed/component licence texts + commercial terms · breakglass/update-key/
-backup-key custody · cert provisioning model · encrypted-traffic policy
-inputs · single-tenant confirmation · HW secure-boot/TPM facts per candidate ·
-lab RoE for LT-6 · risk-acceptance authority (named owner).
+**Supplied 2026-12-15:** both segments (SMB priority) · local + Entra ID/Google
+SSO · offline local auth mandatory · proprietary licence intent · retention
+365d target (90d searchable + archival, configurable) · exception authority
+(Security Administrator / SOC Lead + justification/expiry/audit for high-impact)
+· breakglass custodians (primary + backup admin, vault, logged/reviewed).
+**Still TBD:** copyright holder legal name (founders vs company — confirm before
+commercial distribution) · security contact address/channel (before public
+release) · GitHub org/team (not sole personal account) · role titles +
+proposer≠approver · session/lockout/step-up values · retention legal basis per
+jurisdiction · feed/component licence texts + commercial terms · update/backup
+key custody names · cert provisioning model · encrypted-traffic policy inputs ·
+single-tenant confirmation · HW secure-boot/TPM facts per candidate ·
+lab RoE for LT-6 · named risk-acceptance owner person.

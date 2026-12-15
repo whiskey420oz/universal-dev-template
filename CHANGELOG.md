@@ -46,6 +46,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   licence/SBOM gates (all candidates UNVERIFIED), ST/LT verification plan.
   ⚠ Licence conflict flagged: FSA proprietary Core vs unfilled MIT LICENSE
   template — legal reconciliation blocked on owner. NOT RUN.
+- Initial Product Security Decisions recorded (2026-12-15): both SMB+enterprise
+  segments, local + Entra ID/Google Workspace SSO, offline local auth mandatory,
+  proprietary licence intent (holder name TBD), 365-day retention target,
+  exception authority + breakglass custody. ADR-0005 remains Proposed.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

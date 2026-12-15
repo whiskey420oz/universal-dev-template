@@ -107,10 +107,14 @@ State A (paper packet) done in this commit; Accepted and security-validated NOT 
 - [x] Compliance register (FSA §7 → obligation/control/evidence/gap, guidance-only) +
       licence/SBOM process (8 candidates UNVERIFIED; Critical/High block unless written waiver)
 - [x] Evidence: `validate.py` exit 0; secrets grep over diff clean; claim/placeholder audits recorded
-- [ ] `[!]` ADR-0005 Accepted — user/legal inputs: security contact+SLA, owner handle, copyright holder,
-      project licence intent (⚠ FSA "proprietary Core" vs MIT LICENSE template — reconcile), segment/IdP,
-      roles/step-up values, retention+legal basis, feed/component licence texts, key custody, cert model,
-      encrypted-traffic policy inputs, single-tenant confirmation, lab RoE, risk-acceptance authority
+- [x] User decisions recorded 2026-12-15: both segments (SMB priority) · local + Entra/Google SSO ·
+      offline local auth mandatory · proprietary licence intent · retention 365d (90d searchable +
+      archival, configurable) · exception authority (Security Admin/SOC Lead; high-impact needs
+      authorization+justification+expiry+audit) · breakglass primary+backup admins in vault, logged
+- [ ] `[!]` ADR-0005 Accepted — remaining TBD: copyright holder legal name, security contact address,
+      GitHub org/team, role titles/step-up/session values, retention legal basis, feed/component licence
+      texts, key custody names, cert model, encrypted-traffic inputs, single-tenant confirmation,
+      lab RoE, named risk-acceptance owner. (LICENSE file still MIT template — replace once holder final)
 - [ ] NOT RUN: ST-1…ST-6 stub tests, LT-1…LT-8 lab security tests, SBOM/vuln execution, pen-style assessment, restore test
 
 ---
@@ -230,3 +234,4 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | ADR-0003 Proposed/provisional: HW classes + requirements/sizing/threshold/FMEA/B-R plan; no SKU/threshold/fail-default | ARCHITECT (REVIEWER+QA reviewed) | RL03 paper packet State A; selection blocked on user HW/envelope inputs + RL07 bench |
 | 2026-12-15 | ADR-0004 Proposed: candidate placement, schema v0.1, deterministic correlation, cache-aside TI, stub enrolment, overload proposal | ARCHITECT (REVIEWER+QA reviewed) | RL04 paper packet State A; no vendor selected, live auth gated RL05, all C/L tests NOT RUN |
 | 2026-12-15 | ADR-0005 Proposed: hybrid auth (conditional), Core identity SoR, encryption/signed-update designs, compliance register + SBOM gates | ARCHITECT (REVIEWER+QA reviewed) | RL05 paper packet State A; ⚠ proprietary-vs-MIT licence conflict flagged for legal; live auth blocked until Accepted |
+| 2026-12-15 | Initial Product Security Decisions recorded: both segments, local+Entra/Google SSO, offline-first local auth, proprietary intent, 365d retention, exception authority, vault breakglass | User | Resolves ADR-0005 segment/IdP/offline/licence-intent/retention [U-DECISION]s; holder/contact/org names still TBD |

@@ -131,12 +131,15 @@ audit fields). Queued writes acknowledged before discard (`D1`–`D2`).
 
 ## Auth (proposed in ADR-0005 — not yet Accepted)
 
-**Proposed-conditional (RL05):** hybrid local baseline + optional federation,
-Core-mediated component access (ADR-0005 full packet in
-`docs/product-security-rl05.md`). Core owns operator identity lifecycle/roles/
-breakglass/audit; IdP if present owns credential proofing only; component
-accounts are machine identities, never operator truth. Segment/IdP/role
-choices are **[U-DECISION]** — mechanism remains Unknown-TODO until Accepted.
+**Proposed (RL05, user decisions recorded 2026-12-15):** hybrid local baseline
++ optional federation, Core-mediated component access (ADR-0005 packet in
+`docs/product-security-rl05.md`). Decided: both SMB (plug-and-play priority)
+and enterprise segments; local accounts + Entra ID/Google Workspace SSO;
+**offline local auth/core functions must work without internet** — cloud is
+never a mandatory dependency. Core owns operator identity lifecycle/roles/
+breakglass/audit; IdP owns credential proofing only; component accounts are
+machine identities, never operator truth. Role titles/step-up/session values
+remain [U-DECISION] — mechanism Unknown-TODO until ADR-0005 Accepted.
 Locked: only authorized personnel perform policy exceptions/review/rollback
 and receive SOC notifications (FSA §§1.2, 6.1); three identity classes
 (operator / machine / traffic-subject-never-authenticated).

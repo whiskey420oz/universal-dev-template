@@ -70,10 +70,11 @@ RULES S1–S8, DOM-3…7, A4/A9, D3/D6, R4.
 Segment/IdP/role/retention/custody choices are [U-DECISION] (listed in
 packet §8) — acceptance blocked on them; component delegation unverified
 until RL06; HW secure-boot/TPM facts per candidate unknown (H-SEC-1);
-**licence conflict: FSA calls Aegis Core proprietary while repo `LICENSE`
-is an unfilled MIT template — legal must reconcile intent + copyright holder
-before attribution/SBOM notices**; security contact/SLA/reviewer-gate owners
-unnamed; encrypted-traffic ceiling DOM-6 (no TLS-interception proposed).
+**licence intent now decided proprietary (2026-12-15) but repo `LICENSE`
+is still the unfilled MIT template with placeholder holder — replace with
+proprietary notice once holder legal name is finalized, before distribution/
+attribution**; security contact/SLA/reviewer-gate owners unnamed (TBD);
+encrypted-traffic ceiling DOM-6 (no TLS-interception proposed).
 
 ## 8. Verification procedure
 
@@ -95,3 +96,22 @@ restore tests all await stack/code/lab. Documentation never validates (DOM-4).
 **Proposed.** Accepted (paper) requires user/legal inputs in packet §8 +
 Architect/user approval (R4). Live auth wiring remains gated until RL05
 exit; security-validated additionally requires LT evidence + QA R5 sign-off.
+
+**User decisions recorded 2026-12-15** ("Initial Product Security
+Decisions"): both SMB + enterprise segments (SMB plug-and-play priority,
+enterprise-scalable design); login = local accounts + company IdP
+(Microsoft Entra ID / Google Workspace SSO), local accounts retained for
+standalone/emergency use; **offline operation required** — local auth and
+core protection must work without internet, cloud must not be mandatory;
+licence intent = **proprietary** for original code/Aegis Core/management/
+product-specific components (integrated OSS retain their licences);
+retention target **365 days** (90 days readily searchable primary, remainder
+protected archival, configurable by customer/storage/legal duties);
+exception authority = designated Security Administrator or Security
+Operations Lead, high-impact exceptions require explicit authorization +
+recorded justification + expiration + audit trail; breakglass held by
+primary + separately authorized backup administrator in a secure vault,
+access logged/reviewed, never hardcoded. Still TBD (packet §8): copyright
+holder legal name, security contact address, GitHub org/team, role titles/
+step-up/session values, cert provisioning + key custody names, feed/component
+licence texts, retention legal basis.

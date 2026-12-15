@@ -5,17 +5,18 @@ import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.TenantRecord;
 import com.freshstartaegis.core.domain.TenantState;
+import com.freshstartaegis.core.domain.TenantStore;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
- * In-memory tenant lifecycle (managed SOC / RL08 section 2; stub semantics until a persistent
- * tenant store exists).
+ * Tenant lifecycle (managed SOC / RL08 section 2): tenant records and appliance bindings live in
+ * the injected {@link TenantStore} (in-memory stub or durable, e.g. SQLite), so they survive a
+ * restart when a durable store is wired. The audit trail itself remains in memory only — audit
+ * persistence is a later ADR-0011 step.
  *
  * <p>Path enforced here: {@code ACTIVE -> SUSPENDED -> OFFBOARDING -> EXPORTED -> DELETED}, with
  * {@code OFFBOARDING} also reachable directly from {@code ACTIVE}. Illegal transitions raise {@link
@@ -44,26 +45,31 @@ public final class TenantService {
   private static final String MANAGE_ACTION = "tenant.manage";
 
   private final IdentityPort identityPort;
-  private final Map<String, TenantRecord> tenants = new LinkedHashMap<>();
-  private final Map<String, ApplianceBinding> bindings = new LinkedHashMap<>();
+  private final TenantStore tenantStore;
+  // The audit trail remains in memory only (a restart loses it); persisting it is a later
+  // ADR-0011 step, deliberately not part of the tenant store.
   private final List<AuditRecord> auditRecords = new ArrayList<>();
 
-  public TenantService(IdentityPort identityPort) {
+  public TenantService(IdentityPort identityPort, TenantStore tenantStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
+    if (tenantStore == null) {
+      throw new IllegalArgumentException("tenantStore must not be null");
+    }
     this.identityPort = identityPort;
+    this.tenantStore = tenantStore;
   }
 
   public TenantRecord createTenant(String tenantId, String displayName, String actor, Instant at) {
     requireAuthorized(actor, "CREATE_TENANT", tenantId, at, blankToNull(tenantId));
     requireNonBlank(tenantId, "tenantId");
     requireNonBlank(displayName, "displayName");
-    if (tenants.containsKey(tenantId)) {
+    if (tenantStore.findTenant(tenantId).isPresent()) {
       throw new IllegalArgumentException("duplicate tenantId");
     }
     TenantRecord created = new TenantRecord(tenantId, displayName, TenantState.ACTIVE, at, at);
-    tenants.put(tenantId, created);
+    tenantStore.saveTenant(created);
     addAudit(actor, "TENANT_CREATED", tenantId, at, null, tenantId);
     return created;
   }
@@ -105,7 +111,7 @@ public final class TenantService {
           "tenant must be OFFBOARDING for TENANT_EXPORTED: " + tenantId);
     }
     TenantRecord updated = current.withState(TenantState.EXPORTED, at);
-    tenants.put(tenantId, updated);
+    tenantStore.saveTenant(updated);
     addAudit(actor, "TENANT_EXPORTED", tenantId, at, manifestSha256, tenantId);
     return updated;
   }
@@ -130,11 +136,11 @@ public final class TenantService {
     if (tenant.state() != TenantState.ACTIVE) {
       throw new IllegalStateException("tenant must be ACTIVE to bind appliance: " + tenantId);
     }
-    if (bindings.containsKey(applianceId)) {
+    if (tenantStore.findBindingByApplianceId(applianceId).isPresent()) {
       throw new IllegalStateException("appliance already bound: " + applianceId);
     }
     ApplianceBinding binding = new ApplianceBinding(tenantId, applianceId, credentialRef, at);
-    bindings.put(applianceId, binding);
+    tenantStore.saveBinding(binding);
     addAudit(actor, "APPLIANCE_BOUND", applianceId, at, null, tenantId);
     return binding;
   }
@@ -143,10 +149,10 @@ public final class TenantService {
     requireAuthorized(
         actor, "REVOKE_APPLIANCE_BINDING", applianceId, at, tenantOfBinding(applianceId));
     requireNonBlank(applianceId, "applianceId");
-    ApplianceBinding removed = bindings.remove(applianceId);
-    if (removed == null) {
-      throw new IllegalArgumentException("unknown applianceId: " + applianceId);
-    }
+    ApplianceBinding removed =
+        tenantStore
+            .deleteBinding(applianceId)
+            .orElseThrow(() -> new IllegalArgumentException("unknown applianceId: " + applianceId));
     addAudit(actor, "APPLIANCE_UNBOUND", applianceId, at, null, removed.tenantId());
     return removed;
   }
@@ -160,12 +166,12 @@ public final class TenantService {
 
   /** Returns an unmodifiable copy of all tenant records, in creation order. */
   public List<TenantRecord> tenants() {
-    return List.copyOf(tenants.values());
+    return List.copyOf(tenantStore.findAllTenants());
   }
 
   /** Returns an unmodifiable copy of all appliance bindings, in binding order. */
   public List<ApplianceBinding> bindings() {
-    return List.copyOf(bindings.values());
+    return List.copyOf(tenantStore.findAllBindings());
   }
 
   public List<AuditRecord> auditTrail() {
@@ -187,7 +193,7 @@ public final class TenantService {
           "tenant must be " + allowedFrom + " for " + auditAction + ": " + tenantId);
     }
     TenantRecord updated = current.withState(next, at);
-    tenants.put(tenantId, updated);
+    tenantStore.saveTenant(updated);
     addAudit(actor, auditAction, tenantId, at, null, updated.tenantId());
     return updated;
   }
@@ -204,11 +210,9 @@ public final class TenantService {
 
   private TenantRecord requireTenant(String tenantId) {
     requireNonBlank(tenantId, "tenantId");
-    TenantRecord record = tenants.get(tenantId);
-    if (record == null) {
-      throw new IllegalArgumentException("unknown tenantId: " + tenantId);
-    }
-    return record;
+    return tenantStore
+        .findTenant(tenantId)
+        .orElseThrow(() -> new IllegalArgumentException("unknown tenantId: " + tenantId));
   }
 
   /**
@@ -218,8 +222,10 @@ public final class TenantService {
     if (applianceId == null) {
       return null;
     }
-    ApplianceBinding binding = bindings.get(applianceId);
-    return binding == null ? null : blankToNull(binding.tenantId());
+    return tenantStore
+        .findBindingByApplianceId(applianceId)
+        .map(binding -> blankToNull(binding.tenantId()))
+        .orElse(null);
   }
 
   private void addAudit(

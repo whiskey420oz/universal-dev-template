@@ -206,6 +206,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   impls (WAL, UNIQUE(tenant,event), seq ordering); OutboxService refactored onto
   the port, queue survives restart (close/reopen flush test), store failures
   after send propagate instead of miscounting. `./mvnw -B verify`: 271 tests pass.
+- SQLite tenant store (Task 41): domain TenantStore port (derived from service
+  map usage incl. atomic deleteBinding + findAll), InMemory + SQLite impls
+  (WAL, upsert PKs, rowid ordering); TenantService refactored with unchanged
+  signatures/audit, binding survives restart. `./mvnw -B verify`: 279 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

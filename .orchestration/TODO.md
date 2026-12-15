@@ -570,8 +570,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       identical audit/signatures, store failure after send propagates)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 271, Failures: 0, Spotless clean (JDK21 on D:);
       service restart-survival test green (enqueue→close→reopen→flush→SENT, payload intact)
+- [x] SQLite tenant store landed Task 41 (below)
 - [ ] NOT RUN: kill-9/corruption drills on outbox, cross-instance atomicity proof, audit persistence
       (audit remains in-memory), event+outbox single-txn wiring, RL06/RL07 (user HW/lab)
+
+## Task 41 — SQLite tenant store (branch `feat/sqlite-tenant-store`)
+
+- [x] domain TenantStore port (findTenant/saveTenant upsert, findBindingByApplianceId/saveBinding,
+      deleteBinding atomic remove, findAllTenants/findAllBindings insertion-ordered); InMemory +
+      SqliteTenantStore (WAL, synchronous FULL, TEXT PKs, rowid ordering); TenantService refactored
+      with identical signatures/validation/audit (audit still in-memory, documented)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 279, Failures: 0, Spotless clean (JDK21 on D:);
+      restart test green (bind, close, reopen, rebind still rejected with original binding intact)
+- [ ] NOT RUN: kill-9/corruption drills, cross-process atomicity, audit persistence (ADR-0011 step),
+      session/policy/enrolment/incident persistence, RL06/RL07 (user HW/lab)
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

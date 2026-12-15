@@ -59,6 +59,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   69 IDs consolidated into alias groups + Stages 0–10/G0–G9, threshold-freeze
   protocol, evidence manifest/integrity rules, §8 #1–12 traceability with gaps
   (#7/#10 carried open), reopen rules, minimal first lab session. All NOT RUN.
+- ADR-0008 (Proposed, conditional): Aegis Core stack — Go primary (static
+  signed Linux bundle), Rust flip trigger on proven team depth, Python/JVM
+  only on proven assets, C++ excluded for Core. No commands locked until
+  user answers team-skill/asset/hiring questions. FSA §4 has candidates only.
 
 <!--
 Sections: Added, Changed, Deprecated, Removed, Fixed, Security.

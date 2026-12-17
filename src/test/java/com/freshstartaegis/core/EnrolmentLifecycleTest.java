@@ -5,6 +5,7 @@ import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.EnrolmentRecord;
 import com.freshstartaegis.core.domain.EnrolmentState;
 import com.freshstartaegis.core.domain.IdentityPort;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEnrolmentStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.time.Instant;
@@ -37,7 +38,8 @@ class EnrolmentLifecycleTest {
   @Test
   void happyPathDiscoverToActiveIsAuditedInOrder() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
     service.beginEnrolment("ep-1", "admin", AT.plusSeconds(1));
     service.startEnrolment("ep-1", "admin", AT.plusSeconds(2));
@@ -64,7 +66,8 @@ class EnrolmentLifecycleTest {
   @Test
   void illegalSkipFromDiscoveredToActiveIsRejectedAndStateUnchanged() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     Assertions.assertThrows(
@@ -76,7 +79,8 @@ class EnrolmentLifecycleTest {
   @Test
   void duplicateDiscoverReturnsExistingRecordUnchanged() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     EnrolmentRecord first =
         service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
@@ -96,7 +100,8 @@ class EnrolmentLifecycleTest {
   @Test
   void deniedActorDiscoverIsRejectedAuditedAndStoresNothing() {
     EnrolmentService service =
-        new EnrolmentService(new StubIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new StubIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
 
     IllegalStateException thrown =
         Assertions.assertThrows(
@@ -116,7 +121,8 @@ class EnrolmentLifecycleTest {
   @Test
   void deniedActorTransitionLeavesStateUnchanged() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     Assertions.assertThrows(
@@ -132,7 +138,8 @@ class EnrolmentLifecycleTest {
   @Test
   void blankActorIsIllegalArgumentBeforeAuthorization() {
     EnrolmentService service =
-        new EnrolmentService(new StubIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new StubIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
@@ -145,7 +152,8 @@ class EnrolmentLifecycleTest {
   @Test
   void degradeThenHeartbeatRecoversToActive() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     activeEndpoint(service, "ep-1", AT);
 
     service.degrade("ep-1", "admin", AT.plusSeconds(10));
@@ -167,7 +175,8 @@ class EnrolmentLifecycleTest {
   @Test
   void activeToStaleThenDecommissionFromStale() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     activeEndpoint(service, "ep-1", AT);
 
     EnrolmentRecord stale = service.markStale("ep-1", "admin", AT.plusSeconds(10));
@@ -185,7 +194,8 @@ class EnrolmentLifecycleTest {
   @Test
   void revokeIsTerminalThenDecommissionFromRevoked() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     activeEndpoint(service, "ep-1", AT);
 
     EnrolmentRecord revoked = service.revoke("ep-1", "admin", AT.plusSeconds(10));
@@ -205,7 +215,8 @@ class EnrolmentLifecycleTest {
   @Test
   void rejectFromDiscoveredIsTerminal() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     EnrolmentRecord rejected = service.reject("ep-1", "admin", AT.plusSeconds(1));
@@ -220,7 +231,8 @@ class EnrolmentLifecycleTest {
   @Test
   void unknownEndpointAndBlankEndpointIdAreIllegalArgument() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
 
     Assertions.assertThrows(IllegalArgumentException.class, () -> service.get("missing"));
     Assertions.assertThrows(
@@ -237,7 +249,8 @@ class EnrolmentLifecycleTest {
   @Test
   void endpointsAndAuditTrailAreUnmodifiableCopies() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAdminIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAdminIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     activeEndpoint(service, "ep-1", AT);
 
     Assertions.assertThrows(

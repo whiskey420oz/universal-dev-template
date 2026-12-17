@@ -5,6 +5,7 @@ import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryPolicyStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.time.Instant;
@@ -17,7 +18,8 @@ class PolicyLifecycleTest {
   private static final Instant AT = Instant.parse("2026-12-15T00:00:00Z");
 
   private final PolicyLifecycleService service =
-      new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+      new PolicyLifecycleService(
+          new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
 
   /**
    * Selective fake for the denied-deploy scenario only: allows {@code admin}, denies everyone else.
@@ -161,7 +163,8 @@ class PolicyLifecycleTest {
   @Test
   void deniedActorCannotPropose() {
     PolicyLifecycleService deniedService =
-        new PolicyLifecycleService(new StubIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new StubIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
 
     IllegalStateException thrown =
         Assertions.assertThrows(
@@ -182,7 +185,8 @@ class PolicyLifecycleTest {
   @Test
   void deniedDeployLeavesStateApproved() {
     PolicyLifecycleService selectiveService =
-        new PolicyLifecycleService(new AdminOnlyIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AdminOnlyIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
     selectiveService.propose(draft("policy-1"), "admin", AT);
     selectiveService.review("policy-1", "admin", AT.plusSeconds(1));
     selectiveService.approve("policy-1", "admin", AT.plusSeconds(2));

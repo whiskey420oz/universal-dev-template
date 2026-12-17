@@ -2,8 +2,10 @@ package com.freshstartaegis.core.infrastructure.persistence;
 
 import com.freshstartaegis.core.AllowAllIdentityPort;
 import com.freshstartaegis.core.application.PolicyLifecycleService;
+import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryPolicyStore;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -17,8 +19,8 @@ import org.junit.jupiter.api.io.TempDir;
  * SQLite policy store: field round-trip keyed by {@code (tenantId, policyId, version)}, version
  * listing in insertion order across interleaved tenants/policies, upsert-in-place, fail-closed
  * null/blank lookups, deployed/rollback-target persistence, close/reopen persistence, and the
- * deployed policy plus rollback target surviving a {@code PolicyLifecycleService} restart (the
- * audit trail, in memory only, does not).
+ * deployed policy plus rollback target and the audit trail surviving a {@code
+ * PolicyLifecycleService} restart.
  */
 class SqlitePolicyStoreTest {
 
@@ -191,26 +193,32 @@ class SqlitePolicyStoreTest {
   @Test
   void deployedAndRollbackTargetSurviveServiceRestart() {
     Path dbFile = dir.resolve("nested/policies.db");
+    Path auditDbFile = dir.resolve("nested/policy-audit.db");
     SqlitePolicyStore firstStore = new SqlitePolicyStore(dbFile);
+    SqliteAuditStore firstAuditStore = new SqliteAuditStore(auditDbFile, "policy");
+    List<AuditRecord> trailBeforeRestart;
     try {
       PolicyLifecycleService firstService =
-          new PolicyLifecycleService(new AllowAllIdentityPort(), firstStore);
+          new PolicyLifecycleService(new AllowAllIdentityPort(), firstStore, firstAuditStore);
       approve(firstService, "policy-1", "1.0", 0);
       firstService.deploy("policy-1", "security-admin", AT.plusSeconds(3));
       // Second deploy: policy-1 is superseded and becomes the rollback target.
       approve(firstService, "policy-2", "2.0", 10);
       firstService.deploy("policy-2", "security-admin", AT.plusSeconds(13));
+      trailBeforeRestart = firstService.auditTrail();
     } finally {
       firstStore.close();
+      firstAuditStore.close();
     }
 
-    try (SqlitePolicyStore reopened = new SqlitePolicyStore(dbFile)) {
+    try (SqlitePolicyStore reopened = new SqlitePolicyStore(dbFile);
+        SqliteAuditStore reopenedAuditStore = new SqliteAuditStore(auditDbFile, "policy")) {
       PolicyLifecycleService secondService =
-          new PolicyLifecycleService(new AllowAllIdentityPort(), reopened);
+          new PolicyLifecycleService(new AllowAllIdentityPort(), reopened, reopenedAuditStore);
 
-      // The audit trail is in-memory only (a later ADR-0011 step): a fresh service starts empty,
-      // while the deployed policy and the rollback target come back from the durable store.
-      Assertions.assertTrue(secondService.auditTrail().isEmpty());
+      // The audit trail survived the restart intact, alongside the deployed policy and the
+      // rollback target from the durable policy store.
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
       Policy stillDeployed = secondService.deployedPolicy().orElseThrow();
       Assertions.assertEquals("policy-2", stillDeployed.policyId());
       Assertions.assertEquals("2.0", stillDeployed.version());
@@ -240,10 +248,17 @@ class SqlitePolicyStoreTest {
     Assertions.assertThrows(IllegalArgumentException.class, () -> new SqlitePolicyStore(null));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new PolicyLifecycleService(null, new InMemoryPolicyStore()));
+        () ->
+            new PolicyLifecycleService(null, new InMemoryPolicyStore(), new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new PolicyLifecycleService(new AllowAllIdentityPort(), null));
+        () ->
+            new PolicyLifecycleService(new AllowAllIdentityPort(), null, new InMemoryAuditStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new PolicyLifecycleService(
+                new AllowAllIdentityPort(), new InMemoryPolicyStore(), null));
   }
 
   private static void approve(

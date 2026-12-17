@@ -10,6 +10,7 @@ import com.freshstartaegis.core.domain.IncidentRecord;
 import com.freshstartaegis.core.domain.IncidentState;
 import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.PromotionResult;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryIncidentStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.time.Instant;
@@ -42,7 +43,8 @@ class IncidentServiceTest {
   @Test
   void happyChainCandidateToClosedIsAuditedInOrder() {
     IncidentService service =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     IncidentRecord candidate = createCandidate(service, "tenant-a", "flow-1");
 
     Assertions.assertEquals("inc-1", candidate.incidentId());
@@ -95,7 +97,8 @@ class IncidentServiceTest {
   @Test
   void dismissAndUnresolvedBranches() {
     IncidentService service =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     IncidentRecord dismissed = createCandidate(service, "tenant-a", "flow-dismiss");
     IncidentRecord unresolved = createCandidate(service, "tenant-a", "flow-unresolved");
 
@@ -117,7 +120,8 @@ class IncidentServiceTest {
   @Test
   void crossTenantConstituentRejectedAtCreateAndNothingStored() {
     IncidentService service =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     CorrelationGroup group =
         new CorrelationGroup(
             "flow-1", List.of(event("evt-1", "tenant-a"), event("evt-2", "tenant-b")));
@@ -136,7 +140,8 @@ class IncidentServiceTest {
   @Test
   void deniedActorCreateIsRejectedAuditedAndStoresNothing() {
     IncidentService service =
-        new IncidentService(new StubIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new StubIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     CorrelationGroup group = new CorrelationGroup("flow-1", List.of(event("evt-1", "tenant-a")));
     PromotionResult promo = new PromotionService().promote(group);
 
@@ -158,7 +163,8 @@ class IncidentServiceTest {
   @Test
   void deniedConfirmLeavesStateTriagedAndAuditsAuthDenied() {
     IncidentService service =
-        new IncidentService(new TriageOnlyIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new TriageOnlyIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     IncidentRecord candidate = createCandidate(service, "tenant-a", "flow-1");
     service.triage(candidate.incidentId(), "analyst", AT.plusSeconds(1));
 
@@ -180,7 +186,8 @@ class IncidentServiceTest {
   @Test
   void illegalSkipCandidateToConfirmIsRejectedAndStateUnchanged() {
     IncidentService service =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     IncidentRecord candidate = createCandidate(service, "tenant-a", "flow-1");
 
     Assertions.assertThrows(
@@ -194,7 +201,8 @@ class IncidentServiceTest {
   @Test
   void scopedGetAndIncidentsFilterByTenant() {
     IncidentService service =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     IncidentRecord tenantA = createCandidate(service, "tenant-a", "flow-a");
     IncidentRecord tenantB = createCandidate(service, "tenant-b", "flow-b");
 
@@ -214,7 +222,8 @@ class IncidentServiceTest {
   @Test
   void emptyGroupCreateIsIllegalArgument() {
     IncidentService service =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     CorrelationGroup group = new CorrelationGroup("flow-empty", List.of());
     PromotionResult promo =
         new PromotionResult("flow-empty", Disposition.UNRESOLVED, List.of("EMPTY_GROUP"));
@@ -228,7 +237,8 @@ class IncidentServiceTest {
   @Test
   void blankTenantCreateIsIllegalArgument() {
     IncidentService service =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     CorrelationGroup group = new CorrelationGroup("flow-1", List.of(event("evt-1", "tenant-a")));
     PromotionResult promo = new PromotionService().promote(group);
 
@@ -244,7 +254,8 @@ class IncidentServiceTest {
   @Test
   void blankActorCreateIsIllegalArgumentBeforeAuthorization() {
     IncidentService service =
-        new IncidentService(new StubIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new StubIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     CorrelationGroup group = new CorrelationGroup("flow-1", List.of(event("evt-1", "tenant-a")));
     PromotionResult promo = new PromotionService().promote(group);
 

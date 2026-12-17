@@ -5,6 +5,7 @@ import com.freshstartaegis.core.domain.ApplianceBinding;
 import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.TenantRecord;
 import com.freshstartaegis.core.domain.TenantState;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryTenantStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.time.Instant;
@@ -25,7 +26,8 @@ class TenantLifecycleTest {
   @Test
   void happyPathCreateBindSuspendOffboardExportDeleteIsAuditedInOrder() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
 
     TenantRecord created = service.createTenant("tenant-a", "Tenant A", "admin", AT);
     Assertions.assertEquals(TenantState.ACTIVE, created.state());
@@ -80,7 +82,8 @@ class TenantLifecycleTest {
   @Test
   void duplicateTenantIdIsIllegalArgument() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
     service.createTenant("tenant-a", "Tenant A", "admin", AT);
 
     IllegalArgumentException thrown =
@@ -97,7 +100,8 @@ class TenantLifecycleTest {
   @Test
   void bindingSameApplianceToSecondTenantIsIllegalState() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
     service.createTenant("tenant-a", "Tenant A", "admin", AT);
     service.createTenant("tenant-b", "Tenant B", "admin", AT.plusSeconds(1));
     service.bindAppliance("tenant-a", "ap-1", "vault/ap-1", "admin", AT.plusSeconds(2));
@@ -113,7 +117,8 @@ class TenantLifecycleTest {
   @Test
   void bindingToSuspendedTenantIsIllegalState() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
     service.createTenant("tenant-a", "Tenant A", "admin", AT);
     service.suspend("tenant-a", "admin", AT.plusSeconds(1));
 
@@ -127,7 +132,8 @@ class TenantLifecycleTest {
   @Test
   void revokeBindingThenRebindOtherTenantWorks() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
     service.createTenant("tenant-a", "Tenant A", "admin", AT);
     service.createTenant("tenant-b", "Tenant B", "admin", AT.plusSeconds(1));
     ApplianceBinding bound =
@@ -150,7 +156,9 @@ class TenantLifecycleTest {
 
   @Test
   void deniedCreateIsRejectedAndAuditedWithAttemptedTenant() {
-    TenantService service = new TenantService(new StubIdentityPort(), new InMemoryTenantStore());
+    TenantService service =
+        new TenantService(
+            new StubIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
 
     IllegalStateException thrown =
         Assertions.assertThrows(
@@ -171,7 +179,9 @@ class TenantLifecycleTest {
 
   @Test
   void blankActorIsIllegalArgumentBeforeAuthorizationAndWritesNoAudit() {
-    TenantService service = new TenantService(new StubIdentityPort(), new InMemoryTenantStore());
+    TenantService service =
+        new TenantService(
+            new StubIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
@@ -184,7 +194,8 @@ class TenantLifecycleTest {
   @Test
   void deleteActiveDirectlyAndExportWithoutOffboardingAreIllegalState() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
     service.createTenant("tenant-a", "Tenant A", "admin", AT);
 
     Assertions.assertThrows(
@@ -201,7 +212,8 @@ class TenantLifecycleTest {
   @Test
   void blankFieldsAreIllegalArgument() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class, () -> service.createTenant(" ", "Tenant A", "admin", AT));
@@ -229,7 +241,8 @@ class TenantLifecycleTest {
   @Test
   void unknownTenantAndApplianceIdsAreIllegalArgument() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
     service.createTenant("tenant-a", "Tenant A", "admin", AT);
 
     Assertions.assertThrows(IllegalArgumentException.class, () -> service.getTenant("missing"));
@@ -247,7 +260,8 @@ class TenantLifecycleTest {
   @Test
   void tenantsBindingsAndAuditTrailAreUnmodifiableCopies() {
     TenantService service =
-        new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore());
+        new TenantService(
+            new AllowAllIdentityPort(), new InMemoryTenantStore(), new InMemoryAuditStore());
     service.createTenant("tenant-a", "Tenant A", "admin", AT);
     service.bindAppliance("tenant-a", "ap-1", "vault/ap-1", "admin", AT.plusSeconds(1));
 
@@ -273,11 +287,15 @@ class TenantLifecycleTest {
   @Test
   void constructorRejectsNullIdentityPortAndNullTenantStore() {
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> new TenantService(null, new InMemoryTenantStore()));
+        IllegalArgumentException.class,
+        () -> new TenantService(null, new InMemoryTenantStore(), new InMemoryAuditStore()));
     IllegalArgumentException thrown =
         Assertions.assertThrows(
             IllegalArgumentException.class,
-            () -> new TenantService(new AllowAllIdentityPort(), null));
+            () -> new TenantService(new AllowAllIdentityPort(), null, new InMemoryAuditStore()));
     Assertions.assertEquals("tenantStore must not be null", thrown.getMessage());
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> new TenantService(new AllowAllIdentityPort(), new InMemoryTenantStore(), null));
   }
 }

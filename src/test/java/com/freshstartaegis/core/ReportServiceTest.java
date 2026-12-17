@@ -12,6 +12,7 @@ import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.PromotionResult;
 import com.freshstartaegis.core.domain.ReportKind;
 import com.freshstartaegis.core.domain.TenantReport;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryIncidentStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
@@ -63,7 +64,9 @@ class ReportServiceTest {
         new ReportService(
             new AllowAllIdentityPort(),
             repository,
-            new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore()));
+            new IncidentService(
+                new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore()),
+            new InMemoryAuditStore());
 
     TenantReport report = service.generate(ReportKind.POSTURE, "tenant-a", "analyst", AT);
 
@@ -114,9 +117,12 @@ class ReportServiceTest {
   void incidentSummaryListsSeededIncident() {
     InMemoryEventRepository repository = new InMemoryEventRepository();
     IncidentService incidents =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     createIncident(incidents, repository, "tenant-a", "flow-a", "a");
-    ReportService service = new ReportService(new AllowAllIdentityPort(), repository, incidents);
+    ReportService service =
+        new ReportService(
+            new AllowAllIdentityPort(), repository, incidents, new InMemoryAuditStore());
 
     TenantReport report = service.generate(ReportKind.INCIDENT_SUMMARY, "tenant-a", "analyst", AT);
 
@@ -143,11 +149,14 @@ class ReportServiceTest {
     repository.save(event("b1", "tenant-b", Disposition.DETECTED));
     repository.save(event("b2", "tenant-b", Disposition.ALLOWED));
     IncidentService incidents =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
     createIncident(incidents, null, "tenant-a", "flow-a", "a");
     IncidentRecord tenantBIncident = createIncident(incidents, null, "tenant-b", "flow-b", "b");
     incidents.triage(tenantBIncident.incidentId(), "analyst", AT.plusSeconds(1));
-    ReportService service = new ReportService(new AllowAllIdentityPort(), repository, incidents);
+    ReportService service =
+        new ReportService(
+            new AllowAllIdentityPort(), repository, incidents, new InMemoryAuditStore());
 
     TenantReport posture = service.generate(ReportKind.POSTURE, "tenant-b", "analyst", AT);
 
@@ -198,7 +207,9 @@ class ReportServiceTest {
         new ReportService(
             identityPort,
             new InMemoryEventRepository(),
-            new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore()));
+            new IncidentService(
+                new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore()),
+            new InMemoryAuditStore());
 
     IllegalStateException thrown =
         Assertions.assertThrows(
@@ -231,7 +242,9 @@ class ReportServiceTest {
         new ReportService(
             new AllowAllIdentityPort(),
             repository,
-            new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore()));
+            new IncidentService(
+                new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore()),
+            new InMemoryAuditStore());
 
     TenantReport first = service.generate(ReportKind.POSTURE, "tenant-a", "analyst", AT);
     TenantReport second =
@@ -252,7 +265,9 @@ class ReportServiceTest {
         new ReportService(
             new AllowAllIdentityPort(),
             new InMemoryEventRepository(),
-            new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore()));
+            new IncidentService(
+                new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore()),
+            new InMemoryAuditStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
@@ -275,7 +290,9 @@ class ReportServiceTest {
         new ReportService(
             new StubIdentityPort(),
             new InMemoryEventRepository(),
-            new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore()));
+            new IncidentService(
+                new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore()),
+            new InMemoryAuditStore());
     Assertions.assertThrows(
         IllegalArgumentException.class,
         () -> deniedService.generate(ReportKind.POSTURE, "tenant-a", " ", AT));
@@ -286,16 +303,25 @@ class ReportServiceTest {
   void nullConstructorArgumentsAreRejected() {
     InMemoryEventRepository repository = new InMemoryEventRepository();
     IncidentService incidents =
-        new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore());
+        new IncidentService(
+            new AllowAllIdentityPort(), new InMemoryIncidentStore(), new InMemoryAuditStore());
 
     Assertions.assertThrows(
-        IllegalArgumentException.class, () -> new ReportService(null, repository, incidents));
+        IllegalArgumentException.class,
+        () -> new ReportService(null, repository, incidents, new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ReportService(new AllowAllIdentityPort(), null, incidents));
+        () ->
+            new ReportService(
+                new AllowAllIdentityPort(), null, incidents, new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ReportService(new AllowAllIdentityPort(), repository, null));
+        () ->
+            new ReportService(
+                new AllowAllIdentityPort(), repository, null, new InMemoryAuditStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> new ReportService(new AllowAllIdentityPort(), repository, incidents, null));
   }
 
   private static void seedTenantAPostureEvents(InMemoryEventRepository repository) {

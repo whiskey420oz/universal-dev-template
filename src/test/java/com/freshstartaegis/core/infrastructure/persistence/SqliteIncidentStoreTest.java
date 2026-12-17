@@ -3,12 +3,14 @@ package com.freshstartaegis.core.infrastructure.persistence;
 import com.freshstartaegis.core.AllowAllIdentityPort;
 import com.freshstartaegis.core.application.IncidentService;
 import com.freshstartaegis.core.application.PromotionService;
+import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.CorrelationGroup;
 import com.freshstartaegis.core.domain.Disposition;
 import com.freshstartaegis.core.domain.IncidentRecord;
 import com.freshstartaegis.core.domain.IncidentState;
 import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.PromotionResult;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryIncidentStore;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -22,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * preserved losslessly, in order, including ids containing commas and empty lists), upsert
  * replacing constituents/reasons exactly with no stale rows, tenant isolation, fail-closed
  * null/blank lookups, close/reopen persistence, and incident state plus the generated-id sequence
- * surviving a service restart (the audit trail, in memory only, does not).
+ * and the audit trail surviving a service restart.
  */
 class SqliteIncidentStoreTest {
 
@@ -205,31 +207,40 @@ class SqliteIncidentStoreTest {
   @Test
   void incidentAndTransitionsSurviveServiceRestartAndIdCounterContinues() {
     Path dbFile = dir.resolve("nested/incidents.db");
+    Path auditDbFile = dir.resolve("nested/incident-audit.db");
     SqliteIncidentStore firstStore = new SqliteIncidentStore(dbFile);
+    SqliteAuditStore firstAuditStore = new SqliteAuditStore(auditDbFile, "incident");
     IncidentRecord candidate;
     IncidentRecord triaged;
+    List<AuditRecord> trailBeforeRestart;
     try {
-      IncidentService firstService = new IncidentService(new AllowAllIdentityPort(), firstStore);
+      IncidentService firstService =
+          new IncidentService(new AllowAllIdentityPort(), firstStore, firstAuditStore);
       candidate = createCandidate(firstService, "flow-1", "evt-1", "evt-2");
       Assertions.assertEquals("inc-1", candidate.incidentId());
       Assertions.assertEquals(List.of("evt-1", "evt-2"), candidate.constituentEventIds());
       triaged = firstService.triage(candidate.incidentId(), "analyst", AT.plusSeconds(1));
+      trailBeforeRestart = firstService.auditTrail();
     } finally {
       firstStore.close();
+      firstAuditStore.close();
     }
 
     SqliteIncidentStore secondStore = new SqliteIncidentStore(dbFile);
+    SqliteAuditStore secondAuditStore = new SqliteAuditStore(auditDbFile, "incident");
     IncidentRecord confirmed;
     IncidentRecord secondCandidate;
+    List<AuditRecord> trailAfterSecondPhase;
     try {
-      IncidentService secondService = new IncidentService(new AllowAllIdentityPort(), secondStore);
+      IncidentService secondService =
+          new IncidentService(new AllowAllIdentityPort(), secondStore, secondAuditStore);
 
-      // The transitioned record comes back from the durable store, constituents intact; the
-      // audit trail is in memory only.
+      // The transitioned record comes back from the durable store, constituents intact, and the
+      // audit trail survived the restart intact.
       Assertions.assertEquals(triaged, secondService.get("inc-1", "tenant-a"));
       Assertions.assertEquals(
           List.of("evt-1", "evt-2"), secondService.get("inc-1", "tenant-a").constituentEventIds());
-      Assertions.assertTrue(secondService.auditTrail().isEmpty());
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
 
       // Tenant-scoped lookup fails closed across the restart: a cross-tenant id and an unknown
       // id are indistinguishable.
@@ -252,14 +263,20 @@ class SqliteIncidentStoreTest {
       Assertions.assertNotEquals(candidate.incidentId(), secondCandidate.incidentId());
       Assertions.assertEquals(
           List.of(confirmed, secondCandidate), secondService.incidents("tenant-a"));
+      trailAfterSecondPhase = secondService.auditTrail();
     } finally {
       secondStore.close();
+      secondAuditStore.close();
     }
 
-    try (SqliteIncidentStore reopened = new SqliteIncidentStore(dbFile)) {
-      IncidentService thirdService = new IncidentService(new AllowAllIdentityPort(), reopened);
+    try (SqliteIncidentStore reopened = new SqliteIncidentStore(dbFile);
+        SqliteAuditStore reopenedAuditStore = new SqliteAuditStore(auditDbFile, "incident")) {
+      IncidentService thirdService =
+          new IncidentService(new AllowAllIdentityPort(), reopened, reopenedAuditStore);
 
-      // The post-restart transition and creation both persisted.
+      // The post-restart transition and creation both persisted, and the trail kept appending to
+      // the same durable history across the second restart.
+      Assertions.assertEquals(trailAfterSecondPhase, thirdService.auditTrail());
       Assertions.assertEquals(confirmed, thirdService.get("inc-1", "tenant-a"));
       Assertions.assertEquals(
           List.of("evt-1", "evt-2"), thirdService.get("inc-1", "tenant-a").constituentEventIds());
@@ -281,10 +298,13 @@ class SqliteIncidentStoreTest {
     Assertions.assertThrows(IllegalArgumentException.class, () -> new SqliteIncidentStore(null));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new IncidentService(null, new InMemoryIncidentStore()));
+        () -> new IncidentService(null, new InMemoryIncidentStore(), new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new IncidentService(new AllowAllIdentityPort(), null));
+        () -> new IncidentService(new AllowAllIdentityPort(), null, new InMemoryAuditStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> new IncidentService(new AllowAllIdentityPort(), new InMemoryIncidentStore(), null));
   }
 
   private static IncidentRecord maximalRecord() {

@@ -36,8 +36,8 @@ import java.util.Optional;
  * its composite key) without changing its position. Lookups are exact: components are matched
  * as-is, with no trimming or normalization, and a null/blank component matches nothing
  * (fail-closed; in particular a null/blank tenant id yields empty results). The audit trail is not
- * part of this port: it remains in memory in {@code PolicyLifecycleService} (audit persistence is a
- * later ADR-0011 step).
+ * part of this port: it lives in the {@code AuditStore} injected into {@code
+ * PolicyLifecycleService}.
  *
  * <p>Callers depend only on this interface, never on a concrete implementation.
  */

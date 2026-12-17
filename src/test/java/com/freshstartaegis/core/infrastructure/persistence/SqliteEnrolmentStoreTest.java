@@ -2,8 +2,10 @@ package com.freshstartaegis.core.infrastructure.persistence;
 
 import com.freshstartaegis.core.AllowAllIdentityPort;
 import com.freshstartaegis.core.application.EnrolmentService;
+import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.EnrolmentRecord;
 import com.freshstartaegis.core.domain.EnrolmentState;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEnrolmentStore;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -16,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * SQLite enrolment store: field round-trip keyed by endpoint id alone, upsert-in-place (the
  * heartbeat save), insertion-ordered tenant/all listings, fail-closed null/blank lookups,
  * close/reopen persistence, idempotent discovery across a service restart, and lifecycle plus
- * heartbeat state surviving a service restart (the audit trail, in memory only, does not).
+ * heartbeat state and the audit trail surviving a service restart.
  */
 class SqliteEnrolmentStoreTest {
 
@@ -142,22 +144,30 @@ class SqliteEnrolmentStoreTest {
   @Test
   void idempotentDiscoverySurvivesServiceRestart() {
     Path dbFile = dir.resolve("nested/enrolments.db");
+    Path auditDbFile = dir.resolve("nested/enrolment-audit.db");
     SqliteEnrolmentStore firstStore = new SqliteEnrolmentStore(dbFile);
+    SqliteAuditStore firstAuditStore = new SqliteAuditStore(auditDbFile, "enrolment");
     EnrolmentRecord discovered;
+    List<AuditRecord> trailBeforeRestart;
     try {
-      EnrolmentService firstService = new EnrolmentService(new AllowAllIdentityPort(), firstStore);
+      EnrolmentService firstService =
+          new EnrolmentService(new AllowAllIdentityPort(), firstStore, firstAuditStore);
       discovered =
           firstService.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
+      trailBeforeRestart = firstService.auditTrail();
     } finally {
       firstStore.close();
+      firstAuditStore.close();
     }
 
-    try (SqliteEnrolmentStore reopened = new SqliteEnrolmentStore(dbFile)) {
-      EnrolmentService secondService = new EnrolmentService(new AllowAllIdentityPort(), reopened);
+    try (SqliteEnrolmentStore reopened = new SqliteEnrolmentStore(dbFile);
+        SqliteAuditStore reopenedAuditStore = new SqliteAuditStore(auditDbFile, "enrolment")) {
+      EnrolmentService secondService =
+          new EnrolmentService(new AllowAllIdentityPort(), reopened, reopenedAuditStore);
 
-      // The record comes back from the durable store; the audit trail is in memory only.
+      // The record and the audit trail both come back from the durable stores.
       Assertions.assertEquals(discovered, secondService.get("ep-1", "tenant-a"));
-      Assertions.assertTrue(secondService.auditTrail().isEmpty());
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
 
       // Re-discovery is idempotent across the restart: the stored record is returned unchanged
       // (no overwrite, no second DISCOVER audit), even with different agent/credential details.
@@ -168,7 +178,8 @@ class SqliteEnrolmentStoreTest {
       Assertions.assertEquals("agent-1", again.agentName());
       Assertions.assertEquals("vault/agent-1", again.credentialRef());
       Assertions.assertEquals(1, secondService.endpoints().size());
-      Assertions.assertTrue(secondService.auditTrail().isEmpty());
+      // Still exactly the original DISCOVER record: re-discovery wrote no second audit.
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
 
       // Endpoint ids are globally keyed as-is: re-discovery under another tenant still returns
       // the tenant-a record unchanged, and tenant-scoped lookups fail closed for tenant-b.
@@ -195,39 +206,52 @@ class SqliteEnrolmentStoreTest {
   @Test
   void lifecycleTransitionAndHeartbeatSurviveServiceRestart() {
     Path dbFile = dir.resolve("enrolments.db");
+    Path auditDbFile = dir.resolve("enrolment-audit.db");
     SqliteEnrolmentStore firstStore = new SqliteEnrolmentStore(dbFile);
+    SqliteAuditStore firstAuditStore = new SqliteAuditStore(auditDbFile, "enrolment");
+    List<AuditRecord> trailBeforeRestart;
     try {
-      EnrolmentService firstService = new EnrolmentService(new AllowAllIdentityPort(), firstStore);
+      EnrolmentService firstService =
+          new EnrolmentService(new AllowAllIdentityPort(), firstStore, firstAuditStore);
       activeEndpoint(firstService, "ep-1", AT);
       firstService.degrade("ep-1", "admin", AT.plusSeconds(10));
+      trailBeforeRestart = firstService.auditTrail();
     } finally {
       firstStore.close();
+      firstAuditStore.close();
     }
 
     SqliteEnrolmentStore secondStore = new SqliteEnrolmentStore(dbFile);
+    SqliteAuditStore secondAuditStore = new SqliteAuditStore(auditDbFile, "enrolment");
+    List<AuditRecord> trailAfterHeartbeat;
     try {
       EnrolmentService secondService =
-          new EnrolmentService(new AllowAllIdentityPort(), secondStore);
+          new EnrolmentService(new AllowAllIdentityPort(), secondStore, secondAuditStore);
 
-      // The DEGRADED transition persisted (with the lastSeenAt markActive recorded); the audit
-      // trail did not.
+      // The DEGRADED transition persisted (with the lastSeenAt markActive recorded), and so did
+      // the audit trail.
       EnrolmentRecord degraded = secondService.get("ep-1", "tenant-a");
       Assertions.assertEquals(EnrolmentState.DEGRADED, degraded.state());
       Assertions.assertEquals(AT.plusSeconds(5), degraded.lastSeenAt());
-      Assertions.assertTrue(secondService.auditTrail().isEmpty());
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
 
       // The lifecycle continues after the restart: heartbeat recovers DEGRADED to ACTIVE.
       EnrolmentRecord recovered = secondService.heartbeat("ep-1", "admin", AT.plusSeconds(20));
       Assertions.assertEquals(EnrolmentState.ACTIVE, recovered.state());
       Assertions.assertEquals(AT.plusSeconds(20), recovered.lastSeenAt());
+      trailAfterHeartbeat = secondService.auditTrail();
     } finally {
       secondStore.close();
+      secondAuditStore.close();
     }
 
-    try (SqliteEnrolmentStore reopened = new SqliteEnrolmentStore(dbFile)) {
-      EnrolmentService thirdService = new EnrolmentService(new AllowAllIdentityPort(), reopened);
+    try (SqliteEnrolmentStore reopened = new SqliteEnrolmentStore(dbFile);
+        SqliteAuditStore reopenedAuditStore = new SqliteAuditStore(auditDbFile, "enrolment")) {
+      EnrolmentService thirdService =
+          new EnrolmentService(new AllowAllIdentityPort(), reopened, reopenedAuditStore);
 
-      // The heartbeat also persisted.
+      // The heartbeat also persisted, with its HEARTBEAT audit appended to the same trail.
+      Assertions.assertEquals(trailAfterHeartbeat, thirdService.auditTrail());
       EnrolmentRecord persisted = thirdService.get("ep-1");
       Assertions.assertEquals(EnrolmentState.ACTIVE, persisted.state());
       Assertions.assertEquals(AT.plusSeconds(20), persisted.lastSeenAt());
@@ -242,10 +266,13 @@ class SqliteEnrolmentStoreTest {
     Assertions.assertThrows(IllegalArgumentException.class, () -> new SqliteEnrolmentStore(null));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new EnrolmentService(null, new InMemoryEnrolmentStore()));
+        () -> new EnrolmentService(null, new InMemoryEnrolmentStore(), new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new EnrolmentService(new AllowAllIdentityPort(), null));
+        () -> new EnrolmentService(new AllowAllIdentityPort(), null, new InMemoryAuditStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> new EnrolmentService(new AllowAllIdentityPort(), new InMemoryEnrolmentStore(), null));
   }
 
   private static EnrolmentRecord maximalRecord() {

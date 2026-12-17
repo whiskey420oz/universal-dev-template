@@ -3,6 +3,7 @@ package com.freshstartaegis.core.infrastructure.persistence;
 import com.freshstartaegis.core.AllowAllIdentityPort;
 import com.freshstartaegis.core.application.TenantService;
 import com.freshstartaegis.core.domain.ApplianceBinding;
+import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.TenantRecord;
 import com.freshstartaegis.core.domain.TenantState;
 import java.nio.file.Path;
@@ -157,26 +158,34 @@ class SqliteTenantStoreTest {
   @Test
   void bindingSurvivesServiceRestartAndStaysEnforced() {
     Path dbFile = dir.resolve("nested/tenants.db");
+    Path auditDbFile = dir.resolve("nested/tenant-audit.db");
     TenantRecord createdA;
     TenantRecord createdB;
     ApplianceBinding binding;
+    List<AuditRecord> trailBeforeRestart;
     SqliteTenantStore firstStore = new SqliteTenantStore(dbFile);
+    SqliteAuditStore firstAuditStore = new SqliteAuditStore(auditDbFile, "tenant");
     try {
-      TenantService firstService = new TenantService(new AllowAllIdentityPort(), firstStore);
+      TenantService firstService =
+          new TenantService(new AllowAllIdentityPort(), firstStore, firstAuditStore);
       createdA = firstService.createTenant("tenant-a", "Tenant A", "admin", AT);
       createdB = firstService.createTenant("tenant-b", "Tenant B", "admin", AT.plusSeconds(1));
       binding =
           firstService.bindAppliance("tenant-a", "ap-1", "vault/ap-1", "admin", AT.plusSeconds(2));
+      trailBeforeRestart = firstService.auditTrail();
     } finally {
       firstStore.close();
+      firstAuditStore.close();
     }
 
-    try (SqliteTenantStore reopened = new SqliteTenantStore(dbFile)) {
-      TenantService secondService = new TenantService(new AllowAllIdentityPort(), reopened);
+    try (SqliteTenantStore reopened = new SqliteTenantStore(dbFile);
+        SqliteAuditStore reopenedAuditStore = new SqliteAuditStore(auditDbFile, "tenant")) {
+      TenantService secondService =
+          new TenantService(new AllowAllIdentityPort(), reopened, reopenedAuditStore);
 
-      // The audit trail is in-memory only (a later ADR-0011 step): a fresh service starts empty,
-      // while the tenants and the binding come back from the durable store.
-      Assertions.assertTrue(secondService.auditTrail().isEmpty());
+      // The audit trail survived the restart intact, alongside the tenants and the binding from
+      // the durable store.
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
       Assertions.assertEquals(createdA, secondService.getTenant("tenant-a"));
       Assertions.assertEquals(List.of(createdA, createdB), secondService.tenants());
       Assertions.assertEquals(List.of(binding), secondService.bindings());

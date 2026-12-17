@@ -641,7 +641,21 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       stub semantics made durable; crash mid-poll leaves RUNNING — documented)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 316, Failures: 0, Spotless clean (JDK21 on D:);
       restart tests green (COMPLETED+result and QUEUED intact, dedup/conflict after restart, next id scan-3)
-- [ ] NOT RUN: kill-9 drills, consolidated audit persistence (final ADR-0011 piece), RL06/RL07
+- [x] SQLite audit store landed Task 47 (below) — ADR-0010/0011 persistence sequence complete
+- [ ] NOT RUN: kill-9/corruption drills, union audit read, quarantine persistence, RL06/RL07
+
+## Task 47 — SQLite audit store (branch `feat/sqlite-audit-store`)
+
+- [x] domain AuditStore append-only port (append/findAll/count; NO update/delete — D5 immutability);
+      InMemory + SqliteAuditStore(Path, namespace) with allowlisted audit_<namespace> tables so one
+      DB file hosts disjoint per-service trails (no action-name heuristics; future UNION consolidation
+      documented, not built); 8 services migrated (Policy, Enrolment, Incident, Tenant, Report, Outbox,
+      ExposureScan, SignedPolicyPull) with byte-identical auditTrail() behavior; ReportService report-id
+      sequence seeded from auditStore.count() (gaps possible after denied audits; never restarts at 1)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 325, Failures: 0, Spotless clean (JDK21 on D:);
+      prior "audit empty after restart" assertions replaced with trail-survives-restart equality
+- [ ] NOT RUN: kill-9/corruption drills on any store, cross-process atomicity, Main production wiring
+      selection (still in-memory audit + temp events DB), Postgres/OpenSearch impls, RL06/RL07
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

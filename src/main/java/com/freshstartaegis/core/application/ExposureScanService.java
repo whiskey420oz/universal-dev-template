@@ -1,6 +1,7 @@
 package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.ScanJob;
 import com.freshstartaegis.core.domain.ScanJobState;
@@ -8,7 +9,6 @@ import com.freshstartaegis.core.domain.ScanJobStore;
 import com.freshstartaegis.core.domain.ScanKind;
 import com.freshstartaegis.core.domain.ScanRunnerPort;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -64,8 +64,9 @@ import java.util.Optional;
  * POLL}/{@code CANCEL} audits carry the existing job's tenant when known, else {@code null}. The
  * idempotency match now also requires the same tenant: resubmitting a key under a different tenant
  * is an idempotency-key conflict rather than returning another tenant's job. Scan-job records are
- * backed by a {@link ScanJobStore}; the audit trail remains in memory only (a restart loses it;
- * audit persistence is a later ADR-0011 step).
+ * backed by a {@link ScanJobStore}; the audit trail lives in the injected {@link AuditStore} (this
+ * service's own disjoint instance), so it likewise survives a restart when a durable audit store is
+ * wired.
  */
 public final class ExposureScanService {
 
@@ -74,13 +75,14 @@ public final class ExposureScanService {
   private final IdentityPort identityPort;
   private final ScanRunnerPort scanRunnerPort;
   private final ScanJobStore scanJobStore;
-  // The audit trail remains in memory only (a restart loses it); persisting it is a later
-  // ADR-0011 step, deliberately not part of the scan job store.
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
   private int nextSequence;
 
   public ExposureScanService(
-      IdentityPort identityPort, ScanRunnerPort scanRunnerPort, ScanJobStore scanJobStore) {
+      IdentityPort identityPort,
+      ScanRunnerPort scanRunnerPort,
+      ScanJobStore scanJobStore,
+      AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
@@ -90,9 +92,13 @@ public final class ExposureScanService {
     if (scanJobStore == null) {
       throw new IllegalArgumentException("scanJobStore must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.scanRunnerPort = scanRunnerPort;
     this.scanJobStore = scanJobStore;
+    this.auditStore = auditStore;
     // Jobs are never deleted from the store, so seeding from the stored count keeps the
     // generated "scan-<n>" ids unique across a restart over a durable store.
     this.nextSequence = scanJobStore.countAll();
@@ -184,7 +190,7 @@ public final class ExposureScanService {
   }
 
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private void requireAuthorized(
@@ -205,7 +211,7 @@ public final class ExposureScanService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   /** Tenant of the stored job, or {@code null} when unknown (for denied audits). */

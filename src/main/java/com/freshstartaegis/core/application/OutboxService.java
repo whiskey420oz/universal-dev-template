@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.FlushStats;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.NormalizedEvent;
@@ -12,7 +13,6 @@ import com.freshstartaegis.core.domain.OutboxState;
 import com.freshstartaegis.core.domain.OutboxStore;
 import com.freshstartaegis.core.infrastructure.adapters.http.HttpTransport;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -68,7 +68,8 @@ import java.util.Optional;
  * walks the tenant's queued records in insertion order). The passive lookups {@link #get(String)},
  * {@link #pending(String)}, {@link #deadLetters()} and {@link #auditTrail()} are not gated,
  * consistent with the other lifecycle services; {@code pending} fails closed (a null/blank tenant
- * matches nothing). The audit trail itself remains in memory only.
+ * matches nothing). The audit trail lives in the injected {@link AuditStore} (this service's own
+ * disjoint instance), so it likewise survives a restart when a durable audit store is wired.
  */
 public final class OutboxService {
 
@@ -81,11 +82,14 @@ public final class OutboxService {
   private final IdentityPort identityPort;
   private final HttpTransport transport;
   private final OutboxStore outboxStore;
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
   private int nextSequence;
 
   public OutboxService(
-      IdentityPort identityPort, HttpTransport transport, OutboxStore outboxStore) {
+      IdentityPort identityPort,
+      HttpTransport transport,
+      OutboxStore outboxStore,
+      AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
@@ -95,9 +99,13 @@ public final class OutboxService {
     if (outboxStore == null) {
       throw new IllegalArgumentException("outboxStore must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.transport = transport;
     this.outboxStore = outboxStore;
+    this.auditStore = auditStore;
     // Records are never deleted from the store, so seeding from the stored count keeps the
     // generated "outbox-<n>" ids unique across a restart over a durable store.
     this.nextSequence = outboxStore.countAll();
@@ -206,7 +214,7 @@ public final class OutboxService {
   }
 
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private void requireAuthorized(String actor, String action, String tenantIdForAudit, Instant at) {
@@ -254,7 +262,7 @@ public final class OutboxService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   private static String blankToNull(String value) {

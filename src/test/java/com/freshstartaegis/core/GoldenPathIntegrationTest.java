@@ -19,6 +19,7 @@ import com.freshstartaegis.core.domain.TenantReport;
 import com.freshstartaegis.core.infrastructure.adapters.SuricataEveParser;
 import com.freshstartaegis.core.infrastructure.adapters.WazuhAlertParser;
 import com.freshstartaegis.core.infrastructure.adapters.ZeekLogParser;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryIncidentStore;
 import java.time.Duration;
@@ -100,7 +101,8 @@ class GoldenPathIntegrationTest {
     Assertions.assertEquals(List.of("CORROBORATED_PREVENTED"), promotion.reasons());
 
     AllowAllIdentityPort identityPort = new AllowAllIdentityPort();
-    IncidentService incidents = new IncidentService(identityPort, new InMemoryIncidentStore());
+    IncidentService incidents =
+        new IncidentService(identityPort, new InMemoryIncidentStore(), new InMemoryAuditStore());
     IncidentRecord candidate =
         incidents.createCandidate(promotion, group, TENANT_A, ADMIN, T.plusSeconds(60));
     Assertions.assertEquals(IncidentState.CANDIDATE, candidate.state());
@@ -137,7 +139,8 @@ class GoldenPathIntegrationTest {
         incidents.auditTrail().stream().map(AuditRecord::action).toList());
     Assertions.assertEquals("block source", incidents.auditTrail().get(4).detail());
 
-    ReportService reports = new ReportService(identityPort, repository, incidents);
+    ReportService reports =
+        new ReportService(identityPort, repository, incidents, new InMemoryAuditStore());
     TenantReport report = reports.generate(ReportKind.POSTURE, TENANT_A, ADMIN, T.plusSeconds(120));
 
     Assertions.assertEquals(TENANT_A, report.tenantId());
@@ -179,7 +182,9 @@ class GoldenPathIntegrationTest {
         new ReportService(
             identityPort,
             repository,
-            new IncidentService(identityPort, new InMemoryIncidentStore()));
+            new IncidentService(
+                identityPort, new InMemoryIncidentStore(), new InMemoryAuditStore()),
+            new InMemoryAuditStore());
     TenantReport tenantBReport =
         reports.generate(ReportKind.POSTURE, TENANT_B, ADMIN, T.plusSeconds(120));
 

@@ -2,10 +2,12 @@ package com.freshstartaegis.core.infrastructure.persistence;
 
 import com.freshstartaegis.core.AllowAllIdentityPort;
 import com.freshstartaegis.core.application.ExposureScanService;
+import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.ScanJob;
 import com.freshstartaegis.core.domain.ScanJobState;
 import com.freshstartaegis.core.domain.ScanKind;
 import com.freshstartaegis.core.infrastructure.stubs.FakeScanRunner;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryScanJobStore;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -18,9 +20,9 @@ import org.junit.jupiter.api.io.TempDir;
  * SQLite scan job store: field round-trip keyed by job id alone (all scalar components, enums and
  * the nullable result summary included), upsert replacing a record exactly in place, tenant
  * isolation, the global first-inserted idempotency-key lookup, fail-closed null/blank lookups,
- * close/reopen persistence, and job state plus the generated-id sequence surviving a service
- * restart (the audit trail, in memory only, does not). {@code ScanJob} carries no collection, so no
- * child-table behaviour is exercised here.
+ * close/reopen persistence, and job state plus the generated-id sequence and the audit trail
+ * surviving a service restart. {@code ScanJob} carries no collection, so no child-table behaviour
+ * is exercised here.
  */
 class SqliteScanJobStoreTest {
 
@@ -229,12 +231,16 @@ class SqliteScanJobStoreTest {
   @Test
   void scanJobsSurviveServiceRestartAndIdCounterContinues() {
     Path dbFile = dir.resolve("nested/scan-jobs.db");
+    Path auditDbFile = dir.resolve("nested/scan-audit.db");
     SqliteScanJobStore firstStore = new SqliteScanJobStore(dbFile);
+    SqliteAuditStore firstAuditStore = new SqliteAuditStore(auditDbFile, "scan");
     ScanJob polledFirst;
     ScanJob queuedSecond;
+    List<AuditRecord> trailBeforeRestart;
     try {
       ExposureScanService firstService =
-          new ExposureScanService(new AllowAllIdentityPort(), new FakeScanRunner(), firstStore);
+          new ExposureScanService(
+              new AllowAllIdentityPort(), new FakeScanRunner(), firstStore, firstAuditStore);
       ScanJob first =
           firstService.submit(ScanKind.AMASS, "example.com", "tenant-a", "key-1", "admin", AT);
       Assertions.assertEquals("scan-1", first.jobId());
@@ -244,23 +250,28 @@ class SqliteScanJobStoreTest {
       polledFirst = firstService.poll("scan-1", "admin", AT.plusSeconds(1));
       Assertions.assertEquals(ScanJobState.COMPLETED, polledFirst.state());
       Assertions.assertEquals("amass:ok:example.com", polledFirst.resultSummary());
+      trailBeforeRestart = firstService.auditTrail();
     } finally {
       firstStore.close();
+      firstAuditStore.close();
     }
 
     SqliteScanJobStore secondStore = new SqliteScanJobStore(dbFile);
+    SqliteAuditStore secondAuditStore = new SqliteAuditStore(auditDbFile, "scan");
     ScanJob polledSecond;
     ScanJob third;
+    List<AuditRecord> trailAfterSecondPhase;
     try {
       ExposureScanService secondService =
-          new ExposureScanService(new AllowAllIdentityPort(), new FakeScanRunner(), secondStore);
+          new ExposureScanService(
+              new AllowAllIdentityPort(), new FakeScanRunner(), secondStore, secondAuditStore);
 
-      // Both jobs come back from the durable store, state and result intact; the audit trail is
-      // in memory only.
+      // Both jobs come back from the durable store, state and result intact, and the audit trail
+      // survived the restart intact.
       Assertions.assertEquals(polledFirst, secondService.get("scan-1"));
       Assertions.assertEquals(queuedSecond, secondService.get("scan-2"));
       Assertions.assertEquals(List.of(polledFirst, queuedSecond), secondService.jobs());
-      Assertions.assertTrue(secondService.auditTrail().isEmpty());
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
 
       // Idempotent resubmission still dedupes against the persisted job...
       ScanJob deduped =
@@ -291,15 +302,20 @@ class SqliteScanJobStoreTest {
       Assertions.assertEquals(
           List.of("scan-1", "scan-2", "scan-3"),
           secondService.jobs().stream().map(ScanJob::jobId).toList());
+      trailAfterSecondPhase = secondService.auditTrail();
     } finally {
       secondStore.close();
+      secondAuditStore.close();
     }
 
-    try (SqliteScanJobStore reopened = new SqliteScanJobStore(dbFile)) {
+    try (SqliteScanJobStore reopened = new SqliteScanJobStore(dbFile);
+        SqliteAuditStore reopenedAuditStore = new SqliteAuditStore(auditDbFile, "scan")) {
       ExposureScanService thirdService =
-          new ExposureScanService(new AllowAllIdentityPort(), new FakeScanRunner(), reopened);
+          new ExposureScanService(
+              new AllowAllIdentityPort(), new FakeScanRunner(), reopened, reopenedAuditStore);
 
-      // The post-restart completion and creation both persisted.
+      // The post-restart completion and creation both persisted, trail included.
+      Assertions.assertEquals(trailAfterSecondPhase, thirdService.auditTrail());
       Assertions.assertEquals(polledSecond, thirdService.get("scan-2"));
       Assertions.assertEquals(third, thirdService.get("scan-3"));
       Assertions.assertEquals(ScanJobState.QUEUED, thirdService.get("scan-3").state());
@@ -312,14 +328,30 @@ class SqliteScanJobStoreTest {
     Assertions.assertThrows(IllegalArgumentException.class, () -> new SqliteScanJobStore(null));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ExposureScanService(null, new FakeScanRunner(), new InMemoryScanJobStore()));
+        () ->
+            new ExposureScanService(
+                null, new FakeScanRunner(), new InMemoryScanJobStore(), new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
         () ->
-            new ExposureScanService(new AllowAllIdentityPort(), null, new InMemoryScanJobStore()));
+            new ExposureScanService(
+                new AllowAllIdentityPort(),
+                null,
+                new InMemoryScanJobStore(),
+                new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ExposureScanService(new AllowAllIdentityPort(), new FakeScanRunner(), null));
+        () ->
+            new ExposureScanService(
+                new AllowAllIdentityPort(), new FakeScanRunner(), null, new InMemoryAuditStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new ExposureScanService(
+                new AllowAllIdentityPort(),
+                new FakeScanRunner(),
+                new InMemoryScanJobStore(),
+                null));
   }
 
   private static ScanJob maximalRecord() {

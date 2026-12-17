@@ -11,6 +11,7 @@ import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
 import com.freshstartaegis.core.domain.QuarantineException;
 import com.freshstartaegis.core.infrastructure.adapters.http.HttpTransport;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryPolicyStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.nio.charset.StandardCharsets;
@@ -90,10 +91,15 @@ class SignedPolicyPullTest {
                 TENANT_A,
                 false));
     PolicyLifecycleService policies =
-        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
     SignedPolicyPullService service =
         new SignedPolicyPullService(
-            new AllowAllIdentityPort(), transport, verifier("2.0"), policies);
+            new AllowAllIdentityPort(),
+            transport,
+            verifier("2.0"),
+            policies,
+            new InMemoryAuditStore());
 
     Policy deployed = service.pullAndDeploy(TENANT_A, "admin", AT);
 
@@ -133,10 +139,15 @@ class SignedPolicyPullTest {
                 TENANT_A,
                 true));
     PolicyLifecycleService policies =
-        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
     SignedPolicyPullService service =
         new SignedPolicyPullService(
-            new AllowAllIdentityPort(), transport, verifier("2.0"), policies);
+            new AllowAllIdentityPort(),
+            transport,
+            verifier("2.0"),
+            policies,
+            new InMemoryAuditStore());
 
     Assertions.assertThrows(
         QuarantineException.class, () -> service.pullAndDeploy(TENANT_A, "admin", AT));
@@ -159,10 +170,15 @@ class SignedPolicyPullTest {
                 TENANT_A,
                 false));
     PolicyLifecycleService policies =
-        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
     SignedPolicyPullService service =
         new SignedPolicyPullService(
-            new AllowAllIdentityPort(), transport, verifier("2.0"), policies);
+            new AllowAllIdentityPort(),
+            transport,
+            verifier("2.0"),
+            policies,
+            new InMemoryAuditStore());
 
     Assertions.assertThrows(
         QuarantineException.class, () -> service.pullAndDeploy(TENANT_A, "admin", AT));
@@ -185,10 +201,15 @@ class SignedPolicyPullTest {
                 "tenant-b",
                 false));
     PolicyLifecycleService policies =
-        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
     SignedPolicyPullService service =
         new SignedPolicyPullService(
-            new AllowAllIdentityPort(), transport, verifier("2.0"), policies);
+            new AllowAllIdentityPort(),
+            transport,
+            verifier("2.0"),
+            policies,
+            new InMemoryAuditStore());
 
     QuarantineException exception =
         Assertions.assertThrows(
@@ -215,9 +236,11 @@ class SignedPolicyPullTest {
                 TENANT_A,
                 false));
     StubIdentityPort denied = new StubIdentityPort();
-    PolicyLifecycleService policies = new PolicyLifecycleService(denied, new InMemoryPolicyStore());
+    PolicyLifecycleService policies =
+        new PolicyLifecycleService(denied, new InMemoryPolicyStore(), new InMemoryAuditStore());
     SignedPolicyPullService service =
-        new SignedPolicyPullService(denied, transport, verifier("2.0"), policies);
+        new SignedPolicyPullService(
+            denied, transport, verifier("2.0"), policies, new InMemoryAuditStore());
 
     IllegalStateException exception =
         Assertions.assertThrows(
@@ -237,10 +260,15 @@ class SignedPolicyPullTest {
   void malformedEnvelopeJsonIsQuarantined() {
     FakeTransport transport = new FakeTransport("{not valid json");
     PolicyLifecycleService policies =
-        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
     SignedPolicyPullService service =
         new SignedPolicyPullService(
-            new AllowAllIdentityPort(), transport, verifier("2.0"), policies);
+            new AllowAllIdentityPort(),
+            transport,
+            verifier("2.0"),
+            policies,
+            new InMemoryAuditStore());
 
     Assertions.assertThrows(
         QuarantineException.class, () -> service.pullAndDeploy(TENANT_A, "admin", AT));
@@ -254,20 +282,34 @@ class SignedPolicyPullTest {
     FakeTransport transport = new FakeTransport("{}");
     MediaVerificationService verifier = verifier("2.0");
     PolicyLifecycleService policies =
-        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new SignedPolicyPullService(null, transport, verifier, policies));
+        () ->
+            new SignedPolicyPullService(
+                null, transport, verifier, policies, new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new SignedPolicyPullService(new AllowAllIdentityPort(), null, verifier, policies));
+        () ->
+            new SignedPolicyPullService(
+                new AllowAllIdentityPort(), null, verifier, policies, new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new SignedPolicyPullService(new AllowAllIdentityPort(), transport, null, policies));
+        () ->
+            new SignedPolicyPullService(
+                new AllowAllIdentityPort(), transport, null, policies, new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new SignedPolicyPullService(new AllowAllIdentityPort(), transport, verifier, null));
+        () ->
+            new SignedPolicyPullService(
+                new AllowAllIdentityPort(), transport, verifier, null, new InMemoryAuditStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new SignedPolicyPullService(
+                new AllowAllIdentityPort(), transport, verifier, policies, null));
   }
 
   private static MediaVerificationService verifier(String minimumVersion) {

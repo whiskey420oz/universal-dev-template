@@ -27,8 +27,8 @@ import java.util.Optional;
  * they were first inserted, and {@link #save(EnrolmentRecord)} replaces an existing record in place
  * (keyed by {@code endpointId}) without changing its position. Lookups are exact: ids are matched
  * as-is, with no trimming or normalization, and a null/blank endpoint id or tenant matches nothing
- * (fail-closed). The audit trail is not part of this port: it remains in memory in {@code
- * EnrolmentService} (audit persistence is a later ADR-0011 step).
+ * (fail-closed). The audit trail is not part of this port: it lives in the {@code AuditStore}
+ * injected into {@code EnrolmentService}.
  *
  * <p>Callers depend only on this interface, never on a concrete implementation.
  */

@@ -1,12 +1,12 @@
 package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.EnrolmentRecord;
 import com.freshstartaegis.core.domain.EnrolmentState;
 import com.freshstartaegis.core.domain.EnrolmentStore;
 import com.freshstartaegis.core.domain.IdentityPort;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -49,8 +49,9 @@ import java.util.Set;
  * #get(String)} / {@link #endpoints()} remain only as legacy-stub compatibility (RL08 packet).
  * Endpoint ids stay globally keyed in this stub (duplicate discovery is idempotent by endpoint id
  * regardless of tenant); per-tenant keying of discovery is deferred. Enrolment records are backed
- * by an {@link EnrolmentStore}; the audit trail remains in memory only (a restart loses it; audit
- * persistence is a later ADR-0011 step).
+ * by an {@link EnrolmentStore}; the audit trail lives in the injected {@link AuditStore} (this
+ * service's own disjoint instance), so it likewise survives a restart when a durable audit store is
+ * wired.
  */
 public final class EnrolmentService {
 
@@ -58,19 +59,22 @@ public final class EnrolmentService {
 
   private final IdentityPort identityPort;
   private final EnrolmentStore enrolmentStore;
-  // The audit trail remains in memory only (a restart loses it); persisting it is a later
-  // ADR-0011 step, deliberately not part of the enrolment store.
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
 
-  public EnrolmentService(IdentityPort identityPort, EnrolmentStore enrolmentStore) {
+  public EnrolmentService(
+      IdentityPort identityPort, EnrolmentStore enrolmentStore, AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
     if (enrolmentStore == null) {
       throw new IllegalArgumentException("enrolmentStore must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.enrolmentStore = enrolmentStore;
+    this.auditStore = auditStore;
   }
 
   public EnrolmentRecord discover(
@@ -265,7 +269,7 @@ public final class EnrolmentService {
   }
 
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private EnrolmentRecord doHeartbeat(String endpointId, String auditActor, Instant at) {
@@ -323,7 +327,7 @@ public final class EnrolmentService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   /** Tenant of the stored record, or {@code null} when unknown (for denied audits). */

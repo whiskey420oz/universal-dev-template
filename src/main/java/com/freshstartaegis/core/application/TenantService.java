@@ -2,12 +2,12 @@ package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.ApplianceBinding;
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.TenantRecord;
 import com.freshstartaegis.core.domain.TenantState;
 import com.freshstartaegis.core.domain.TenantStore;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -15,8 +15,9 @@ import java.util.Set;
 /**
  * Tenant lifecycle (managed SOC / RL08 section 2): tenant records and appliance bindings live in
  * the injected {@link TenantStore} (in-memory stub or durable, e.g. SQLite), so they survive a
- * restart when a durable store is wired. The audit trail itself remains in memory only — audit
- * persistence is a later ADR-0011 step.
+ * restart when a durable store is wired. The audit trail lives in the injected {@link AuditStore}
+ * (this service's own disjoint instance), so it likewise survives a restart when a durable audit
+ * store is wired.
  *
  * <p>Path enforced here: {@code ACTIVE -> SUSPENDED -> OFFBOARDING -> EXPORTED -> DELETED}, with
  * {@code OFFBOARDING} also reachable directly from {@code ACTIVE}. Illegal transitions raise {@link
@@ -46,19 +47,21 @@ public final class TenantService {
 
   private final IdentityPort identityPort;
   private final TenantStore tenantStore;
-  // The audit trail remains in memory only (a restart loses it); persisting it is a later
-  // ADR-0011 step, deliberately not part of the tenant store.
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
 
-  public TenantService(IdentityPort identityPort, TenantStore tenantStore) {
+  public TenantService(IdentityPort identityPort, TenantStore tenantStore, AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
     if (tenantStore == null) {
       throw new IllegalArgumentException("tenantStore must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.tenantStore = tenantStore;
+    this.auditStore = auditStore;
   }
 
   public TenantRecord createTenant(String tenantId, String displayName, String actor, Instant at) {
@@ -175,7 +178,7 @@ public final class TenantService {
   }
 
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private TenantRecord transition(
@@ -230,7 +233,7 @@ public final class TenantService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   private static String blankToNull(String value) {

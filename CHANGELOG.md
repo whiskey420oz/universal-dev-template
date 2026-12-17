@@ -232,6 +232,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   findByTenant/findByIdempotencyKey/countAll) mirroring global jobId keying +
   first-match idempotency, InMemory + SQLite impls (WAL); service refactored,
   audit still in-memory. `./mvnw -B verify`: 316 tests pass.
+- SQLite audit store (Task 47): append-only domain AuditStore port (append/findAll/
+  count, no update/delete), InMemory + namespaced SqliteAuditStore (WAL, one DB
+  file hosts disjoint per-service trails); 8 services migrated with identical
+  auditTrail() behavior, ReportService ids seeded from store count. This completes
+  the ADR-0010/0011 SQLite persistence sequence (threat-intel cache volatile by
+  design). `./mvnw -B verify`: 325 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

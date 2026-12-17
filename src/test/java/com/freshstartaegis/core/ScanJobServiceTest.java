@@ -6,6 +6,7 @@ import com.freshstartaegis.core.domain.ScanJob;
 import com.freshstartaegis.core.domain.ScanJobState;
 import com.freshstartaegis.core.domain.ScanKind;
 import com.freshstartaegis.core.infrastructure.stubs.FakeScanRunner;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryScanJobStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
 import java.time.Instant;
@@ -23,7 +24,10 @@ class ScanJobServiceTest {
 
   private static ExposureScanService newService() {
     return new ExposureScanService(
-        new AllowAllIdentityPort(), new FakeScanRunner(), new InMemoryScanJobStore());
+        new AllowAllIdentityPort(),
+        new FakeScanRunner(),
+        new InMemoryScanJobStore(),
+        new InMemoryAuditStore());
   }
 
   @Test
@@ -175,7 +179,10 @@ class ScanJobServiceTest {
   void deniedActorSubmitIsRejectedAuditedAndStoresNothing() {
     ExposureScanService service =
         new ExposureScanService(
-            new StubIdentityPort(), new FakeScanRunner(), new InMemoryScanJobStore());
+            new StubIdentityPort(),
+            new FakeScanRunner(),
+            new InMemoryScanJobStore(),
+            new InMemoryAuditStore());
 
     IllegalStateException thrown =
         Assertions.assertThrows(
@@ -199,7 +206,10 @@ class ScanJobServiceTest {
     // A denied poll/cancel must audit AUTH_DENIED before any unknown-id check.
     ExposureScanService denied =
         new ExposureScanService(
-            new StubIdentityPort(), new FakeScanRunner(), new InMemoryScanJobStore());
+            new StubIdentityPort(),
+            new FakeScanRunner(),
+            new InMemoryScanJobStore(),
+            new InMemoryAuditStore());
     Assertions.assertThrows(
         IllegalStateException.class, () -> denied.poll("scan-1", "intruder", AT));
     Assertions.assertThrows(
@@ -213,7 +223,10 @@ class ScanJobServiceTest {
   void blankActorIsIllegalArgumentBeforeAuthorizationAndWritesNoAudit() {
     ExposureScanService service =
         new ExposureScanService(
-            new StubIdentityPort(), new FakeScanRunner(), new InMemoryScanJobStore());
+            new StubIdentityPort(),
+            new FakeScanRunner(),
+            new InMemoryScanJobStore(),
+            new InMemoryAuditStore());
 
     Assertions.assertThrows(
         IllegalArgumentException.class,
@@ -267,14 +280,30 @@ class ScanJobServiceTest {
   void nullConstructorArgumentsAreIllegalArgument() {
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ExposureScanService(null, new FakeScanRunner(), new InMemoryScanJobStore()));
+        () ->
+            new ExposureScanService(
+                null, new FakeScanRunner(), new InMemoryScanJobStore(), new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
         () ->
-            new ExposureScanService(new AllowAllIdentityPort(), null, new InMemoryScanJobStore()));
+            new ExposureScanService(
+                new AllowAllIdentityPort(),
+                null,
+                new InMemoryScanJobStore(),
+                new InMemoryAuditStore()));
     Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> new ExposureScanService(new AllowAllIdentityPort(), new FakeScanRunner(), null));
+        () ->
+            new ExposureScanService(
+                new AllowAllIdentityPort(), new FakeScanRunner(), null, new InMemoryAuditStore()));
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new ExposureScanService(
+                new AllowAllIdentityPort(),
+                new FakeScanRunner(),
+                new InMemoryScanJobStore(),
+                null));
   }
 
   @Test

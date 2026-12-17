@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.MediaManifest;
 import com.freshstartaegis.core.domain.Policy;
@@ -12,7 +13,6 @@ import com.freshstartaegis.core.domain.QuarantineException;
 import com.freshstartaegis.core.infrastructure.adapters.http.HttpTransport;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
@@ -55,9 +55,11 @@ import java.util.List;
  * DRAFT} via {@code propose}, {@code review}, {@code approve} and {@code deploy} on {@link
  * PolicyLifecycleService} (whose {@code "policy.manage"} gate therefore also applies), this service
  * audits its own {@code POLICY_PULLED} record (target and detail are the policy id), and the
- * deployed policy is returned. The audit list here is in-memory only and holds this service's own
- * {@code AUTH_DENIED}/{@code POLICY_PULLED} records; lifecycle transitions are audited by {@link
- * PolicyLifecycleService} itself. No method reads a clock; the instant is caller-supplied.
+ * deployed policy is returned. The audit trail here lives in the injected {@link AuditStore} (this
+ * service's own disjoint instance, separate from {@link PolicyLifecycleService}'s store) and holds
+ * only this service's own {@code AUTH_DENIED}/{@code POLICY_PULLED} records; lifecycle transitions
+ * are audited by {@link PolicyLifecycleService} itself. No method reads a clock; the instant is
+ * caller-supplied.
  */
 public final class SignedPolicyPullService {
 
@@ -68,13 +70,14 @@ public final class SignedPolicyPullService {
   private final HttpTransport transport;
   private final MediaVerificationService mediaVerifier;
   private final PolicyLifecycleService policies;
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
 
   public SignedPolicyPullService(
       IdentityPort identityPort,
       HttpTransport transport,
       MediaVerificationService mediaVerifier,
-      PolicyLifecycleService policies) {
+      PolicyLifecycleService policies,
+      AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
@@ -87,10 +90,14 @@ public final class SignedPolicyPullService {
     if (policies == null) {
       throw new IllegalArgumentException("policies must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.transport = transport;
     this.mediaVerifier = mediaVerifier;
     this.policies = policies;
+    this.auditStore = auditStore;
   }
 
   /**
@@ -165,7 +172,7 @@ public final class SignedPolicyPullService {
 
   /** Returns an unmodifiable copy of this service's own audit records, in the order written. */
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private void requireAuthorized(String actor, String tenantIdForAudit, Instant at) {
@@ -225,7 +232,7 @@ public final class SignedPolicyPullService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   private static String blankToNull(String value) {

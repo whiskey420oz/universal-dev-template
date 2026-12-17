@@ -1,6 +1,7 @@
 package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.CorrelationGroup;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.IncidentRecord;
@@ -48,8 +49,9 @@ import java.util.Set;
  * tenant for {@code createCandidate} and the existing record's tenant for transitions when known,
  * else {@code null}. The scoped {@link #get(String, String)} / {@link #incidents(String)} fail
  * closed (unknown id and tenant mismatch indistinguishable; a blank tenant matches nothing).
- * Incident records are backed by an {@link IncidentStore}; the audit trail remains in memory only
- * (a restart loses it; audit persistence is a later ADR-0011 step).
+ * Incident records are backed by an {@link IncidentStore}; the audit trail lives in the injected
+ * {@link AuditStore} (this service's own disjoint instance), so it likewise survives a restart when
+ * a durable audit store is wired.
  */
 public final class IncidentService {
 
@@ -61,20 +63,23 @@ public final class IncidentService {
 
   private final IdentityPort identityPort;
   private final IncidentStore incidentStore;
-  // The audit trail remains in memory only (a restart loses it); persisting it is a later
-  // ADR-0011 step, deliberately not part of the incident store.
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
   private int nextSequence;
 
-  public IncidentService(IdentityPort identityPort, IncidentStore incidentStore) {
+  public IncidentService(
+      IdentityPort identityPort, IncidentStore incidentStore, AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
     if (incidentStore == null) {
       throw new IllegalArgumentException("incidentStore must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.incidentStore = incidentStore;
+    this.auditStore = auditStore;
     // Records are never deleted from the store, so seeding from the stored count keeps the
     // generated "inc-<n>" ids unique across a restart over a durable store.
     this.nextSequence = incidentStore.countAll();
@@ -322,7 +327,7 @@ public final class IncidentService {
   }
 
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private IncidentRecord transition(
@@ -368,7 +373,7 @@ public final class IncidentService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   /** Tenant of the stored record, or {@code null} when unknown (for denied audits). */

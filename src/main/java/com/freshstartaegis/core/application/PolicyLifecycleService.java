@@ -1,12 +1,12 @@
 package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
 import com.freshstartaegis.core.domain.PolicyStore;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,8 +15,8 @@ import java.util.Optional;
  * Policy lifecycle (RL04 section 4; RL05 section 1 exceptions). Policy records, the deployed record
  * and the single rollback target live in the injected {@link PolicyStore} (in-memory stub or
  * durable, e.g. SQLite), so they survive a restart when a durable store is wired. The audit trail
- * itself remains in memory only -- audit persistence is a later ADR-0011 step, deliberately not
- * part of the policy store.
+ * lives in the injected {@link AuditStore} (this service's own disjoint instance), so it likewise
+ * survives a restart when a durable audit store is wired.
  *
  * <p>Path: {@code DRAFT -> IN_REVIEW -> APPROVED -> DEPLOYED}, with {@code REJECTED} reachable from
  * review and {@code SUPERSEDED} for a deployed policy displaced by a newer deploy. There is no
@@ -59,19 +59,22 @@ public final class PolicyLifecycleService {
 
   private final IdentityPort identityPort;
   private final PolicyStore policyStore;
-  // The audit trail remains in memory only (a restart loses it); persisting it is a later
-  // ADR-0011 step, deliberately not part of the policy store.
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
 
-  public PolicyLifecycleService(IdentityPort identityPort, PolicyStore policyStore) {
+  public PolicyLifecycleService(
+      IdentityPort identityPort, PolicyStore policyStore, AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
     if (policyStore == null) {
       throw new IllegalArgumentException("policyStore must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.policyStore = policyStore;
+    this.auditStore = auditStore;
   }
 
   public Policy propose(Policy policy, String actor, Instant at) {
@@ -230,7 +233,7 @@ public final class PolicyLifecycleService {
   }
 
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private Policy transition(
@@ -269,7 +272,7 @@ public final class PolicyLifecycleService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   /**

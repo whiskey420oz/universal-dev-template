@@ -1,6 +1,7 @@
 package com.freshstartaegis.core.application;
 
 import com.freshstartaegis.core.domain.AuditRecord;
+import com.freshstartaegis.core.domain.AuditStore;
 import com.freshstartaegis.core.domain.Disposition;
 import com.freshstartaegis.core.domain.EventRepository;
 import com.freshstartaegis.core.domain.IdentityPort;
@@ -30,7 +31,11 @@ import java.util.Map;
  * id or generation timestamp, so regenerating over unchanged data yields identical content and the
  * same SHA-256 hex (UTF-8); report ids ({@code "report-1"}, {@code "report-2"}, ...) are consumed
  * only by successful generations. Every successful generation is audited as {@code EXPORTED} with
- * the kind name as detail; no method reads a clock.
+ * the kind name as detail; no method reads a clock. The audit trail lives in the injected {@link
+ * AuditStore} (this service's own disjoint instance), and the id sequence is seeded from its count
+ * on construction (mirroring the incident/outbox seeding) so ids never restart at {@code report-1}
+ * over a durable store; because {@code AUTH_DENIED} records also count, a denied attempt before a
+ * restart can leave a gap in the ids after that restart, but ids remain unique and increasing.
  *
  * <p>Authorization gate (S5, deny-by-default, RL08 section 4 audited export): {@link #generate}
  * first requires a non-blank actor (blank actor raises {@link IllegalArgumentException} before any
@@ -49,11 +54,14 @@ public final class ReportService {
   private final IdentityPort identityPort;
   private final EventRepository events;
   private final IncidentService incidents;
-  private final List<AuditRecord> auditRecords = new ArrayList<>();
+  private final AuditStore auditStore;
   private int nextSequence;
 
   public ReportService(
-      IdentityPort identityPort, EventRepository events, IncidentService incidents) {
+      IdentityPort identityPort,
+      EventRepository events,
+      IncidentService incidents,
+      AuditStore auditStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
@@ -63,9 +71,18 @@ public final class ReportService {
     if (incidents == null) {
       throw new IllegalArgumentException("incidents must not be null");
     }
+    if (auditStore == null) {
+      throw new IllegalArgumentException("auditStore must not be null");
+    }
     this.identityPort = identityPort;
     this.events = events;
     this.incidents = incidents;
+    this.auditStore = auditStore;
+    // Seed from the stored audit count (mirroring IncidentService/OutboxService seeding from their
+    // record counts), so generated "report-<n>" ids never restart at report-1 over a durable
+    // store. AUTH_DENIED records are counted too, so a denial before a restart may leave a gap;
+    // ids still never collide.
+    this.nextSequence = auditStore.count();
   }
 
   /** Generates a tenant-scoped {@code kind} report over the tenant's collected data. */
@@ -103,7 +120,7 @@ public final class ReportService {
   }
 
   public List<AuditRecord> auditTrail() {
-    return List.copyOf(auditRecords);
+    return List.copyOf(auditStore.findAll());
   }
 
   private static String buildContent(
@@ -165,7 +182,7 @@ public final class ReportService {
 
   private void addAudit(
       String actor, String action, String targetId, Instant at, String detail, String tenantId) {
-    auditRecords.add(new AuditRecord(actor, action, targetId, at, detail, tenantId));
+    auditStore.append(new AuditRecord(actor, action, targetId, at, detail, tenantId));
   }
 
   private static String blankToNull(String value) {

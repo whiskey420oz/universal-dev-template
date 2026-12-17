@@ -38,8 +38,8 @@ import java.util.Optional;
  * as-is, with no trimming or normalization, and a null/blank job id, idempotency key or tenant
  * matches nothing (fail-closed). {@code ExposureScanService.jobs()} is unscoped and reads through
  * {@link #findAll()}; {@link #findByTenant(String)} is the tenant-isolated listing at this port.
- * The audit trail is not part of this port: it remains in memory in {@code ExposureScanService}
- * (audit persistence is a later ADR-0011 step).
+ * The audit trail is not part of this port: it lives in the {@code AuditStore} injected into {@code
+ * ExposureScanService}.
  *
  * <p>Callers depend only on this interface, never on a concrete implementation.
  */

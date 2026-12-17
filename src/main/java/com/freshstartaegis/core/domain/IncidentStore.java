@@ -30,8 +30,8 @@ import java.util.Optional;
  * (keyed by {@code incidentId}) without changing its position. {@code constituentEventIds} and
  * {@code reasons} are preserved losslessly, in their original order (including when empty). Lookups
  * are exact: ids are matched as-is, with no trimming or normalization, and a null/blank incident id
- * or tenant matches nothing (fail-closed). The audit trail is not part of this port: it remains in
- * memory in {@code IncidentService} (audit persistence is a later ADR-0011 step).
+ * or tenant matches nothing (fail-closed). The audit trail is not part of this port: it lives in
+ * the {@code AuditStore} injected into {@code IncidentService}.
  *
  * <p>Callers depend only on this interface, never on a concrete implementation.
  */

@@ -7,6 +7,7 @@ import com.freshstartaegis.core.domain.EnrolmentState;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.Policy;
 import com.freshstartaegis.core.domain.PolicyState;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryAuditStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEnrolmentStore;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryPolicyStore;
 import com.freshstartaegis.core.infrastructure.stubs.StubIdentityPort;
@@ -47,7 +48,8 @@ class AuditCompletenessTest {
   @Test
   void enrolmentHappyChainProducesExactlyOneAuditRecordPerTransition() {
     EnrolmentService service =
-        new EnrolmentService(new AllowAllIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AllowAllIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
 
     service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
     assertLastAudit(service.auditTrail(), "DISCOVER", 1);
@@ -77,7 +79,8 @@ class AuditCompletenessTest {
   @Test
   void policyChainViaApproveExceptionProducesExactlyOneAuditRecordPerTransition() {
     PolicyLifecycleService service =
-        new PolicyLifecycleService(new AllowAllIdentityPort(), new InMemoryPolicyStore());
+        new PolicyLifecycleService(
+            new AllowAllIdentityPort(), new InMemoryPolicyStore(), new InMemoryAuditStore());
     Policy draft = new Policy("policy-1", "1.0", "BLOCK", null, PolicyState.DRAFT, "tenant-a");
 
     service.propose(draft, "analyst", AT);
@@ -100,7 +103,8 @@ class AuditCompletenessTest {
   @Test
   void deniedEnrolmentDiscoverAddsAuthDeniedAndStoresNothing() {
     EnrolmentService service =
-        new EnrolmentService(new StubIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new StubIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
 
     IllegalStateException thrown =
         Assertions.assertThrows(
@@ -118,7 +122,8 @@ class AuditCompletenessTest {
   @Test
   void deniedEnrolmentTransitionAddsAuthDeniedAndLeavesStateUnchanged() {
     EnrolmentService service =
-        new EnrolmentService(new AdminOnlyIdentityPort(), new InMemoryEnrolmentStore());
+        new EnrolmentService(
+            new AdminOnlyIdentityPort(), new InMemoryEnrolmentStore(), new InMemoryAuditStore());
     service.discover("ep-1", "agent-1", "vault/agent-1", "tenant-a", "admin", AT);
 
     Assertions.assertThrows(

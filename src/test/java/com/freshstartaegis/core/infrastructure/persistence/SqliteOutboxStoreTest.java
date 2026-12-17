@@ -2,6 +2,7 @@ package com.freshstartaegis.core.infrastructure.persistence;
 
 import com.freshstartaegis.core.AllowAllIdentityPort;
 import com.freshstartaegis.core.application.OutboxService;
+import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.Disposition;
 import com.freshstartaegis.core.domain.FlushStats;
 import com.freshstartaegis.core.domain.NormalizedEvent;
@@ -211,24 +212,34 @@ class SqliteOutboxStoreTest {
   @Test
   void queuedRecordSurvivesServiceRestartAndFlushesSent() {
     Path dbFile = dir.resolve("nested/outbox.db");
+    Path auditDbFile = dir.resolve("nested/outbox-audit.db");
     SuccessTransport firstTransport = new SuccessTransport();
     OutboxRecord queued;
+    List<AuditRecord> trailBeforeRestart;
     SqliteOutboxStore firstStore = new SqliteOutboxStore(dbFile);
+    SqliteAuditStore firstAuditStore = new SqliteAuditStore(auditDbFile, "outbox");
     try {
       OutboxService firstService =
-          new OutboxService(new AllowAllIdentityPort(), firstTransport, firstStore);
+          new OutboxService(
+              new AllowAllIdentityPort(), firstTransport, firstStore, firstAuditStore);
       queued = firstService.enqueue(event("evt-restart", "tenant-a"), "admin", AT);
       Assertions.assertEquals("outbox-1", queued.messageId());
       Assertions.assertEquals(OutboxState.QUEUED, queued.state());
       Assertions.assertEquals(0, firstTransport.calls());
+      trailBeforeRestart = firstService.auditTrail();
     } finally {
       firstStore.close();
+      firstAuditStore.close();
     }
 
     SuccessTransport secondTransport = new SuccessTransport();
-    try (SqliteOutboxStore reopened = new SqliteOutboxStore(dbFile)) {
+    try (SqliteOutboxStore reopened = new SqliteOutboxStore(dbFile);
+        SqliteAuditStore reopenedAuditStore = new SqliteAuditStore(auditDbFile, "outbox")) {
       OutboxService secondService =
-          new OutboxService(new AllowAllIdentityPort(), secondTransport, reopened);
+          new OutboxService(
+              new AllowAllIdentityPort(), secondTransport, reopened, reopenedAuditStore);
+      // The audit trail survived the restart intact, alongside the queued record.
+      Assertions.assertEquals(trailBeforeRestart, secondService.auditTrail());
       Assertions.assertEquals(queued, secondService.get("outbox-1"));
       Assertions.assertEquals(List.of(queued), secondService.pending("tenant-a"));
 

@@ -5,19 +5,18 @@ import com.freshstartaegis.core.domain.CorrelationGroup;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.IncidentRecord;
 import com.freshstartaegis.core.domain.IncidentState;
+import com.freshstartaegis.core.domain.IncidentStore;
 import com.freshstartaegis.core.domain.NormalizedEvent;
 import com.freshstartaegis.core.domain.PromotionResult;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
 /**
- * In-memory incident lifecycle (RL08 section 3 incident workflow + authorization matrix).
+ * Incident lifecycle (RL08 section 3 incident workflow + authorization matrix).
  *
  * <p>System promotion creates a {@code CANDIDATE}; the workflow is {@code CANDIDATE -> TRIAGED ->
  * CONFIRMED | DISMISSED_FALSE_POSITIVE | UNRESOLVED}, {@code CONFIRMED|UNRESOLVED ->
@@ -49,6 +48,8 @@ import java.util.Set;
  * tenant for {@code createCandidate} and the existing record's tenant for transitions when known,
  * else {@code null}. The scoped {@link #get(String, String)} / {@link #incidents(String)} fail
  * closed (unknown id and tenant mismatch indistinguishable; a blank tenant matches nothing).
+ * Incident records are backed by an {@link IncidentStore}; the audit trail remains in memory only
+ * (a restart loses it; audit persistence is a later ADR-0011 step).
  */
 public final class IncidentService {
 
@@ -59,15 +60,24 @@ public final class IncidentService {
   private static final String ACTION_EXECUTE = "incident.execute";
 
   private final IdentityPort identityPort;
-  private final Map<String, IncidentRecord> incidentsById = new LinkedHashMap<>();
+  private final IncidentStore incidentStore;
+  // The audit trail remains in memory only (a restart loses it); persisting it is a later
+  // ADR-0011 step, deliberately not part of the incident store.
   private final List<AuditRecord> auditRecords = new ArrayList<>();
   private int nextSequence;
 
-  public IncidentService(IdentityPort identityPort) {
+  public IncidentService(IdentityPort identityPort, IncidentStore incidentStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
+    if (incidentStore == null) {
+      throw new IllegalArgumentException("incidentStore must not be null");
+    }
     this.identityPort = identityPort;
+    this.incidentStore = incidentStore;
+    // Records are never deleted from the store, so seeding from the stored count keeps the
+    // generated "inc-<n>" ids unique across a restart over a durable store.
+    this.nextSequence = incidentStore.countAll();
   }
 
   /**
@@ -114,7 +124,7 @@ public final class IncidentService {
             null,
             at,
             at);
-    incidentsById.put(incidentId, created);
+    incidentStore.save(created);
     addAudit(
         actor,
         "INCIDENT_CANDIDATE_CREATED",
@@ -293,7 +303,7 @@ public final class IncidentService {
    * same indistinguishable {@link IllegalArgumentException}.
    */
   public IncidentRecord get(String incidentId, String tenantId) {
-    IncidentRecord record = incidentId == null ? null : incidentsById.get(incidentId);
+    IncidentRecord record = incidentStore.findByIncidentId(incidentId).orElse(null);
     if (record == null || !Objects.equals(record.tenantId(), tenantId)) {
       throw new IllegalArgumentException("unknown incidentId: " + incidentId);
     }
@@ -308,13 +318,7 @@ public final class IncidentService {
     if (tenantId == null || tenantId.isBlank()) {
       return List.of();
     }
-    List<IncidentRecord> matches = new ArrayList<>();
-    for (IncidentRecord record : incidentsById.values()) {
-      if (tenantId.equals(record.tenantId())) {
-        matches.add(record);
-      }
-    }
-    return List.copyOf(matches);
+    return List.copyOf(incidentStore.findByTenant(tenantId));
   }
 
   public List<AuditRecord> auditTrail() {
@@ -341,7 +345,7 @@ public final class IncidentService {
     if (assignToActor) {
       updated = updated.withAssignee(actor);
     }
-    incidentsById.put(incidentId, updated);
+    incidentStore.save(updated);
     addAudit(actor, auditAction, incidentId, at, auditDetail, updated.tenantId());
     return updated;
   }
@@ -357,11 +361,9 @@ public final class IncidentService {
 
   private IncidentRecord requireRecord(String incidentId) {
     requireNonBlank(incidentId, "incidentId");
-    IncidentRecord record = incidentsById.get(incidentId);
-    if (record == null) {
-      throw new IllegalArgumentException("unknown incidentId: " + incidentId);
-    }
-    return record;
+    return incidentStore
+        .findByIncidentId(incidentId)
+        .orElseThrow(() -> new IllegalArgumentException("unknown incidentId: " + incidentId));
   }
 
   private void addAudit(
@@ -371,10 +373,7 @@ public final class IncidentService {
 
   /** Tenant of the stored record, or {@code null} when unknown (for denied audits). */
   private String tenantOfRecord(String incidentId) {
-    if (incidentId == null) {
-      return null;
-    }
-    IncidentRecord record = incidentsById.get(incidentId);
+    IncidentRecord record = incidentStore.findByIncidentId(incidentId).orElse(null);
     return record == null ? null : blankToNull(record.tenantId());
   }
 

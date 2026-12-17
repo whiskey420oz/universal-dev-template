@@ -224,6 +224,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   (per-tenant keying gap documented, not redesigned), InMemory + SQLite impls
   (WAL, tenant_id indexed); service refactored, audit still in-memory.
   `./mvnw -B verify`: 302 tests pass.
+- SQLite incident store (Task 45): domain IncidentStore port (find/save/findByTenant/
+  countAll) mirroring global incidentId keying, InMemory + SQLite impls (WAL,
+  child tables for constituents/reasons with transactional replace); service
+  refactored, audit still in-memory. `./mvnw -B verify`: 309 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

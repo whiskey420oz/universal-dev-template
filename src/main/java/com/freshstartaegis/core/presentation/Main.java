@@ -20,6 +20,7 @@ import com.freshstartaegis.core.infrastructure.adapters.SuricataEveParser;
 import com.freshstartaegis.core.infrastructure.adapters.WazuhAlertParser;
 import com.freshstartaegis.core.infrastructure.adapters.ZeekLogParser;
 import com.freshstartaegis.core.infrastructure.persistence.SqliteEventRepository;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryIncidentStore;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -71,7 +72,7 @@ public final class Main {
           new CorrelationService().correlate(events, Duration.ofMinutes(5));
       CorrelationGroup group = groups.get(0);
       PromotionResult promotion = new PromotionService().promote(group);
-      IncidentService incidents = new IncidentService(identityPort);
+      IncidentService incidents = new IncidentService(identityPort, new InMemoryIncidentStore());
       IncidentRecord candidate =
           incidents.createCandidate(promotion, group, tenant, actor, t.plusSeconds(60));
       String incidentId = candidate.incidentId();

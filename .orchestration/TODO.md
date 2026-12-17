@@ -617,8 +617,19 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       and documented in port javadoc; service refactored identically, audit still in-memory
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 302, Failures: 0, Spotless clean (JDK21 on D:);
       restart tests green (idempotent re-discovery, DEGRADED transition + heartbeat persisted)
-- [ ] NOT RUN: per-tenant endpoint keying redesign (ADR-0010 gap), kill-9 drills, incident/audit/scan
+- [x] SQLite incident store landed Task 45 (below)
+- [ ] NOT RUN: per-tenant endpoint keying redesign (ADR-0010 gap), kill-9 drills, audit/scan
       persistence, RL06/RL07 (user HW/lab)
+
+## Task 45 — SQLite incident store (branch `feat/sqlite-incident-store`)
+
+- [x] domain IncidentStore port derived from actual usage (findByIncidentId global keying preserved,
+      save upsert, findByTenant, countAll seeding inc-N ids like OutboxService); InMemory +
+      SqliteIncidentStore (WAL, child tables incident_constituents/incident_reasons with position,
+      delete+reinsert in one transaction per save — no stale rows, comma-bearing ids lossless)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 309, Failures: 0, Spotless clean (JDK21 on D:);
+      restart tests green (create via PromotionService, transition across restart, inc-2 distinct)
+- [ ] NOT RUN: kill-9/corruption drills, audit consolidation/persistence, scan-job store, RL06/RL07
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

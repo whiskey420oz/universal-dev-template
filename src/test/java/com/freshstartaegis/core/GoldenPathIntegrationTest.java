@@ -20,6 +20,7 @@ import com.freshstartaegis.core.infrastructure.adapters.SuricataEveParser;
 import com.freshstartaegis.core.infrastructure.adapters.WazuhAlertParser;
 import com.freshstartaegis.core.infrastructure.adapters.ZeekLogParser;
 import com.freshstartaegis.core.infrastructure.stubs.InMemoryEventRepository;
+import com.freshstartaegis.core.infrastructure.stubs.InMemoryIncidentStore;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -99,7 +100,7 @@ class GoldenPathIntegrationTest {
     Assertions.assertEquals(List.of("CORROBORATED_PREVENTED"), promotion.reasons());
 
     AllowAllIdentityPort identityPort = new AllowAllIdentityPort();
-    IncidentService incidents = new IncidentService(identityPort);
+    IncidentService incidents = new IncidentService(identityPort, new InMemoryIncidentStore());
     IncidentRecord candidate =
         incidents.createCandidate(promotion, group, TENANT_A, ADMIN, T.plusSeconds(60));
     Assertions.assertEquals(IncidentState.CANDIDATE, candidate.state());
@@ -175,7 +176,10 @@ class GoldenPathIntegrationTest {
 
     AllowAllIdentityPort identityPort = new AllowAllIdentityPort();
     ReportService reports =
-        new ReportService(identityPort, repository, new IncidentService(identityPort));
+        new ReportService(
+            identityPort,
+            repository,
+            new IncidentService(identityPort, new InMemoryIncidentStore()));
     TenantReport tenantBReport =
         reports.generate(ReportKind.POSTURE, TENANT_B, ADMIN, T.plusSeconds(120));
 

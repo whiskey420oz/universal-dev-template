@@ -238,6 +238,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   auditTrail() behavior, ReportService ids seeded from store count. This completes
   the ADR-0010/0011 SQLite persistence sequence (threat-intel cache volatile by
   design). `./mvnw -B verify`: 325 tests pass.
+- ADR-0011 proposed (Task 48): records implemented transactional-class persistence
+  (Tasks 40–47) and reviewer-verified gaps — event+outbox not unified, no schema
+  versioning/backup/encryption, count-seeded ID collision risks, global keying.
+  Paper only.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

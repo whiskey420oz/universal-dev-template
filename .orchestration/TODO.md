@@ -654,8 +654,20 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       sequence seeded from auditStore.count() (gaps possible after denied audits; never restarts at 1)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 325, Failures: 0, Spotless clean (JDK21 on D:);
       prior "audit empty after restart" assertions replaced with trail-survives-restart equality
+- [x] ADR-0011 proposed Task 48 (below)
 - [ ] NOT RUN: kill-9/corruption drills on any store, cross-process atomicity, Main production wiring
       selection (still in-memory audit + temp events DB), Postgres/OpenSearch impls, RL06/RL07
+
+## Task 48 — ADR-0011 transactional classes (branch `docs/adr-0011`)
+
+- [x] ADR-0011 Proposed: nine ports + SQLite impls inventoried (Tasks 40–47); reviewer gaps recorded —
+      Critical: event save + outbox enqueue not unified/not called from ingestion; High: action+audit
+      non-atomic, policy deploy non-atomic/no single-DEPLOYED index, countAll ID seeding collisions,
+      no encryption at rest, no backup/restore (D6), no schema versioning (D4), sqlite-jdbc pin below
+      ADR-0010 floor, global keying on Policy/Incident/Enrolment/ScanJob, fragmented tenant-unscoped audit
+- [x] Evidence: docs validator OK (doc-level State A); implementation evidence = Task 47 build (325 tests)
+- [ ] `[!]` ADR-0011 Accepted — remediation plan/risk acceptance for §7 + ADR-0010 user inputs owed
+- [ ] NOT RUN: kill-9 drills, backup/restore drill, migration drill, RL06/RL07 (user HW/lab)
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

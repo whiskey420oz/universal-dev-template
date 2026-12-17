@@ -227,6 +227,7 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Accepted (paper decision, 2026-12-15) |
 | [ADR-0009](docs/adr/0009-managed-soc-multitenancy.md) | Managed SOC: (d)+(a) hybrid tenancy, outbound-only channel, tenantId reserved now | Proposed (pending pilot/role/residency decisions) |
 | [ADR-0010](docs/adr/0010-persistent-store.md) | Persistent store: SQLite-local primary, PostgreSQL central, OpenSearch derived-only, JSONL archive | Proposed (conditional; user sizing/residency inputs owed) |
+| [ADR-0011](docs/adr/0011-transactional-record-classes.md) | Transactional classes on SQLite ports (implemented Tasks 40–47) + verified gap list | Proposed (implementation exists; remediation plan owed) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode

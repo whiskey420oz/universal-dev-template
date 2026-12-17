@@ -4,17 +4,17 @@ import com.freshstartaegis.core.domain.AuditRecord;
 import com.freshstartaegis.core.domain.IdentityPort;
 import com.freshstartaegis.core.domain.ScanJob;
 import com.freshstartaegis.core.domain.ScanJobState;
+import com.freshstartaegis.core.domain.ScanJobStore;
 import com.freshstartaegis.core.domain.ScanKind;
 import com.freshstartaegis.core.domain.ScanRunnerPort;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 /**
- * In-memory async exposure-scan job lifecycle (RL04 section 1: Amass/Nuclei/Naabu async
- * exposure-scan job port; out of real-time pipeline scope, future event sources only here).
+ * Async exposure-scan job lifecycle (RL04 section 1: Amass/Nuclei/Naabu async exposure-scan job
+ * port; out of real-time pipeline scope, future event sources only here).
  *
  * <p>Path enforced here: {@code QUEUED -> RUNNING -> COMPLETED|FAILED}, with {@code CANCELLED}
  * reachable from {@code QUEUED} only. {@code COMPLETED}, {@code FAILED} and {@code CANCELLED} are
@@ -63,7 +63,9 @@ import java.util.Map;
  * {@code AUTH_DENIED} {@code SUBMIT} audit carries the attempted tenant, and denied {@code
  * POLL}/{@code CANCEL} audits carry the existing job's tenant when known, else {@code null}. The
  * idempotency match now also requires the same tenant: resubmitting a key under a different tenant
- * is an idempotency-key conflict rather than returning another tenant's job.
+ * is an idempotency-key conflict rather than returning another tenant's job. Scan-job records are
+ * backed by a {@link ScanJobStore}; the audit trail remains in memory only (a restart loses it;
+ * audit persistence is a later ADR-0011 step).
  */
 public final class ExposureScanService {
 
@@ -71,19 +73,29 @@ public final class ExposureScanService {
 
   private final IdentityPort identityPort;
   private final ScanRunnerPort scanRunnerPort;
-  private final Map<String, ScanJob> jobs = new LinkedHashMap<>();
+  private final ScanJobStore scanJobStore;
+  // The audit trail remains in memory only (a restart loses it); persisting it is a later
+  // ADR-0011 step, deliberately not part of the scan job store.
   private final List<AuditRecord> auditRecords = new ArrayList<>();
   private int nextSequence;
 
-  public ExposureScanService(IdentityPort identityPort, ScanRunnerPort scanRunnerPort) {
+  public ExposureScanService(
+      IdentityPort identityPort, ScanRunnerPort scanRunnerPort, ScanJobStore scanJobStore) {
     if (identityPort == null) {
       throw new IllegalArgumentException("identityPort must not be null");
     }
     if (scanRunnerPort == null) {
       throw new IllegalArgumentException("scanRunnerPort must not be null");
     }
+    if (scanJobStore == null) {
+      throw new IllegalArgumentException("scanJobStore must not be null");
+    }
     this.identityPort = identityPort;
     this.scanRunnerPort = scanRunnerPort;
+    this.scanJobStore = scanJobStore;
+    // Jobs are never deleted from the store, so seeding from the stored count keeps the
+    // generated "scan-<n>" ids unique across a restart over a durable store.
+    this.nextSequence = scanJobStore.countAll();
   }
 
   public ScanJob submit(
@@ -105,23 +117,23 @@ public final class ExposureScanService {
     requireNonBlank(target, "target");
     requireNonBlank(tenantId, "tenantId");
     requireNonBlank(idempotencyKey, "idempotencyKey");
-    for (ScanJob existing : jobs.values()) {
-      if (existing.idempotencyKey().equals(idempotencyKey)) {
-        if (existing.kind() == kind
-            && existing.target().equals(target)
-            && existing.tenantId() != null
-            && existing.tenantId().equals(tenantId)) {
-          addAudit(actor, "SUBMIT_DEDUPED", existing.jobId(), at, null, existing.tenantId());
-          return existing;
-        }
-        throw new IllegalArgumentException("idempotency key conflict");
+    Optional<ScanJob> existing = scanJobStore.findByIdempotencyKey(idempotencyKey);
+    if (existing.isPresent()) {
+      ScanJob matched = existing.get();
+      if (matched.kind() == kind
+          && matched.target().equals(target)
+          && matched.tenantId() != null
+          && matched.tenantId().equals(tenantId)) {
+        addAudit(actor, "SUBMIT_DEDUPED", matched.jobId(), at, null, matched.tenantId());
+        return matched;
       }
+      throw new IllegalArgumentException("idempotency key conflict");
     }
     String jobId = "scan-" + (++nextSequence);
     ScanJob created =
         new ScanJob(
             jobId, kind, target, ScanJobState.QUEUED, at, actor, idempotencyKey, null, tenantId);
-    jobs.put(jobId, created);
+    scanJobStore.save(created);
     addAudit(actor, "SUBMIT", jobId, at, null, tenantId);
     return created;
   }
@@ -133,17 +145,17 @@ public final class ExposureScanService {
       return current;
     }
     ScanJob running = current.withState(ScanJobState.RUNNING);
-    jobs.put(jobId, running);
+    scanJobStore.save(running);
     addAudit(actor, "RUNNING", jobId, at, null, current.tenantId());
     try {
       String result = scanRunnerPort.run(current.kind(), current.target());
       ScanJob completed = running.withStateAndResult(ScanJobState.COMPLETED, result);
-      jobs.put(jobId, completed);
+      scanJobStore.save(completed);
       addAudit(actor, "COMPLETED", jobId, at, result, current.tenantId());
       return completed;
     } catch (RuntimeException e) {
       ScanJob failed = running.withStateAndResult(ScanJobState.FAILED, null);
-      jobs.put(jobId, failed);
+      scanJobStore.save(failed);
       addAudit(actor, "FAILED", jobId, at, e.getMessage(), current.tenantId());
       return failed;
     }
@@ -156,7 +168,7 @@ public final class ExposureScanService {
       throw new IllegalStateException("job must be QUEUED to cancel: " + jobId);
     }
     ScanJob cancelled = current.withState(ScanJobState.CANCELLED);
-    jobs.put(jobId, cancelled);
+    scanJobStore.save(cancelled);
     addAudit(actor, "CANCEL", jobId, at, null, current.tenantId());
     return cancelled;
   }
@@ -168,7 +180,7 @@ public final class ExposureScanService {
 
   /** Returns an unmodifiable copy of all scan jobs, in submission order. */
   public List<ScanJob> jobs() {
-    return List.copyOf(jobs.values());
+    return List.copyOf(scanJobStore.findAll());
   }
 
   public List<AuditRecord> auditTrail() {
@@ -186,11 +198,9 @@ public final class ExposureScanService {
 
   private ScanJob requireJob(String jobId) {
     requireNonBlank(jobId, "jobId");
-    ScanJob job = jobs.get(jobId);
-    if (job == null) {
-      throw new IllegalArgumentException("unknown jobId: " + jobId);
-    }
-    return job;
+    return scanJobStore
+        .findByJobId(jobId)
+        .orElseThrow(() -> new IllegalArgumentException("unknown jobId: " + jobId));
   }
 
   private void addAudit(
@@ -203,8 +213,7 @@ public final class ExposureScanService {
     if (jobId == null) {
       return null;
     }
-    ScanJob job = jobs.get(jobId);
-    return job == null ? null : blankToNull(job.tenantId());
+    return scanJobStore.findByJobId(jobId).map(job -> blankToNull(job.tenantId())).orElse(null);
   }
 
   private static String blankToNull(String value) {

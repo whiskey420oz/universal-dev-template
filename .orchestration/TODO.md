@@ -629,7 +629,19 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
       delete+reinsert in one transaction per save — no stale rows, comma-bearing ids lossless)
 - [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 309, Failures: 0, Spotless clean (JDK21 on D:);
       restart tests green (create via PromotionService, transition across restart, inc-2 distinct)
-- [ ] NOT RUN: kill-9/corruption drills, audit consolidation/persistence, scan-job store, RL06/RL07
+- [x] SQLite scan-job store landed Task 46 (below)
+- [ ] NOT RUN: kill-9/corruption drills, audit consolidation/persistence, RL06/RL07
+
+## Task 46 — SQLite scan-job store (branch `feat/sqlite-scanjob-store`)
+
+- [x] domain ScanJobStore port derived from actual usage (findByJobId global keying, save upsert,
+      findAll, findByTenant, findByIdempotencyKey first-inserted global match preserving cross-tenant
+      conflict semantics, countAll seeding scan-N ids); InMemory + SqliteScanJobStore (WAL, 9 scalar
+      fields, no collection so single table); poll now durably saves RUNNING before runner (pre-existing
+      stub semantics made durable; crash mid-poll leaves RUNNING — documented)
+- [x] Evidence: `./mvnw -B verify` BUILD SUCCESS Tests run: 316, Failures: 0, Spotless clean (JDK21 on D:);
+      restart tests green (COMPLETED+result and QUEUED intact, dedup/conflict after restart, next id scan-3)
+- [ ] NOT RUN: kill-9 drills, consolidated audit persistence (final ADR-0011 piece), RL06/RL07
 
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 

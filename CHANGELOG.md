@@ -228,6 +228,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   countAll) mirroring global incidentId keying, InMemory + SQLite impls (WAL,
   child tables for constituents/reasons with transactional replace); service
   refactored, audit still in-memory. `./mvnw -B verify`: 309 tests pass.
+- SQLite scan-job store (Task 46): domain ScanJobStore port (find/save/findAll/
+  findByTenant/findByIdempotencyKey/countAll) mirroring global jobId keying +
+  first-match idempotency, InMemory + SQLite impls (WAL); service refactored,
+  audit still in-memory. `./mvnw -B verify`: 316 tests pass.
 - EventRepository port (Task 37): domain EventRepository + SaveOutcome
   (stored/duplicate-existing replaces count-delta dedupe in pipeline);
   InMemory impl preserves stub semantics, assertSame→assertEquals contracts.

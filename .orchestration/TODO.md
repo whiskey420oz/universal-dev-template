@@ -713,9 +713,18 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
       not yet executed remotely.
       Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
       `go mod vendor` decision, replace placeholder module path when org/holder decided
-- [ ] **M1** — first vertical slice: domain event types/ports → Suricata/Zeek/Wazuh parsers →
+- [x] **M1** — first vertical slice: domain event types/ports → Suricata/Zeek/Wazuh parsers →
       normalization → event repo (in-memory + SQLite) → ingestion pipeline → correlation
-      COR-1…4 → promotion + ported tests + golden-path core
+      COR-1…4 → promotion + ported tests + golden-path core.
+      Evidence (2026-12-19, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`):
+      `gofmt -l .` empty; `go vet ./...` exit 0; `go test -count=1 ./...` pass
+      (108 top-level tests, 0 failures: cmd/aegis-core, application, adapters,
+      persistence, stubs); `golangci-lint run` 0 issues; `govulncheck ./...`
+      no vulnerabilities; `go build ./...` exit 0; `python scripts/validate.py` OK.
+      NOT RUN locally: `go test -race ./...` (needs gcc/cgo; wired in CI only); CI workflow
+      not yet executed remotely.
+      Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
+      `go mod vendor` decision, replace placeholder module path when org/holder decided
 - [ ] **M2** — control services: policy lifecycle, threat intel, session (digest-only),
       incident, report, tenant, enrolment, exposure scan, media verification, log redaction,
       workflow simulator, config validator, health evaluator + ported tests

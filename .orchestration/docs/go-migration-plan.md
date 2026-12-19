@@ -3,9 +3,10 @@
 ```text
 PURPOSE: Execution plan for ADR-0012 (Go primary, supersedes ADR-0008).
 READ WHEN: Working any M0–M4 migration task.
-STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold landed
-        and verified locally on Windows/amd64 (Go 1.27.5); `go test -race` is
-        wired in CI but NOT RUN locally (no gcc/cgo). M1 not started.
+STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold and M1
+        event slice landed and verified locally on Windows/amd64 (Go 1.27.5);
+        `go test -race` is wired in CI but NOT RUN locally (no gcc/cgo) and
+        the workflow has not been executed remotely. M2 not started.
 RULE: Same repository; tests are the behavioural spec; one slice per task,
       each green before the next; Java frozen at tag archive/java-phase3.
 ```
@@ -64,22 +65,40 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
 - Open follow-ups: `go test -race` local run or CI execution evidence;
   licence review of modernc sqlite closure (`S7`); `go mod vendor` decision.
 
-### M1 — First vertical slice: domain + ingestion → correlation → promotion
+### M1 — First vertical slice: domain + ingestion → correlation → promotion — DONE locally (branch `feat/go-m1-event-slice`; race gate CI-only)
 
-- [ ] Domain types/enums/ports used by the event path (`NormalizedEvent`,
+- [x] Domain types/enums/ports used by the event path (`NormalizedEvent`,
       `VendorEvent`, `Disposition`, `SaveOutcome`, `IngestionStats`,
       `CorrelationGroup`, `PromotionResult`; `QuarantineException` → typed
-      error).
-- [ ] Parsers: Suricata EVE, Zeek conn, Wazuh alert (fixture shapes synthetic,
+      `domain.QuarantineError`).
+- [x] Parsers: Suricata EVE, Zeek conn, Wazuh alert (fixture shapes synthetic,
       TBD-verify RL06) — preserve number/string coercion and quarantine rules.
-- [ ] `NormalizationService`; `EventRepository` port + in-memory + SQLite
+- [x] `NormalizationService`; `EventRepository` port + in-memory + SQLite
       event repo (WAL, `synchronous=FULL`, `busy_timeout`, tenant-prefixed
       UNIQUE dedupe, nanosecond-safe timestamp text); `IngestionPipelineService`.
-- [ ] `CorrelationService` COR-1…COR-4 union-find + tenant partition;
+- [x] `CorrelationService` COR-1…COR-4 union-find + tenant partition;
       `PromotionService`.
-- [ ] Ported tests for every item above + golden-path core (blocked EVE +
+- [x] Ported tests for every item above + golden-path core (blocked EVE +
       Zeek conn → COR-2 → corroborated incident input).
-- Exit: `go test -race ./...` green; gofmt/vet clean.
+- Exit: `go test -race ./...` green; gofmt/vet clean. Local evidence below;
+  `-race` and remote CI remain NOT RUN.
+- Evidence (2026-12-19, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`):
+  `gofmt -l .` empty; `go vet ./...` exit 0; `go test -count=1 ./...` pass
+  (`108` top-level tests, `0` failures: `cmd/aegis-core`,
+  `internal/application`, `internal/infrastructure/adapters`,
+  `internal/infrastructure/persistence`, `internal/infrastructure/stubs`);
+  `golangci-lint run` `0 issues.`; `govulncheck ./...` no vulnerabilities;
+  `go build ./...` exit 0; `python scripts/validate.py` OK.
+  `go test -race ./...` NOT RUN locally (no gcc/cgo); CI workflow not yet
+  executed remotely.
+- Open follow-ups: `go test -race` local run or CI execution evidence;
+  licence review of modernc sqlite closure (`S7`); `go mod vendor` decision.
+- Go adaptation notes: Java nullable strings collapse to `""` except
+  `NormalizedEvent.SourceType`/`SensorID` (`*string`) to keep null-vs-blank
+  dedupe keys; zero `time.Time` represents a null instant; a Go value slice
+  cannot contain a nil event, so the Java nil-event skip has no Go analogue
+  and nil input yields an empty result; SQLite timestamps are stored as UTC
+  `RFC3339Nano` text (nanoseconds round-trip).
 
 ### M2 — Control services
 

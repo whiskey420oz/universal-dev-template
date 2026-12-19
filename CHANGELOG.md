@@ -8,6 +8,25 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Go M1 event slice (branch `feat/go-m1-event-slice`): framework-free domain
+  event types/ports with typed `QuarantineError` (`NormalizedEvent`,
+  `VendorEvent`, `Disposition`, `SaveOutcome`, `IngestionStats`,
+  `CorrelationGroup`, `PromotionResult`, `EventRepository`); Suricata EVE,
+  Zeek conn, and Wazuh alert parsers with Java-parity coercion/quarantine
+  rules; `NormalizationService` (UUIDv3 IDs, verdict mapping); in-memory and
+  SQLite event repositories (tenant-scoped first-wins dedupe, WAL +
+  `synchronous=FULL` + `busy_timeout`, UTC `RFC3339Nano` timestamps preserving
+  nanos); `IngestionPipelineService`; `CorrelationService` (COR-1…COR-4
+  union-find with tenant partition); `PromotionService` (corroborated
+  prevented / indicator-detection promotion and disposition precedence).
+  Ported tests for every item plus golden-path core (blocked Suricata EVE +
+  Zeek conn → COR-2 → INCIDENT `CORROBORATED_PREVENTED`) and golden-path
+  tenant isolation. Verified locally on Windows/amd64 (Go 1.27.5,
+  `GOFLAGS=-mod=readonly`): `gofmt -l .` empty, `go vet ./...` exit 0,
+  `go test -count=1 ./...` pass (108 top-level tests, 0 failures),
+  `golangci-lint run` `0 issues.`, `govulncheck ./...` no vulnerabilities,
+  `go build ./...` exit 0, `scripts/validate.py` OK; `go test -race` remains
+  CI-only (not run locally; CI not yet executed remotely).
 - Go M0 scaffold (branch `feat/go-m0-scaffold`): module `aegis-core` pinned to
   Go 1.27.5 (`go.mod` + `go.sum`), `cmd/aegis-core` placeholder entrypoint,
   `internal/{domain,application,infrastructure/{adapters,persistence,stubs}}`

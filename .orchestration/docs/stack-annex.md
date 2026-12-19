@@ -6,10 +6,11 @@ READ WHEN: Building, testing, linting, or running anything.
 RULE: Core .orchestration stays language-agnostic. If it's Python/TS/Go/
       Rust/C++/PHP/Java-specific, it belongs here (or in RULES §0), never in core files.
 STATUS (2026-12-19): Core stack = GO — ADR-0012 Accepted (paper decision,
-  user "go" 2026-12-19; supersedes ADR-0008). M0 scaffold landed and verified
-  on Windows/amd64 (Go 1.27.5; `go test`, `go vet`, gofmt, golangci-lint,
-  govulncheck, SBOM, static build — see TODO M0). `go test -race` is verified
-  in CI on Linux only (not runnable on the current Windows box: no gcc/cgo).
+  user "go" 2026-12-19; supersedes ADR-0008). M0 scaffold and M1 event slice
+  landed and verified on Windows/amd64 (Go 1.27.5; `go build`, `go test`,
+  `go vet`, gofmt, golangci-lint, govulncheck, SBOM, static build — see TODO
+  M0/M1). `go test -race` is wired in CI on Linux only (NOT RUN locally on the
+  current Windows box: no gcc/cgo; CI not yet executed remotely).
   The landed Java 21 / Maven Phase-3 skeleton (325 tests at 993ab2a, Spotless
   clean, OWASP clean on Jackson 2.21.5) is the FROZEN LEGACY REFERENCE until
   the Go parity gate M4; its verified commands stay below for reference only.
@@ -61,8 +62,9 @@ STATUS (2026-12-19): Core stack = GO — ADR-0012 Accepted (paper decision,
   unexpected failures wrapped with context and surfaced safely (`A6`, `C10`).
 - Parser JSON handling must preserve vendor number/string coercion
   (`json.Number` / custom unmarshalers) and quarantine rules.
-- Persisted timestamps use one canonical text format preserving nanos,
-  proven by round-trip fidelity tests (decision recorded in M1).
+- Persisted timestamps use one canonical text format preserving nanos
+  (UTC `RFC3339Nano`), proven by round-trip fidelity tests (M1
+  `sqlite_event_repository_test.go`).
 - Secrets only via env/secret manager (`S1`); structured logs redacted (`S4`).
 - Golden-path parity target: report SHA-256 prefix `72d81724dd0e`.
 
@@ -71,16 +73,16 @@ performance / security / maintenance / licensing evaluation, DOM-5):
 Wazuh, OpenSearch, Suricata, Zeek, MISP, OWASP Amass, Nuclei, Naabu.
 Each needs its own evaluation + ADR before its adapter is real.
 
-## Commands — Go (verified at M0, 2026-12-19, Windows/amd64, Go 1.27.5)
+## Commands — Go (verified at M0 and M1, 2026-12-19, Windows/amd64, Go 1.27.5)
 
-| Task | Command | M0 result |
+| Task | Command | M0 / M1 result |
 | --- | --- | --- |
 | Toolchain | `go version` (Go 1.27.5; `GOTOOLCHAIN=local`) | `go version go1.27.5 windows/amd64` |
 | Resolve dependencies | `go mod download` / `go mod tidy` | go.mod + go.sum committed |
 | Build | `go build ./...` | pass |
 | Static binary | `CGO_ENABLED=0 go build -trimpath -o build/aegis-core.exe ./cmd/aegis-core` | pass; runs, exit 0 |
 | Run (dev) | `go run ./cmd/aegis-core` | prints M0 scaffold line, exit 0 |
-| Test (unit/integration) | `go test -count=1 ./...` | pass (cmd + persistence smoke) |
+| Test (unit/integration) | `go test -count=1 ./...` | pass (M1: 108 top-level tests, 0 failures across cmd/application/adapters/persistence/stubs) |
 | Test (race) | `go test -race ./...` | NOT RUN locally (no gcc/cgo on Windows box); wired in CI (ubuntu-latest) |
 | Lint / format-check | `gofmt -l .` + `go vet ./...` + `golangci-lint run` | clean; `0 issues.` |
 | Format (write) | `gofmt -w .` | — |

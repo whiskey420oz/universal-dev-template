@@ -8,6 +8,15 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Go M0 scaffold (branch `feat/go-m0-scaffold`): module `aegis-core` pinned to
+  Go 1.27.5 (`go.mod` + `go.sum`), `cmd/aegis-core` placeholder entrypoint,
+  `internal/{domain,application,infrastructure/{adapters,persistence,stubs}}`
+  layout, modernc.org/sqlite v1.64.0 WAL smoke test, `.golangci.yml` (v2),
+  `.github/workflows/ci.yml` (gofmt/vet/lint/race-test/govulncheck/SBOM/static
+  build/validator). Tag `archive/java-phase3` at `993ab2a` freezes the Java
+  reference. Verified locally on Windows/amd64: gofmt, go vet, `go test`,
+  golangci-lint, govulncheck, CycloneDX SBOM, CGO-free static build,
+  `scripts/validate.py`; `go test -race` is CI-only (no gcc locally).
 - Go stack decision packet (Task 49, branch `docs/adr-0012-go-stack`):
   ADR-0012 Proposed (ten FSA §10 fields) — **Go primary for Aegis Core**,
   supersedes ADR-0008 on acceptance per user direction 2026-12-19; same
@@ -40,6 +49,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Stack docs record M0 evidence: `stack-annex.md` Go commands now verified
+  (with `go test -race` marked CI-only), `AGENTS.md`/`README.md` note Go as
+  the accepted Core stack with M0 landed, TODO M0 ticked + decision log.
 - ADR-0012 **Accepted (paper decision, 2026-12-19 — user “go”)**; supersedes
   ADR-0008; Go migration queue (M0–M4) unblocked in TODO.
 - Stack docs moved to the Go target per ADR-0012: `ARCHITECTURE.md`

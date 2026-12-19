@@ -14,10 +14,12 @@ laboratory validation — nothing here claims a built or validated appliance.
   unvalidated until lab; RL03–RL07 packets Proposed pending user HW/lab inputs).
 - **Stack switch to Go (2026-12-19)**: [ADR-0012](.orchestration/docs/adr/0012-core-stack-go.md)
   (Accepted paper decision, 2026-12-19; supersedes ADR-0008) makes **Go the
-  target Core language** — control plane only, static signed offline binary +
-  systemd, same repository, tests-as-spec. Migration slices M0–M4 are in
+  Core language** — control plane only, static signed offline binary +
+  systemd, same repository, tests-as-spec. **M0 scaffold landed** (Go 1.27.5,
+  module `aegis-core`, modernc SQLite driver smoke test, lint/vet/test/
+  govulncheck/SBOM/static-build gates verified — see TODO). Behaviour slices
+  M1–M4 are still pending; the plan is in
   [`.orchestration/docs/go-migration-plan.md`](.orchestration/docs/go-migration-plan.md).
-  Go scaffold/tooling evidence is tracked in TODO (Go migration queue).
 - **Phase-3 stub skeleton landed** (Java 21/Maven, ADR-0008 — now the frozen
   legacy reference until the Go parity gate M4): workflow simulator, config
   validator, health evaluator, normalization, correlation/promotion,
@@ -35,8 +37,8 @@ laboratory validation — nothing here claims a built or validated appliance.
 - See [`.orchestration/TODO.md`](.orchestration/TODO.md) live queue,
   [`.orchestration/ARCHITECTURE.md`](.orchestration/ARCHITECTURE.md), and
   [`.orchestration/docs/stack-annex.md`](.orchestration/docs/stack-annex.md).
-- Next (one at a time, user-gated): ADR-0012 acceptance → Go M0 scaffold →
-  M1–M4 port; Phase-4 wiring still requires component evaluations +
+- Next (one at a time, user-gated): Go M1 vertical slice (event path) →
+  M2–M4 port; Phase-4 wiring still requires component evaluations +
   ADR-0005 acceptance + your hardware/lab for RL06/RL07.
 
 ## Quick start
@@ -45,8 +47,10 @@ laboratory validation — nothing here claims a built or validated appliance.
 1. Read AGENTS.md, then .orchestration/README.md + RULES.md (load order).
 2. Copy .env.example to .env and fill values locally (never commit .env).
 3. Validate the control plane:  python scripts/validate.py
-4. Target stack: Go (ADR-0012 Proposed) — toolchain pins + verified commands
-   land at M0 (see .orchestration/docs/stack-annex.md; NOT RUN yet).
+4. Go (ADR-0012, M0 scaffold landed; Go 1.27.5):
+   go test ./...  ·  go run ./cmd/aegis-core
+   (full commands/pins: .orchestration/docs/stack-annex.md; the scaffold is a
+    placeholder demo only — behaviour arrives in M1–M4.)
 5. Legacy reference until Go parity (M4), JDK 21 required:
    ./mvnw -B verify   (325 tests, Spotless gate)
    java -jar target/aegis-core-0.1.0-SNAPSHOT.jar

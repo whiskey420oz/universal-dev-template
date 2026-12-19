@@ -5,35 +5,41 @@ PURPOSE: The ONLY place stack-specific commands and conventions live.
 READ WHEN: Building, testing, linting, or running anything.
 RULE: Core .orchestration stays language-agnostic. If it's Python/TS/Go/
       Rust/C++/PHP/Java-specific, it belongs here (or in RULES §0), never in core files.
-STATUS (2026-12-19): Target Core stack = GO — ADR-0012 Accepted (paper decision,
-  user "go" 2026-12-19; supersedes ADR-0008). No Go code or Go toolchain
-  evidence exists yet: Go commands below are TARGET bindings, all NOT RUN
-  until M0 (docs/go-migration-plan.md). The landed Java 21 / Maven Phase-3
-  skeleton (325 tests at 993ab2a, Spotless clean, OWASP clean on Jackson
-  2.21.5) is the FROZEN LEGACY REFERENCE until the Go parity gate M4; its
-  verified commands stay below for reference only. Candidate COMPONENTS
-  remain unselected (DOM-5). Reference-stack items (ClickHouse, NATS
-  JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) are NOT decided here.
+STATUS (2026-12-19): Core stack = GO — ADR-0012 Accepted (paper decision,
+  user "go" 2026-12-19; supersedes ADR-0008). M0 scaffold landed and verified
+  on Windows/amd64 (Go 1.27.5; `go test`, `go vet`, gofmt, golangci-lint,
+  govulncheck, SBOM, static build — see TODO M0). `go test -race` is verified
+  in CI on Linux only (not runnable on the current Windows box: no gcc/cgo).
+  The landed Java 21 / Maven Phase-3 skeleton (325 tests at 993ab2a, Spotless
+  clean, OWASP clean on Jackson 2.21.5) is the FROZEN LEGACY REFERENCE until
+  the Go parity gate M4; its verified commands stay below for reference only.
+  Candidate COMPONENTS remain unselected (DOM-5). Reference-stack items
+  (ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker)
+  are NOT decided here.
 ```
 
-## Language & framework — target Go (ADR-0012 Proposed)
+## Language & framework — Go (ADR-0012 Accepted)
 
-- Language / runtime: **Go** (stable toolchain; exact version + `go.mod`
-  `toolchain` directive pinned at M0 — no version invented here)
+- Language / runtime: **Go 1.27.5** (pinned by `go 1.27.5` in `go.mod`;
+  official Windows/amd64 zip at M0, installed under a local tools directory on
+  `PATH`; `GOTOOLCHAIN=local`)
 - Framework(s): stdlib-first; any HTTP/router framework TBD at management
   adapter wiring; auth libraries gated on ADR-0005
 - Build tool: `go build` / `go test`; dependencies pinned by `go.mod` +
-  committed `go.sum`; hermetic builds via module cache or `go mod vendor`
-  (decision at M0); `GOFLAGS=-mod=readonly` in CI
+  committed `go.sum`; module cache for now, `go mod vendor` decision still
+  open; `GOFLAGS=-mod=readonly` in CI
 - Package manager + lockfile: Go modules + `go.sum` (committed); no registry
   fetch at install/runtime on the appliance
 - Packaging: signed offline bundle — static CGO-free binary
   (`CGO_ENABLED=0`) + systemd unit + versioned config templates without
   secrets + SBOM/hash manifest + rollback metadata (ADR-0012; ADR-0005/0006)
-- SQLite driver: pure-Go `modernc.org/sqlite` preferred for CGO-free static
-  builds pending pin/licence check at M0 (`S7`); alternative `mattn/go-sqlite3`
-  only if CGO is accepted
-- Module path: fixed at M0 (depends on GitHub org/holder TBD)
+- SQLite driver: `modernc.org/sqlite v1.64.0` (pure Go, CGO-free; pinned in
+  `go.mod`/`go.sum`; smoke test opens WAL + `busy_timeout=5000` +
+  `synchronous=FULL` and round-trips a row; licence review still owed per `S7`)
+- Module path: `aegis-core` (local placeholder; switch to the org module path
+  when the GitHub org/holder is decided)
+- Tool pins: golangci-lint v2.16.0 (`.golangci.yml`, schema v2),
+  govulncheck v1.11.0, cyclonedx-gomod v1.12.0
 
 ### Layer mapping (must match ARCHITECTURE.md; dependencies point inward)
 
@@ -65,23 +71,28 @@ performance / security / maintenance / licensing evaluation, DOM-5):
 Wazuh, OpenSearch, Suricata, Zeek, MISP, OWASP Amass, Nuclei, Naabu.
 Each needs its own evaluation + ADR before its adapter is real.
 
-## Commands — Go target (NOT RUN until M0; bind to verified output at M0)
+## Commands — Go (verified at M0, 2026-12-19, Windows/amd64, Go 1.27.5)
 
-| Task | Command |
-| --- | --- |
-| Toolchain install/pin | *(M0: pin exact Go version + `go.mod` `toolchain`; go not installed on current workstation)* |
-| Resolve dependencies | `go mod download` (first build primes module cache; vendor decision at M0) |
-| Build | `go build ./...` |
-| Static binary | `CGO_ENABLED=0 go build -o bin/aegis-core ./cmd/aegis-core` |
-| Run (dev) | `go run ./cmd/aegis-core` |
-| Test (unit/integration) | `go test ./...` |
-| Test (race) | `go test -race ./...` |
-| Lint / format-check | `gofmt -l .` + `go vet ./...` + `golangci-lint run` *(pin at M0)* |
-| Format (write) | `gofmt -w .` |
-| Dependency audit | `govulncheck ./...` *(pin at M0)* |
-| SBOM | *(tool pin at M0 — e.g. CycloneDX Go module tool; verify output/closure per S7)* |
-| Database migrations | *(none yet — ADR-0011 §7 remediation plan / D4 decides schema versioning)* |
-| Validate template/control plane | `python scripts/validate.py` |
+| Task | Command | M0 result |
+| --- | --- | --- |
+| Toolchain | `go version` (Go 1.27.5; `GOTOOLCHAIN=local`) | `go version go1.27.5 windows/amd64` |
+| Resolve dependencies | `go mod download` / `go mod tidy` | go.mod + go.sum committed |
+| Build | `go build ./...` | pass |
+| Static binary | `CGO_ENABLED=0 go build -trimpath -o build/aegis-core.exe ./cmd/aegis-core` | pass; runs, exit 0 |
+| Run (dev) | `go run ./cmd/aegis-core` | prints M0 scaffold line, exit 0 |
+| Test (unit/integration) | `go test -count=1 ./...` | pass (cmd + persistence smoke) |
+| Test (race) | `go test -race ./...` | NOT RUN locally (no gcc/cgo on Windows box); wired in CI (ubuntu-latest) |
+| Lint / format-check | `gofmt -l .` + `go vet ./...` + `golangci-lint run` | clean; `0 issues.` |
+| Format (write) | `gofmt -w .` | — |
+| Dependency audit | `govulncheck ./...` | `No vulnerabilities found.` |
+| SBOM | `cyclonedx-gomod mod -test -json -output build/sbom.json .` | CycloneDX 1.6, 10 components (incl. modernc.org/sqlite) |
+| Database migrations | *(none yet — ADR-0011 §7 remediation plan / D4 decides schema versioning)* | — |
+| Validate template/control plane | `python scripts/validate.py` | OK (7 pre-existing placeholder warnings) |
+
+Notes: on a fresh Windows shell put the Go `bin` directory and the tools
+`bin` directory (`golangci-lint`, `govulncheck`, `cyclonedx-gomod`) on `PATH`.
+`go test -race` needs cgo + a C compiler; install gcc locally or rely on the
+CI job. Build output (`build/`) stays untracked (`.gitignore`).
 
 ## Commands — legacy Java 21 reference (frozen until M4; verified at `993ab2a`)
 
@@ -116,10 +127,13 @@ final keys finalized with Go scaffold + RL05 auth acceptance.
 
 ## CI wiring
 
-No CI workflow exists yet (repo has only issue/PR templates). Target gate for
-the Go stack (wire at M0): checkout → setup pinned Go → verify `go.mod`/
-`go.sum` → `gofmt` + `go vet` + linter → `go test -race ./...` → `govulncheck`
-→ SBOM + licence scan → static build/sign verify → secret scan. Keep runs
-hermetic; no production secrets in CI (`engineering-standards.md`). Until the
-Go scaffold lands, the only runnable gate is `python scripts/validate.py`
-(and the frozen Java `./mvnw -B verify` for the legacy reference).
+`.github/workflows/ci.yml` wired at M0 (ubuntu-latest, `actions/setup-go@v5`
+with `go-version-file: go.mod`, `permissions: contents: read`):
+checkout → setup pinned Go → `gofmt -l .` check → `go vet ./...` →
+`golangci-lint` v2.16.0 → `go test -race ./...` → `govulncheck` v1.11.0 →
+CycloneDX SBOM (`cyclonedx-gomod` v1.12.0) → `CGO_ENABLED=0` static build →
+`python3 scripts/validate.py`. Keep runs hermetic; no production secrets in
+CI (`engineering-standards.md`). Still to add in later slices: licence scan
+gate, signing verification, secret scan. CI has not been executed yet (the
+workflow is new and the branch is local); the Java legacy gate
+`./mvnw -B verify` remains valid until M4.

@@ -3,8 +3,9 @@
 ```text
 PURPOSE: Execution plan for ADR-0012 (Go primary, supersedes ADR-0008).
 READ WHEN: Working any M0–M4 migration task.
-STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold in
-        progress (see TODO Go migration queue for verified evidence).
+STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold landed
+        and verified locally on Windows/amd64 (Go 1.27.5); `go test -race` is
+        wired in CI but NOT RUN locally (no gcc/cgo). M1 not started.
 RULE: Same repository; tests are the behavioural spec; one slice per task,
       each green before the next; Java frozen at tag archive/java-phase3.
 ```
@@ -40,18 +41,28 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
 
 ## Slices (one task at a time)
 
-### M0 — Acceptance + scaffold (no behaviour)
+### M0 — Acceptance + scaffold (no behaviour) — DONE (branch `feat/go-m0-scaffold`)
 
 - [x] ADR-0012 accepted (2026-12-19); ADR-0008 marked Superseded; decisions log updated.
-- [ ] Tag Java reference `archive/java-phase3` at `993ab2a`.
-- [ ] Install/pin Go toolchain; `go.mod` (+ `go.sum`, `toolchain` directive),
-      module path, package skeleton matching the table above.
-- [ ] Tooling gate wired: `gofmt`, `go vet`, `go test -race ./...`,
-      `golangci-lint` (pin), `govulncheck`, SBOM tool (pin),
-      `CGO_ENABLED=0` static build target, `GOFLAGS=-mod=readonly`.
-- [ ] `stack-annex.md` Go commands replaced with verified output; CI workflow
-      updated; README quick start still notes Java legacy until M4.
-- Evidence: real `go build`/`go test` logs + `validate.py` exit 0.
+- [x] Tag Java reference `archive/java-phase3` at `993ab2a`.
+- [x] Install/pin Go toolchain — Go 1.27.5 (official zip, SHA-256 verified);
+      `go.mod` pins `go 1.27.5` (+ committed `go.sum`), module path `aegis-core`
+      (local placeholder pending org), package skeleton matching the table.
+- [x] Tooling gate wired: `gofmt`, `go vet`, `golangci-lint` v2.16.0,
+      `govulncheck` v1.11.0, `cyclonedx-gomod` v1.12.0 SBOM,
+      `CGO_ENABLED=0` static build, `GOFLAGS=-mod=readonly`; `go test -race ./...`
+      wired in CI only (NOT RUN locally: no gcc/cgo on the Windows box).
+- [x] `stack-annex.md` Go commands replaced with verified output; CI workflow
+      `.github/workflows/ci.yml` added (not yet executed remotely); README
+      quick start still notes Java legacy until M4.
+- Evidence (2026-12-19, Windows/amd64, Go 1.27.5): `gofmt -l .` empty;
+  `go vet ./...` exit 0; `go test -count=1 ./...` pass (`cmd/aegis-core`,
+  `internal/infrastructure/persistence` modernc SQLite WAL smoke);
+  `golangci-lint run` `0 issues.`; `govulncheck ./...` no vulnerabilities;
+  CycloneDX 1.6 SBOM 10 components; `CGO_ENABLED=0` build runs exit 0;
+  `python scripts/validate.py` OK.
+- Open follow-ups: `go test -race` local run or CI execution evidence;
+  licence review of modernc sqlite closure (`S7`); `go mod vendor` decision.
 
 ### M1 — First vertical slice: domain + ingestion → correlation → promotion
 

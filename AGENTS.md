@@ -17,7 +17,8 @@ Line 02 + laboratory testing — do not claim built/validated capability.
 - Users: authorized appliance operators/admins and SOC personnel
   (exact roles/RBAC: **Unknown-TODO**, Research Lines 05/08). Internal-network
   users/systems are traffic subjects, not necessarily system users.
-- Stack: **not locked** — see `.orchestration/docs/stack-annex.md`.
+- Stack: **Core implementation = Go (ADR-0012 Accepted, supersedes ADR-0008);
+  components NOT locked** — see `.orchestration/docs/stack-annex.md`.
   Candidate technologies only (Wazuh, OpenSearch, Suricata, Zeek, MISP,
   OWASP Amass, Nuclei, Naabu), pending compatibility / performance /
   security / maintenance / licensing evaluation (FSA-RD-001 §4).

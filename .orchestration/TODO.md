@@ -689,19 +689,30 @@ Docs-only task (no code): records the user's 2026-12-19 Go decision and the port
 - [x] Updated `ARCHITECTURE.md` (stack paragraph, source tree, ADR table/planned list),
       `docs/stack-annex.md` (Go target commands labelled NOT RUN + Java legacy commands),
       ADR-0008 supersession note + ADR index, README status/quick start, CHANGELOG
-- [x] Evidence: `python scripts/validate.py` exit 0 / zero ERROR (doc-level only — Go code
-      and Go commands remain NOT RUN; toolchain not installed on current workstation)
+- [x] Evidence: `python scripts/validate.py` exit 0 / zero ERROR (doc-level; Go scaffold
+      evidence is recorded under Go migration M0 below)
 - [x] ADR-0012 **Accepted (paper decision, 2026-12-19 — user “go”)**; ADR-0008 marked
       Superseded; M0 below unblocked
-- [ ] NOT RUN: RL06/RL07 (user HW/lab) — Go M0 scaffold evidence recorded in the migration queue
+- [ ] NOT RUN: RL06/RL07 (user HW/lab)
 
 ## Go migration queue (ADR-0012; sequential, one slice at a time — plan in `docs/go-migration-plan.md`)
 
 Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
 
-- [ ] **M0** — ADR accepted; tag `archive/java-phase3`; install/pin Go toolchain; `go.mod`
-      + skeleton layout; gofmt/vet/test-race/golangci-lint/govulncheck/SBOM/static-build gates;
-      stack-annex Go commands verified with real logs
+- [x] **M0** — ADR accepted; tag `archive/java-phase3` at `993ab2a`; Go 1.27.5 installed
+      (SHA-256 verified) + `go.mod` (`go 1.27.5`, module `aegis-core`) + `go.sum` + skeleton
+      (`cmd/aegis-core`, `internal/{domain,application,infrastructure/{adapters,persistence,stubs}}`);
+      `.golangci.yml` + `.github/workflows/ci.yml` + modernc sqlite v1.64.0 smoke test.
+      Evidence (2026-12-19, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`):
+      `gofmt -l .` empty; `go vet ./...` exit 0; `go test -count=1 ./...` pass
+      (cmd/aegis-core + persistence modernc WAL smoke); `golangci-lint run` 0 issues;
+      `govulncheck ./...` no vulnerabilities; `cyclonedx-gomod mod -test -json` SBOM
+      CycloneDX 1.6 with 10 components; `CGO_ENABLED=0 go build -trimpath` runs exit 0;
+      `python scripts/validate.py` OK.
+      NOT RUN locally: `go test -race ./...` (needs gcc/cgo; wired in CI only); CI workflow
+      not yet executed remotely.
+      Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
+      `go mod vendor` decision, replace placeholder module path when org/holder decided
 - [ ] **M1** — first vertical slice: domain event types/ports → Suricata/Zeek/Wazuh parsers →
       normalization → event repo (in-memory + SQLite) → ingestion pipeline → correlation
       COR-1…4 → promotion + ported tests + golden-path core
@@ -835,3 +846,4 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
 | 2026-12-19 | ADR-0012 Proposed: Go primary, same-repo clean rewrite, tests-as-spec, slices M0–M4; ADR-0008 superseded on acceptance; stack-annex/ARCHITECTURE/README updated; no code written | ARCHITECT | User chose “ADR-0012 + migration plan”; reference-stack additions deferred to their own ADRs; Go commands NOT RUN until M0 |
 | 2026-12-19 | ADR-0012 **Accepted (paper decision, 2026-12-19)** — user “go”; ADR-0008 Superseded; M0 scaffold unblocked | User | Paper acceptance only; Go code/tooling evidence still owed via M0–M4 |
 | 2026-12-19 | M0–M4 migration queue added; Java 21 skeleton frozen as legacy reference (tag `archive/java-phase3` at M0) | PM/ARCHITECT | Preserve 325-test behavioural oracle + history; remove Java only after parity gate (C9/DOM-4) |
+| 2026-12-19 | Go M0 pins: Go 1.27.5, module `aegis-core` (placeholder), modernc.org/sqlite v1.64.0, golangci-lint v2.16.0, govulncheck v1.11.0, cyclonedx-gomod v1.12.0; `archive/java-phase3` tag created; scaffold + CI workflow landed | DEVELOPER+ARCHITECT | Local gates green on Windows; `go test -race` CI-only (no gcc locally); M1 not started |

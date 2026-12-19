@@ -1,15 +1,14 @@
 # ADR-0012: Aegis Core implementation stack — Go primary (supersedes ADR-0008)
 
-<!-- All ten FSA-RD-001 §10 fields explicit. PROPOSED: user directed the switch
-     to Go on 2026-12-19 and requested this superseding ADR + migration plan;
-     acceptance pending. Until Accepted, ADR-0008 remains the recorded Java
-     decision and the landed Java 21 skeleton is the only code. No Go code or
-     Go command evidence exists yet (§9 NOT RUN). -->
+<!-- All ten FSA-RD-001 §10 fields explicit. ACCEPTED (paper decision
+     2026-12-19 — user "go"): supersedes ADR-0008. The landed Java 21
+     skeleton remains the frozen legacy reference until the Go parity gate
+     (M4); Go toolchain pins + command evidence land with M0. -->
 
 - **Decision ID:** ADR-0012
-- **Status:** Proposed (supersedes ADR-0008 on acceptance; user directed Go switch 2026-12-19)
+- **Status:** Accepted (paper decision, 2026-12-19 — user: “go”); supersedes ADR-0008
 - **Date:** 2026-12-19
-- **Deciders:** User (Go selected 2026-12-19) + ARCHITECT proposal; acceptance pending
+- **Deciders:** User (Go selected 2026-12-19, ADR accepted 2026-12-19) + ARCHITECT proposal
 
 ## 1. Decision ID
 
@@ -155,14 +154,15 @@ and hardware claims are unaffected and remain NOT RUN.
 evidence: Java 21 `./mvnw -B verify` BUILD SUCCESS, 325 tests, Spotless clean
 at commit `993ab2a` (2026-12-17, recorded in ADR-0011 §9 and CHANGELOG).
 Doc-level evidence for this ADR task: `python scripts/validate.py` exit 0
-(see TODO Task 49).
+(see TODO Task 49; Go M0 evidence recorded separately in TODO).
 
 ## 10. Approval status
 
-**Proposed.** User directed the Go switch and requested this superseding ADR
-plus migration plan on 2026-12-19. On acceptance: ADR-0008 status becomes
-Superseded by ADR-0012, ARCHITECTURE/stack-annex already reflect Go as the
-target stack, and M0 (scaffold) is unblocked. Carried conditions, not blockers
-to paper acceptance: exact Go version/driver/tooling pins and module path at
-M0; footprint/HW envelope check at RL03/RL07; reference-stack additions stay
-outside this ADR.
+**Accepted as a paper decision by the user on 2026-12-19** (“go”), after the
+user directed the Go switch and requested this superseding ADR plus migration
+plan earlier the same day. ADR-0008 is now Superseded by ADR-0012; M0
+(scaffold) is unblocked. Carried conditions, not blockers to paper
+acceptance: exact Go version/driver/tooling pins and module path at M0;
+footprint/HW envelope check at RL03/RL07; reference-stack additions stay
+outside this ADR. Acceptance changes paper status only — RL06/RL07 evidence
+remains NOT RUN.

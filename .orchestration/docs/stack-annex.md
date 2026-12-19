@@ -5,8 +5,8 @@ PURPOSE: The ONLY place stack-specific commands and conventions live.
 READ WHEN: Building, testing, linting, or running anything.
 RULE: Core .orchestration stays language-agnostic. If it's Python/TS/Go/
       Rust/C++/PHP/Java-specific, it belongs here (or in RULES §0), never in core files.
-STATUS (2026-12-19): Target Core stack = GO — ADR-0012 Proposed (user-directed
-  2026-12-19; supersedes ADR-0008 on acceptance). No Go code or Go toolchain
+STATUS (2026-12-19): Target Core stack = GO — ADR-0012 Accepted (paper decision,
+  user "go" 2026-12-19; supersedes ADR-0008). No Go code or Go toolchain
   evidence exists yet: Go commands below are TARGET bindings, all NOT RUN
   until M0 (docs/go-migration-plan.md). The landed Java 21 / Maven Phase-3
   skeleton (325 tests at 993ab2a, Spotless clean, OWASP clean on Jackson

@@ -169,7 +169,8 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       project better; ADR-0012 Proposed (supersedes ADR-0008 on acceptance) +
       `docs/go-migration-plan.md` M0–M4; stack annex/ARCHITECTURE moved to Go target with
       Java 21 frozen as legacy reference.
-- [ ] `[!]` ADR-0012 Accepted — user approval of the Go ADR + migration plan (blocks M0 scaffold).
+- [x] ADR-0012 **Accepted (paper decision, 2026-12-19 — user “go”)**; ADR-0008 marked
+      Superseded; Go migration queue below unblocked.
 - [ ] `[!]` Go M0 pins: exact Go version, module path, SQLite driver, linter/SBOM tool versions;
       distro/arch/bundle format + signing custody at RL06 (JVM footprint check obsolete).
 
@@ -690,8 +691,9 @@ Docs-only task (no code): records the user's 2026-12-19 Go decision and the port
       ADR-0008 supersession note + ADR index, README status/quick start, CHANGELOG
 - [x] Evidence: `python scripts/validate.py` exit 0 / zero ERROR (doc-level only — Go code
       and Go commands remain NOT RUN; toolchain not installed on current workstation)
-- [ ] `[!]` ADR-0012 Accepted — user approval; then M0 below is unblocked
-- [ ] NOT RUN: any Go code/test/SBOM/vuln command, RL06/RL07 (user HW/lab)
+- [x] ADR-0012 **Accepted (paper decision, 2026-12-19 — user “go”)**; ADR-0008 marked
+      Superseded; M0 below unblocked
+- [ ] NOT RUN: RL06/RL07 (user HW/lab) — Go M0 scaffold evidence recorded in the migration queue
 
 ## Go migration queue (ADR-0012; sequential, one slice at a time — plan in `docs/go-migration-plan.md`)
 
@@ -793,7 +795,7 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
 | --- | --- | --- |
 | Security contact, owner handle, copyright holder, project licence intent | User-supplied facts; not in FSA-RD-001 | User input |
 | ADR-0001 approval (validator identity) | Proposed on branch, pending user approval | User approves merge |
-| OS distro/arch, bundle format, signing custody | ADR-0012 Proposed (Go target supersedes ADR-0008); RL03 HW inputs pending; JVM footprint check obsolete | ADR-0012 acceptance + M0 pins + RL03 worksheet + RL06 media design |
+| OS distro/arch, bundle format, signing custody | ADR-0012 Accepted (Go target supersedes ADR-0008); RL03 HW inputs pending; JVM footprint check obsolete | M0 pins + RL03 worksheet + RL06 media design |
 | Shortcut reference-stack items (ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) | Not in this repo's ADRs yet; screenshot suggestion only — Go decision does not adopt them | Separate ADR/evaluation each (DOM-5) + user decision |
 | Auth model, identity system of record, roles/RBAC | No FSA decision; topics only (§8 #5) | RL05 ADR (tenant ops RL08) |
 | Data stores, event schema, retention, conflict policy, asset system of record | FSA silent / candidate-only | RL04 + ADRs |
@@ -831,4 +833,5 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
 | 2026-12-15 | ADR-0009 Proposed: (d)+(a) hybrid tenancy, tenantId reserved now, outbound-only SOC, candidate→confirmed incidents | ARCHITECT+PM/QA+REVIEWER | RL08 paper packet State A (last research line); acceptance blocked on pilot/role/residency decisions |
 | 2026-12-19 | **User directs Core stack switch Java 21 → Go** (reference stack shown: Go backend, TypeScript web UI, Suricata/Zeek/Wazuh/MISP, NATS JetStream, PostgreSQL, ClickHouse, OCSF, OpenTelemetry, Docker+systemd; only Go adopted now) | User + ARCHITECT | Go better fits appliance footprint, concurrency and static signed bundle; Go was ADR-0008's recorded fallback |
 | 2026-12-19 | ADR-0012 Proposed: Go primary, same-repo clean rewrite, tests-as-spec, slices M0–M4; ADR-0008 superseded on acceptance; stack-annex/ARCHITECTURE/README updated; no code written | ARCHITECT | User chose “ADR-0012 + migration plan”; reference-stack additions deferred to their own ADRs; Go commands NOT RUN until M0 |
+| 2026-12-19 | ADR-0012 **Accepted (paper decision, 2026-12-19)** — user “go”; ADR-0008 Superseded; M0 scaffold unblocked | User | Paper acceptance only; Go code/tooling evidence still owed via M0–M4 |
 | 2026-12-19 | M0–M4 migration queue added; Java 21 skeleton frozen as legacy reference (tag `archive/java-phase3` at M0) | PM/ARCHITECT | Preserve 325-test behavioural oracle + history; remove Java only after parity gate (C9/DOM-4) |

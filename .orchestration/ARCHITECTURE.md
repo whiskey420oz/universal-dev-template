@@ -29,8 +29,8 @@ inline mode, bypass/watchdog/HA, fail-mode default all **Unknown-TODO**
 AF_PACKET as the RL07 *evaluation baseline only* — not a locked selection,
 unvalidated until RL07.
 
-**Locked stack? Core implementation — Go target (ADR-0012 Proposed, supersedes
-ADR-0008); components — no.**
+**Locked stack? Core implementation — Go (ADR-0012 Accepted paper decision
+2026-12-19, supersedes ADR-0008); components — no.**
 Principle: integrate mature open-source technologies; proprietary effort
 is Aegis Core orchestration/management
 (FSA §4.1: "Reuse proven technology. Engineer the integration. Own the
@@ -39,7 +39,7 @@ performance / security / maintenance / licensing evaluation, FSA §4):
 Wazuh (SIEM/endpoint), OpenSearch (log analytics), Suricata (IDS/IPS inline),
 Zeek (network intelligence), MISP (threat intelligence), OWASP Amass,
 Nuclei, Naabu. **Core implementation stack: Go primary — user-directed
-2026-12-19, ADR-0012 Proposed (supersedes ADR-0008 on acceptance); signed
+2026-12-19, ADR-0012 Accepted paper decision (supersedes ADR-0008); signed
 offline static Linux binary + systemd unit** (Go was the recorded fallback in
 ADR-0008; control plane only per ADR-0002). The landed Phase-3 Java 21 /
 Maven skeleton is the frozen legacy reference until the Go parity gate (M4);
@@ -107,8 +107,8 @@ with staleness flagging; async idempotent scan submit/status; component health
 Module names below are FSA §5 responsibilities, **not** folders/services.
 Do not map them 1:1 to repos/packages — the skeleton uses layer packages only.
 
-**Target Go layout (ADR-0012 Proposed; migration plan `docs/go-migration-plan.md`);
-no Go code exists yet — M0 starts after ADR-0012 acceptance:**
+**Target Go layout (ADR-0012 Accepted; migration plan `docs/go-migration-plan.md`);
+M0 scaffold lands per TODO Go migration queue:**
 
 ```text
 cmd/aegis-core/main.go           composition root (stub demo entrypoint)
@@ -245,11 +245,11 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0005](docs/adr/0005-product-security-compliance.md) | Product security: hybrid auth proposal, identity SoR, encryption, signed updates, compliance register | Proposed (pending user/legal inputs) |
 | [ADR-0006](docs/adr/0006-installation-workflow.md) | Plug-and-play installation workflow S0–S11, signed offline media primary | Proposed (pending user/HW inputs; live identity gated on ADR-0005) |
 | [ADR-0007](docs/adr/0007-lab-validation-report.md) | RL07 lab validation report shell; master matrix Stages 0–10, all NOT RUN | Proposed (plan; zero claims validated) |
-| [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Superseded by ADR-0012 (Proposed; effective on acceptance) |
+| [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Superseded by ADR-0012 (Accepted 2026-12-19) |
 | [ADR-0009](docs/adr/0009-managed-soc-multitenancy.md) | Managed SOC: (d)+(a) hybrid tenancy, outbound-only channel, tenantId reserved now | Proposed (pending pilot/role/residency decisions) |
 | [ADR-0010](docs/adr/0010-persistent-store.md) | Persistent store: SQLite-local primary, PostgreSQL central, OpenSearch derived-only, JSONL archive | Proposed (conditional; user sizing/residency inputs owed) |
 | [ADR-0011](docs/adr/0011-transactional-record-classes.md) | Transactional classes on SQLite ports (implemented Tasks 40–47) + verified gap list | Proposed (implementation exists; remediation plan owed) |
-| [ADR-0012](docs/adr/0012-core-stack-go.md) | Core stack: Go primary (supersedes ADR-0008) + migration plan M0–M4 | Proposed (user-directed 2026-12-19; acceptance pending) |
+| [ADR-0012](docs/adr/0012-core-stack-go.md) | Core stack: Go primary (supersedes ADR-0008) + migration plan M0–M4 | Accepted (paper decision, 2026-12-19) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode

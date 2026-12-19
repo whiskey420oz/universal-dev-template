@@ -40,7 +40,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Stack docs moved to the Go target pending ADR-0012 acceptance: `ARCHITECTURE.md`
+- ADR-0012 **Accepted (paper decision, 2026-12-19 — user “go”)**; supersedes
+  ADR-0008; Go migration queue (M0–M4) unblocked in TODO.
+- Stack docs moved to the Go target per ADR-0012: `ARCHITECTURE.md`
   (stack paragraph, legacy/target source tree, ADR table), `docs/stack-annex.md`
   (Go target commands marked NOT RUN + frozen Java 21 legacy commands),
   `docs/README.md`, `README.md` (status/quick start, test count corrected

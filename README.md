@@ -12,13 +12,12 @@ laboratory validation — nothing here claims a built or validated appliance.
 - Research Lines 01–07 paper packets complete (RL01 baseline in FSA-RD-001;
   RL02 ADR-0002 **Accepted paper decision** — L2+AF_PACKET evaluation baseline,
   unvalidated until lab; RL03–RL07 packets Proposed pending user HW/lab inputs).
-- **Stack switch to Go directed (2026-12-19)**: [ADR-0012](.orchestration/docs/adr/0012-core-stack-go.md)
-  (Proposed; supersedes ADR-0008 on acceptance) makes **Go the target Core
-  language** — control plane only, static signed offline binary + systemd,
-  same repository, tests-as-spec. Migration slices M0–M4 are in
+- **Stack switch to Go (2026-12-19)**: [ADR-0012](.orchestration/docs/adr/0012-core-stack-go.md)
+  (Accepted paper decision, 2026-12-19; supersedes ADR-0008) makes **Go the
+  target Core language** — control plane only, static signed offline binary +
+  systemd, same repository, tests-as-spec. Migration slices M0–M4 are in
   [`.orchestration/docs/go-migration-plan.md`](.orchestration/docs/go-migration-plan.md).
-  No Go code exists yet; the Go toolchain is not installed on the current
-  workstation, so Go commands are NOT RUN until M0.
+  Go scaffold/tooling evidence is tracked in TODO (Go migration queue).
 - **Phase-3 stub skeleton landed** (Java 21/Maven, ADR-0008 — now the frozen
   legacy reference until the Go parity gate M4): workflow simulator, config
   validator, health evaluator, normalization, correlation/promotion,

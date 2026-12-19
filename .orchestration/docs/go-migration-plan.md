@@ -3,8 +3,8 @@
 ```text
 PURPOSE: Execution plan for ADR-0012 (Go primary, supersedes ADR-0008).
 READ WHEN: Working any M0–M4 migration task.
-STATUS: Plan only — no Go code exists yet; Go toolchain not installed on the
-        current workstation. All Go command evidence is NOT RUN until M0.
+STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold in
+        progress (see TODO Go migration queue for verified evidence).
 RULE: Same repository; tests are the behavioural spec; one slice per task,
       each green before the next; Java frozen at tag archive/java-phase3.
 ```
@@ -42,7 +42,7 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
 
 ### M0 — Acceptance + scaffold (no behaviour)
 
-- [ ] ADR-0012 accepted; ADR-0008 marked Superseded; decisions log updated.
+- [x] ADR-0012 accepted (2026-12-19); ADR-0008 marked Superseded; decisions log updated.
 - [ ] Tag Java reference `archive/java-phase3` at `993ab2a`.
 - [ ] Install/pin Go toolchain; `go.mod` (+ `go.sum`, `toolchain` directive),
       module path, package skeleton matching the table above.

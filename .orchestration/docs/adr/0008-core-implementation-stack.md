@@ -5,7 +5,7 @@
      No commands locked until Accepted. FSA §4 candidates remain candidates. -->
 
 - **Decision ID:** ADR-0008
-- **Status:** Superseded by [ADR-0012](0012-core-stack-go.md) (Proposed, 2026-12-19 — user directed Go switch; effective on acceptance). Prior status: Accepted (paper decision, 2026-12-15 — user: “go accept”)
+- **Status:** Superseded by [ADR-0012](0012-core-stack-go.md) (Accepted paper decision, 2026-12-19 — user: “go”). Prior status: Accepted (paper decision, 2026-12-15 — user: “go accept”)
 - **Date:** 2026-12-15 (supersession note added 2026-12-19)
 - **Deciders:** ARCHITECT + DEVELOPER + REVIEWER/QA analyses; user (Java strongest, enterprise-grade) accepted
 

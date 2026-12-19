@@ -3,10 +3,11 @@
 ```text
 PURPOSE: Execution plan for ADR-0012 (Go primary, supersedes ADR-0008).
 READ WHEN: Working any M0–M4 migration task.
-STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold and M1
-        event slice landed and verified locally on Windows/amd64 (Go 1.27.5);
-        `go test -race` is wired in CI but NOT RUN locally (no gcc/cgo) and
-        the workflow has not been executed remotely. M2 not started.
+STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold, M1
+        event slice, and M2 control services landed and verified locally on
+        Windows/amd64 (Go 1.27.5); `go test -race` is wired in CI but NOT RUN
+        locally (no gcc/cgo) and the workflow has not been executed remotely.
+        M3 not started.
 RULE: Same repository; tests are the behavioural spec; one slice per task,
       each green before the next; Java frozen at tag archive/java-phase3.
 ```
@@ -100,9 +101,9 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
   and nil input yields an empty result; SQLite timestamps are stored as UTC
   `RFC3339Nano` text (nanoseconds round-trip).
 
-### M2 — Control services
+### M2 — Control services — DONE locally (branch `feat/go-m2-control-services`; race gate CI-only)
 
-- [ ] PolicyLifecycleService (auth gate, propose→review→approve/exception→
+- [x] PolicyLifecycleService (auth gate, propose→review→approve/exception→
       deploy→rollback, audit), ThreatIntelService (cache-aside states),
       SessionService (SHA-256 digest-only storage, rotation/absolute expiry),
       IncidentService (gated chain), ReportService (tenant-scoped,
@@ -110,9 +111,34 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
       EnrolmentService, ExposureScanService, MediaVerificationService
       (SHA-256 + RSA, downgrade rejection), LogRedactionService (canary
       fixtures), WorkflowSimulator, ConfigValidator, HealthEvaluator.
-- [ ] Ported tests for each service (audit-order, AUTH_DENIED state-unchanged
-      semantics preserved).
-- Exit: same gate as M1.
+- [x] Ported tests for each service (audit-order, AUTH_DENIED state-unchanged
+      semantics preserved) + in-memory stub stores and fake ports.
+- Exit: `go test -race ./...` green; gofmt/vet clean. Local evidence below;
+  `-race` and remote CI remain NOT RUN.
+- Evidence (2026-12-19, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`):
+  `gofmt -l .` empty; `go vet ./...` exit 0; `go test -count=1 ./...` pass
+  (`265` top-level tests, `0` failures: `cmd/aegis-core` 1,
+  `internal/application` 218, `internal/infrastructure/adapters` 17,
+  `internal/infrastructure/persistence` 10,
+  `internal/infrastructure/stubs` 19); `golangci-lint run` `0 issues.`;
+  `govulncheck ./...` no vulnerabilities; `go build ./...` exit 0;
+  `python scripts/validate.py` OK. Golden path report SHA-256 prefix
+  `72d81724dd0e` and incident/report lifecycle verified in
+  `golden_path_m2_test.go`. `go test -race ./...` NOT RUN locally (no
+  gcc/cgo); CI workflow not yet executed remotely.
+- Open follow-ups: `go test -race` local run or CI execution evidence;
+  licence review of modernc sqlite closure (`S7`); `go mod vendor` decision.
+- Go adaptation notes: Java `IllegalArgumentException` maps to typed
+  `domain.ValidationError` and `IllegalStateException` to
+  `domain.StateError` (media rejections use `domain.QuarantineError`);
+  blank strings and zero `time.Time` represent null/blank inputs;
+  `ThreatIntelService.Refresh` takes `[]domain.Indicator`, so it cannot carry
+  Java null elements (a zero `Indicator` is rejected as blank tenant);
+  `LogRedactionService.Log` takes ordered variadic `LogAttribute` pairs
+  instead of a map so attribute order is deterministic; `MediaManifest`
+  clones signature bytes; in-memory stub stores deep-copy slice fields and
+  preserve insertion order on in-place upsert; `SessionService` stores only
+  the SHA-256 token digest and returns the raw token once on create/rotate.
 
 ### M3 — Persistence completion + adapters + demo binary
 

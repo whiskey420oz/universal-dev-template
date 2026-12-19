@@ -8,6 +8,25 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Go M2 control services (branch `feat/go-m2-control-services`): framework-free
+  domain records/enums/ports and typed errors (`ValidationError`,
+  `StateError`, `QuarantineError`) for policy lifecycle, threat intel,
+  sessions, incidents, reports, tenants/appliance bindings, enrolment,
+  exposure scans, media verification, log redaction, workflow simulation,
+  placement config validation, and health evaluation. Services port Java
+  authorization gates, audit order/details, tenant scoping, deterministic
+  report SHA-256, SHA-256 session token digests with rotation/absolute expiry,
+  SHA-256 + RSA media verification with downgrade rejection, and canary log
+  redaction. Stub infrastructure includes deny-by-default identity,
+  scripted threat-intel/scan fakes, and mutex-guarded in-memory stores
+  preserving insertion order with defensive copies. Ported tests cover every
+  M2 service plus incident/report golden path (report SHA-256 prefix
+  `72d81724dd0e`). Verified locally on Windows/amd64 (Go 1.27.5,
+  `GOFLAGS=-mod=readonly`): `gofmt -l .` empty, `go vet ./...` exit 0,
+  `go test -count=1 ./...` pass (265 top-level tests, 0 failures),
+  `golangci-lint run` `0 issues.`, `govulncheck ./...` no vulnerabilities,
+  `go build ./...` exit 0, `scripts/validate.py` OK; `go test -race` remains
+  CI-only (not run locally; CI not yet executed remotely).
 - Go M1 event slice (branch `feat/go-m1-event-slice`): framework-free domain
   event types/ports with typed `QuarantineError` (`NormalizedEvent`,
   `VendorEvent`, `Disposition`, `SaveOutcome`, `IngestionStats`,

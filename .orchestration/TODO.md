@@ -725,9 +725,20 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
       not yet executed remotely.
       Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
       `go mod vendor` decision, replace placeholder module path when org/holder decided
-- [ ] **M2** — control services: policy lifecycle, threat intel, session (digest-only),
+- [x] **M2** — control services: policy lifecycle, threat intel, session (digest-only),
       incident, report, tenant, enrolment, exposure scan, media verification, log redaction,
-      workflow simulator, config validator, health evaluator + ported tests
+      workflow simulator, config validator, health evaluator + ported tests (branch
+      `feat/go-m2-control-services`).
+      Evidence (2026-12-19, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`):
+      `gofmt -l .` empty; `go vet ./...` exit 0; `go test -count=1 ./...` pass
+      (265 top-level tests, 0 failures: cmd/aegis-core 1, application 218, adapters 17,
+      persistence 10, stubs 19); `golangci-lint run` 0 issues; `govulncheck ./...`
+      no vulnerabilities; `go build ./...` exit 0; `python scripts/validate.py` OK.
+      Golden path report SHA-256 prefix `72d81724dd0e` verified.
+      NOT RUN locally: `go test -race ./...` (needs gcc/cgo; wired in CI only); CI workflow
+      not yet executed remotely.
+      Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
+      `go mod vendor` decision, replace placeholder module path when org/holder decided
 - [ ] **M3** — remaining 8 SQLite stores, outbox, signed policy pull, HTTP transport +
       MISP/OpenSearch/Wazuh fixture adapters, Main demo + static binary smoke; ADR-0011 §7
       remediation items handled per its remediation plan

@@ -66,23 +66,27 @@ STATUS (2026-12-19): Core stack = GO — ADR-0012 Accepted (paper decision,
   (UTC `RFC3339Nano`), proven by round-trip fidelity tests (M1
   `sqlite_event_repository_test.go`).
 - Secrets only via env/secret manager (`S1`); structured logs redacted (`S4`).
-- Golden-path parity target: report SHA-256 prefix `72d81724dd0e`.
+- Golden-path parity target: report SHA-256 prefix `72d81724dd0e`
+  (verified in M2 `golden_path_m2_test.go`).
+- M2 control services store only session token SHA-256 digests at rest,
+  preserve caller-supplied instants (no clocks in services), and emit
+  deterministic tenant reports hashed with SHA-256.
 
 Candidate components (FSA §4, **not selected** — pending compatibility /
 performance / security / maintenance / licensing evaluation, DOM-5):
 Wazuh, OpenSearch, Suricata, Zeek, MISP, OWASP Amass, Nuclei, Naabu.
 Each needs its own evaluation + ADR before its adapter is real.
 
-## Commands — Go (verified at M0 and M1, 2026-12-19, Windows/amd64, Go 1.27.5)
+## Commands - Go (verified at M0, M1 and M2, 2026-12-19, Windows/amd64, Go 1.27.5)
 
-| Task | Command | M0 / M1 result |
+| Task | Command | M0 / M1 / M2 result |
 | --- | --- | --- |
 | Toolchain | `go version` (Go 1.27.5; `GOTOOLCHAIN=local`) | `go version go1.27.5 windows/amd64` |
 | Resolve dependencies | `go mod download` / `go mod tidy` | go.mod + go.sum committed |
 | Build | `go build ./...` | pass |
 | Static binary | `CGO_ENABLED=0 go build -trimpath -o build/aegis-core.exe ./cmd/aegis-core` | pass; runs, exit 0 |
 | Run (dev) | `go run ./cmd/aegis-core` | prints M0 scaffold line, exit 0 |
-| Test (unit/integration) | `go test -count=1 ./...` | pass (M1: 108 top-level tests, 0 failures across cmd/application/adapters/persistence/stubs) |
+| Test (unit/integration) | `go test -count=1 ./...` | pass (M1: 108; M2: 265 top-level tests, 0 failures across cmd/application/adapters/persistence/stubs) |
 | Test (race) | `go test -race ./...` | NOT RUN locally (no gcc/cgo on Windows box); wired in CI (ubuntu-latest) |
 | Lint / format-check | `gofmt -l .` + `go vet ./...` + `golangci-lint run` | clean; `0 issues.` |
 | Format (write) | `gofmt -w .` | — |

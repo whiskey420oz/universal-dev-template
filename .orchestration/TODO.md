@@ -165,8 +165,13 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 - [x] User answers received: best Python/Java/C++, strongest Java, enterprise-grade target.
 - [x] ADR-0008 **Accepted (paper decision, 2026-12-15)**; stack annex filled (Java 21 LTS,
       Maven wrapper, JUnit 5, Spotless, CycloneDX SBOM, OWASP check — versions pinned at skeleton).
-- [ ] RL03 HW envelope check for JVM footprint (Go fallback trigger) + distro/arch/bundle format
-      + signing custody at RL06.
+- [x] **Go fallback path triggered (user-directed 2026-12-19)** — user decided Go fits the
+      project better; ADR-0012 Proposed (supersedes ADR-0008 on acceptance) +
+      `docs/go-migration-plan.md` M0–M4; stack annex/ARCHITECTURE moved to Go target with
+      Java 21 frozen as legacy reference.
+- [ ] `[!]` ADR-0012 Accepted — user approval of the Go ADR + migration plan (blocks M0 scaffold).
+- [ ] `[!]` Go M0 pins: exact Go version, module path, SQLite driver, linter/SBOM tool versions;
+      distro/arch/bundle format + signing custody at RL06 (JVM footprint check obsolete).
 
 ## Task 8 — Phase-3 stub skeleton (branch `feat/phase3-core-skeleton`) FIRST PRODUCT CODE
 
@@ -669,6 +674,47 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 - [ ] `[!]` ADR-0011 Accepted — remediation plan/risk acceptance for §7 + ADR-0010 user inputs owed
 - [ ] NOT RUN: kill-9 drills, backup/restore drill, migration drill, RL06/RL07 (user HW/lab)
 
+## Task 49 — Go stack decision: ADR-0012 + migration plan (branch `docs/adr-0012-go-stack`)
+
+Docs-only task (no code): records the user's 2026-12-19 Go decision and the port plan.
+
+- [x] ADR-0012 Proposed (all ten FSA §10 fields): Go primary for Aegis Core control plane;
+      supersedes ADR-0008 on acceptance; same repository; tests-as-spec; static CGO-free
+      signed offline binary + systemd; ADR-0010/0011 store scope unchanged; reference-stack
+      items (ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) explicitly NOT
+      decided — each needs its own ADR/evaluation
+- [x] `docs/go-migration-plan.md`: target Go layout mapping, slices M0–M4 with exit gates,
+      Java freeze tag `archive/java-phase3`, ADR-0011 §7 gaps fixed in Go not ported
+- [x] Updated `ARCHITECTURE.md` (stack paragraph, source tree, ADR table/planned list),
+      `docs/stack-annex.md` (Go target commands labelled NOT RUN + Java legacy commands),
+      ADR-0008 supersession note + ADR index, README status/quick start, CHANGELOG
+- [x] Evidence: `python scripts/validate.py` exit 0 / zero ERROR (doc-level only — Go code
+      and Go commands remain NOT RUN; toolchain not installed on current workstation)
+- [ ] `[!]` ADR-0012 Accepted — user approval; then M0 below is unblocked
+- [ ] NOT RUN: any Go code/test/SBOM/vuln command, RL06/RL07 (user HW/lab)
+
+## Go migration queue (ADR-0012; sequential, one slice at a time — plan in `docs/go-migration-plan.md`)
+
+Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
+
+- [ ] **M0** — ADR accepted; tag `archive/java-phase3`; install/pin Go toolchain; `go.mod`
+      + skeleton layout; gofmt/vet/test-race/golangci-lint/govulncheck/SBOM/static-build gates;
+      stack-annex Go commands verified with real logs
+- [ ] **M1** — first vertical slice: domain event types/ports → Suricata/Zeek/Wazuh parsers →
+      normalization → event repo (in-memory + SQLite) → ingestion pipeline → correlation
+      COR-1…4 → promotion + ported tests + golden-path core
+- [ ] **M2** — control services: policy lifecycle, threat intel, session (digest-only),
+      incident, report, tenant, enrolment, exposure scan, media verification, log redaction,
+      workflow simulator, config validator, health evaluator + ported tests
+- [ ] **M3** — remaining 8 SQLite stores, outbox, signed policy pull, HTTP transport +
+      MISP/OpenSearch/Wazuh fixture adapters, Main demo + static binary smoke; ADR-0011 §7
+      remediation items handled per its remediation plan
+- [ ] **M4** — parity gate: ported test inventory mapped to 325 baseline, golden-path hash
+      parity `72d81724dd0e`, docs Go-only, remove Maven/Java in one commit (tag survives),
+      CHANGELOG + validator green
+- [ ] `[!]` Post-M4 (NOT in this migration): Postgres/OpenSearch impls, RL05 auth, component
+      evaluations, any reference-stack additions each via their own ADR
+
 ## Task 34 — Main composition root (branch `feat/main-composition`)
 
 - [x] Main wires parsers→normalization→repository→correlation→promotion→incident→report over
@@ -747,7 +793,8 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | --- | --- | --- |
 | Security contact, owner handle, copyright holder, project licence intent | User-supplied facts; not in FSA-RD-001 | User input |
 | ADR-0001 approval (validator identity) | Proposed on branch, pending user approval | User approves merge |
-| OS distro/arch, bundle format, JVM footprint vs envelope | ADR-0008 Accepted (Java 21 LTS/Maven); RL03 HW inputs pending | RL03 worksheet + RL06 media design |
+| OS distro/arch, bundle format, signing custody | ADR-0012 Proposed (Go target supersedes ADR-0008); RL03 HW inputs pending; JVM footprint check obsolete | ADR-0012 acceptance + M0 pins + RL03 worksheet + RL06 media design |
+| Shortcut reference-stack items (ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) | Not in this repo's ADRs yet; screenshot suggestion only — Go decision does not adopt them | Separate ADR/evaluation each (DOM-5) + user decision |
 | Auth model, identity system of record, roles/RBAC | No FSA decision; topics only (§8 #5) | RL05 ADR (tenant ops RL08) |
 | Data stores, event schema, retention, conflict policy, asset system of record | FSA silent / candidate-only | RL04 + ADRs |
 | L2 vs L3, inline mode, HW, bypass/watchdog/HA, fail-mode default | Research questions (§8 #1–4) | RL02/RL03 ADR + RL07 lab logs |
@@ -782,3 +829,6 @@ P2 backlog: empty until T7 results exist — new scope enters here via PM with p
 | 2026-12-15 | Stack inputs: Java strongest + enterprise-grade → ADR-0008 primary flipped to Java/Kotlin (Go fallback) | User | Flip rule executed per ADR-0008 §10; explicit acceptance + RL03 footprint check remain |
 | 2026-12-15 | ADR-0008 Accepted (paper): Java 21 LTS/Maven stack locked, annex commands filled, Go fallback recorded | User (“go accept”) | Phase-3 stub build unblocked; skeleton pins exact versions next |
 | 2026-12-15 | ADR-0009 Proposed: (d)+(a) hybrid tenancy, tenantId reserved now, outbound-only SOC, candidate→confirmed incidents | ARCHITECT+PM/QA+REVIEWER | RL08 paper packet State A (last research line); acceptance blocked on pilot/role/residency decisions |
+| 2026-12-19 | **User directs Core stack switch Java 21 → Go** (reference stack shown: Go backend, TypeScript web UI, Suricata/Zeek/Wazuh/MISP, NATS JetStream, PostgreSQL, ClickHouse, OCSF, OpenTelemetry, Docker+systemd; only Go adopted now) | User + ARCHITECT | Go better fits appliance footprint, concurrency and static signed bundle; Go was ADR-0008's recorded fallback |
+| 2026-12-19 | ADR-0012 Proposed: Go primary, same-repo clean rewrite, tests-as-spec, slices M0–M4; ADR-0008 superseded on acceptance; stack-annex/ARCHITECTURE/README updated; no code written | ARCHITECT | User chose “ADR-0012 + migration plan”; reference-stack additions deferred to their own ADRs; Go commands NOT RUN until M0 |
+| 2026-12-19 | M0–M4 migration queue added; Java 21 skeleton frozen as legacy reference (tag `archive/java-phase3` at M0) | PM/ARCHITECT | Preserve 325-test behavioural oracle + history; remove Java only after parity gate (C9/DOM-4) |

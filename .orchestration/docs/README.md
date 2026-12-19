@@ -8,7 +8,8 @@ READ WHEN: Writing standards, decisions, templates, or runbooks.
 | Doc | Use |
 | --- | --- |
 | `engineering-standards.md` | Git, testing, logging/errors, config, CI, release standards (binding via RULES). |
-| `stack-annex.md` | Stack commands/conventions (currently NOT locked — TBD fields name deciding RL/ADR). Copy `stack-annex-template.md` if restarting. |
+| `stack-annex.md` | Stack commands/conventions — Go target per ADR-0012 (Proposed); legacy Java 21 reference frozen until M4. Copy `stack-annex-template.md` if restarting. |
+| `go-migration-plan.md` | ADR-0012 execution plan: target Go layout, slices M0–M4, gates, Java retirement. Plan only — NOT RUN. |
 | `skills-registry.md` | How agent skills are registered, pinned, and mapped to phases. |
 | `adr/README.md` | Architecture Decision Records — when and how to write one. |
 | `threat-model-template.md` | Short threat model for new trust boundaries (RULES `S6`). |

@@ -8,6 +8,19 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Go stack decision packet (Task 49, branch `docs/adr-0012-go-stack`):
+  ADR-0012 Proposed (ten FSA §10 fields) — **Go primary for Aegis Core**,
+  supersedes ADR-0008 on acceptance per user direction 2026-12-19; same
+  repository, control-plane only (ADR-0002 boundary), static CGO-free signed
+  offline binary + systemd, tests-as-spec against the 325-test Java baseline,
+  cleanup of ADR-0011 §7 gaps in Go rather than porting them. Reference-stack
+  items (ClickHouse, NATS JetStream, OCSF, Next.js, OpenTelemetry, Docker)
+  explicitly **not** adopted — separate ADRs required.
+- `docs/go-migration-plan.md`: target Go layout mapping, slices M0–M4 with
+  exit gates, Java freeze tag `archive/java-phase3`, Java retirement at M4,
+  rollback note. Plan only — no Go code written, Go commands NOT RUN (Go
+  toolchain not installed on current workstation).
+
 - FreshStart Aegis control-plane adoption (Task 1 bootstrap, branch
   `docs/fsa-bootstrap-task1`): filled the universal-dev orchestration
   template from FSA-RD-001 v1.0 — `AGENTS.md`, `.orchestration/README.md`,
@@ -27,6 +40,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Stack docs moved to the Go target pending ADR-0012 acceptance: `ARCHITECTURE.md`
+  (stack paragraph, legacy/target source tree, ADR table), `docs/stack-annex.md`
+  (Go target commands marked NOT RUN + frozen Java 21 legacy commands),
+  `docs/README.md`, `README.md` (status/quick start, test count corrected
+  228 → 325), ADR-0008 supersession note + ADR index, and `TODO.md` Task 49 +
+  M0–M4 migration queue + decision log. Doc-level only — no behavior change.
 - `scripts/validate.py`: removed `freshstart`/`wazuh`/`opensearch` from the
   core-hygiene `FORBIDDEN` list per ADR-0001 (negative test retained).
 - ADR-0002 status: Proposed → **Accepted (paper decision)** by user

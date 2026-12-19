@@ -49,7 +49,8 @@ Rejected options and why.
 | [0005](0005-product-security-compliance.md) | Product security & compliance: hybrid auth, encryption, updates, register (RL05) | Proposed |
 | [0006](0006-installation-workflow.md) | Plug-and-play installation workflow (RL06) | Proposed |
 | [0007](0007-lab-validation-report.md) | Laboratory validation report shell + master plan (RL07) | Proposed (all NOT RUN) |
-| [0008](0008-core-implementation-stack.md) | Core implementation stack: Java/Kotlin primary (RL02–RL07 gate) | Accepted (paper decision) |
+| [0008](0008-core-implementation-stack.md) | Core implementation stack: Java/Kotlin primary (RL02–RL07 gate) | Superseded by ADR-0012 (Proposed; effective on acceptance) |
 | [0009](0009-managed-soc-multitenancy.md) | Managed SOC & multi-tenancy architecture (RL08) | Proposed |
 | [0010](0010-persistent-store.md) | Persistent store: SQLite-local / PostgreSQL-central hybrid | Proposed (conditional) |
 | [0011](0011-transactional-record-classes.md) | Transactional record classes on SQLite ports | Proposed (implemented; gaps listed) |
+| [0012](0012-core-stack-go.md) | Core implementation stack: Go primary (supersedes ADR-0008) + migration plan | Proposed (user-directed 2026-12-19) |

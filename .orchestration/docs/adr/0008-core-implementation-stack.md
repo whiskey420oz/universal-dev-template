@@ -5,9 +5,16 @@
      No commands locked until Accepted. FSA §4 candidates remain candidates. -->
 
 - **Decision ID:** ADR-0008
-- **Status:** Accepted (paper decision, 2026-12-15 — user: “go accept”)
-- **Date:** 2026-12-15
+- **Status:** Superseded by [ADR-0012](0012-core-stack-go.md) (Proposed, 2026-12-19 — user directed Go switch; effective on acceptance). Prior status: Accepted (paper decision, 2026-12-15 — user: “go accept”)
+- **Date:** 2026-12-15 (supersession note added 2026-12-19)
 - **Deciders:** ARCHITECT + DEVELOPER + REVIEWER/QA analyses; user (Java strongest, enterprise-grade) accepted
+
+> **Supersession note (2026-12-19):** the user directed the Core stack to move
+> to Go. [ADR-0012](0012-core-stack-go.md) records the Go stack, repository
+> shape, migration rule and verification gates. This ADR is kept unchanged as
+> history; Java 21 remains the only landed code (legacy reference) until the
+> Go parity gate passes. The Go fallback recorded in §4/§7 is the path now
+> taken.
 
 ## 1. Decision ID
 

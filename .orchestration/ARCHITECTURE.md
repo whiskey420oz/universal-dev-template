@@ -29,7 +29,8 @@ inline mode, bypass/watchdog/HA, fail-mode default all **Unknown-TODO**
 AF_PACKET as the RL07 *evaluation baseline only* — not a locked selection,
 unvalidated until RL07.
 
-**Locked stack? Core implementation — yes (ADR-0008); components — no.**
+**Locked stack? Core implementation — Go target (ADR-0012 Proposed, supersedes
+ADR-0008); components — no.**
 Principle: integrate mature open-source technologies; proprietary effort
 is Aegis Core orchestration/management
 (FSA §4.1: "Reuse proven technology. Engineer the integration. Own the
@@ -37,12 +38,16 @@ product experience."). Candidate components (pending compatibility /
 performance / security / maintenance / licensing evaluation, FSA §4):
 Wazuh (SIEM/endpoint), OpenSearch (log analytics), Suricata (IDS/IPS inline),
 Zeek (network intelligence), MISP (threat intelligence), OWASP Amass,
-Nuclei, Naabu. **Core implementation stack DECIDED (ADR-0008 Accepted,
-paper): Java 21 LTS / Kotlin-on-JVM, Maven, signed offline Linux bundle**
-(user: Java strongest, enterprise-grade; Go fallback if JVM footprint fails
-RL03 envelope). Exact commands/versions in `docs/stack-annex.md`, pinned at
-Phase-3 skeleton. Candidate *components* above remain unselected (DOM-5).
-Change only with a superseding ADR + user ask.
+Nuclei, Naabu. **Core implementation stack: Go primary — user-directed
+2026-12-19, ADR-0012 Proposed (supersedes ADR-0008 on acceptance); signed
+offline static Linux binary + systemd unit** (Go was the recorded fallback in
+ADR-0008; control plane only per ADR-0002). The landed Phase-3 Java 21 /
+Maven skeleton is the frozen legacy reference until the Go parity gate (M4);
+see `docs/go-migration-plan.md`. Exact commands/versions in
+`docs/stack-annex.md`. Candidate *components* above remain unselected (DOM-5).
+Change only with a superseding ADR + user ask. Reference-stack items
+(ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) are **not**
+decided by ADR-0012; each needs its own ADR/evaluation.
 
 ## Layers (law: dependencies point inward)
 
@@ -97,10 +102,24 @@ with staleness flagging; async idempotent scan submit/status; component health
 (incl. bypass/watchdog state, `A9`); identity stub port (`authenticate` /
 `authorize`, mock adapter until RL05).
 
-## Source tree (Phase-3 skeleton landed; FSA modules still planned)
+## Source tree (Java Phase-3 skeleton = legacy reference; Go target per ADR-0012)
 
 Module names below are FSA §5 responsibilities, **not** folders/services.
-Do not map them 1:1 to repos/packages — the skeleton uses layer packages only:
+Do not map them 1:1 to repos/packages — the skeleton uses layer packages only.
+
+**Target Go layout (ADR-0012 Proposed; migration plan `docs/go-migration-plan.md`);
+no Go code exists yet — M0 starts after ADR-0012 acceptance:**
+
+```text
+cmd/aegis-core/main.go           composition root (stub demo entrypoint)
+internal/domain/                 framework-free types/enums/ports (stdlib only)
+internal/application/            use-case services
+internal/infrastructure/         adapters/ · persistence/ (SQLite behind ports) · stubs/
+*_test.go + testdata/            ported tests (325-test Java baseline is the spec)
+```
+
+**Landed Java 21 skeleton (frozen reference at tag `archive/java-phase3`,
+removed in one commit at M4 unless the port stalls before parity):**
 
 ```text
 src/main/java/com/freshstartaegis/core/
@@ -108,12 +127,14 @@ src/main/java/com/freshstartaegis/core/
   application/     WorkflowSimulator, ConfigValidator, HealthEvaluator, NormalizationService,
                    CorrelationService, PromotionService, PolicyLifecycleService, ThreatIntelService,
                    EnrolmentService, SessionService, ExposureScanService, MediaVerificationService,
-                   LogRedactionService, IncidentService, ReportService
+                   LogRedactionService, IncidentService, ReportService, IngestionPipelineService,
+                   TenantService, OutboxService, SignedPolicyPullService
   infrastructure/  adapters/ (SuricataEveParser, ZeekLogParser, WazuhAlertParser,
-                   OpenSearchFixtureAdapter, MispFixtureAdapter, http/HttpTransport)
-                   stubs/ (StubIdentityPort, InMemoryEventRepository, FakeThreatIntelPort, FakeScanRunner)
-  presentation/    Main (stub demo entrypoint)
-src/test/java/...  228 tests (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
+                   OpenSearchFixtureAdapter, MispFixtureAdapter, http/JdkHttpTransport)
+                   persistence/ (9 Sqlite* stores)
+                   stubs/ (StubIdentityPort, InMemory* stores, FakeThreatIntelPort, FakeScanRunner)
+  presentation/    Main (stub demo entrypoint over temp SQLite)
+src/test/java/...  325 tests at 993ab2a (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
 ```
 
 ```text
@@ -224,15 +245,18 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0005](docs/adr/0005-product-security-compliance.md) | Product security: hybrid auth proposal, identity SoR, encryption, signed updates, compliance register | Proposed (pending user/legal inputs) |
 | [ADR-0006](docs/adr/0006-installation-workflow.md) | Plug-and-play installation workflow S0–S11, signed offline media primary | Proposed (pending user/HW inputs; live identity gated on ADR-0005) |
 | [ADR-0007](docs/adr/0007-lab-validation-report.md) | RL07 lab validation report shell; master matrix Stages 0–10, all NOT RUN | Proposed (plan; zero claims validated) |
-| [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Accepted (paper decision, 2026-12-15) |
+| [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Superseded by ADR-0012 (Proposed; effective on acceptance) |
 | [ADR-0009](docs/adr/0009-managed-soc-multitenancy.md) | Managed SOC: (d)+(a) hybrid tenancy, outbound-only channel, tenantId reserved now | Proposed (pending pilot/role/residency decisions) |
 | [ADR-0010](docs/adr/0010-persistent-store.md) | Persistent store: SQLite-local primary, PostgreSQL central, OpenSearch derived-only, JSONL archive | Proposed (conditional; user sizing/residency inputs owed) |
 | [ADR-0011](docs/adr/0011-transactional-record-classes.md) | Transactional classes on SQLite ports (implemented Tasks 40–47) + verified gap list | Proposed (implementation exists; remediation plan owed) |
+| [ADR-0012](docs/adr/0012-core-stack-go.md) | Core stack: Go primary (supersedes ADR-0008) + migration plan M0–M4 | Proposed (user-directed 2026-12-19; acceptance pending) |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode
 default + bypass/watchdog/HA finalization (RL03 provisional in ADR-0003;
-ADR-0002 owns mechanism/health vocabulary); Core language/OS lock;
+ADR-0002 owns mechanism/health vocabulary); Go toolchain/driver pins at M0;
+reference-stack candidates (ClickHouse, NATS JetStream, OCSF, TypeScript web UI,
+OpenTelemetry, Docker) each need their own ADR if pursued;
 data stores/retention (event schema v0.1 proposed in ADR-0004);
 auth + identity system of record; system-of-record + conflict policy;
 policy distribution/rollback mechanics; management-plane exposure;

@@ -115,3 +115,17 @@ type OutboxStore interface {
 	// and states.
 	CountAll() (int, error)
 }
+
+// EventOutboxWriter is the unified event-and-outbox transaction port
+// (ADR-0010 section 4, ADR-0011 section 7 remediation): it stores a
+// NormalizedEvent with first-wins dedupe and ensures its QUEUED outbox record
+// exists in one atomic database transaction, so a crash can never leave a
+// stored event without its queue record (or a queue record pointing at an
+// unstored event).
+type EventOutboxWriter interface {
+	// SaveEventAndOutbox stores event (or returns the previously stored event
+	// for the same dedupe key) and inserts record unless a record for the same
+	// (tenantId, eventId) pair already exists, in which case that existing
+	// record is returned unchanged. Either both writes commit or neither does.
+	SaveEventAndOutbox(event *NormalizedEvent, record OutboxRecord) (SaveOutcome, OutboxRecord, error)
+}

@@ -78,6 +78,7 @@ type OutboxService struct {
 	transport    domain.HTTPTransport
 	outboxStore  domain.OutboxStore
 	auditStore   domain.AuditStore
+	eventWriter  domain.EventOutboxWriter
 	nextSequence int
 }
 
@@ -115,6 +116,28 @@ func NewOutboxService(
 		// over a durable store.
 		nextSequence: count,
 	}, nil
+}
+
+// NewOutboxServiceWithEventWriter builds the outbox service with the unified
+// event+outbox transaction writer wired (ADR-0011 section 7 remediation).
+// The store and writer must address the same database file; EnqueueAndStore
+// uses the writer to store an event and queue its outbox record atomically.
+func NewOutboxServiceWithEventWriter(
+	identityPort domain.IdentityPort,
+	transport domain.HTTPTransport,
+	outboxStore domain.OutboxStore,
+	auditStore domain.AuditStore,
+	eventWriter domain.EventOutboxWriter,
+) (*OutboxService, error) {
+	service, err := NewOutboxService(identityPort, transport, outboxStore, auditStore)
+	if err != nil {
+		return nil, err
+	}
+	if eventWriter == nil {
+		return nil, domain.NewValidationError("eventWriter must not be null")
+	}
+	service.eventWriter = eventWriter
+	return service, nil
 }
 
 // Enqueue queues event for store-and-forward delivery to the SOC, or returns
@@ -171,6 +194,79 @@ func (s *OutboxService) Enqueue(event *domain.NormalizedEvent, actor string, at 
 		return domain.OutboxRecord{}, err
 	}
 	return created, nil
+}
+
+// EnqueueAndStore stores event through the unified event+outbox transaction
+// and queues its outbox record in the same atomic commit (ADR-0010 section 4,
+// ADR-0011 section 7 remediation). Authorization, validation, payload capture,
+// deterministic outbox-<n> ids and audit actions match Enqueue; the only
+// difference is that the event and outbox rows are written together through
+// the configured EventOutboxWriter, so a crash between event storage and
+// enqueue cannot leave a stored event with no queue record.
+func (s *OutboxService) EnqueueAndStore(event *domain.NormalizedEvent, actor string, at time.Time) (domain.SaveOutcome, domain.OutboxRecord, error) {
+	attemptedTenant := ""
+	if event != nil {
+		attemptedTenant = event.TenantID
+	}
+	if err := s.requireAuthorized(actor, outboxEnqueueAction, attemptedTenant, at); err != nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+	}
+	if s.eventWriter == nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, domain.NewStateError(
+			"event outbox writer is not configured")
+	}
+	if event == nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, domain.NewValidationError("event must not be null")
+	}
+	if err := requireNonBlank(event.TenantID, "tenantId"); err != nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+	}
+	if err := requireNonBlank(event.EventID, "eventId"); err != nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+	}
+	existing, found, err := s.outboxStore.FindByTenantAndEvent(event.TenantID, event.EventID)
+	if err != nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+	}
+	if found {
+		outcome, stored, err := s.eventWriter.SaveEventAndOutbox(event, existing)
+		if err != nil {
+			return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+		}
+		if err := s.addAudit(actor, "ENQUEUE_DEDUPED", stored.MessageID, at, event.EventID, stored.TenantID); err != nil {
+			return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+		}
+		return outcome, stored, nil
+	}
+	payload, err := outboxPayloadJSON(event)
+	if err != nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+	}
+	s.nextSequence++
+	messageID := "outbox-" + strconv.Itoa(s.nextSequence)
+	created := domain.OutboxRecord{
+		MessageID:   messageID,
+		TenantID:    event.TenantID,
+		EventID:     event.EventID,
+		PayloadJSON: payload,
+		State:       domain.OutboxStateQueued,
+		Attempts:    0,
+		LastError:   "",
+		EnqueuedAt:  at,
+		UpdatedAt:   at,
+	}
+	outcome, stored, err := s.eventWriter.SaveEventAndOutbox(event, created)
+	if err != nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+	}
+	auditAction := "ENQUEUED"
+	if stored.MessageID != created.MessageID {
+		auditAction = "ENQUEUE_DEDUPED"
+	}
+	if err := s.addAudit(actor, auditAction, stored.MessageID, at, event.EventID, stored.TenantID); err != nil {
+		return domain.SaveOutcome{}, domain.OutboxRecord{}, err
+	}
+	return outcome, stored, nil
 }
 
 // FlushTenant attempts delivery of every QUEUED record of tenantID, in

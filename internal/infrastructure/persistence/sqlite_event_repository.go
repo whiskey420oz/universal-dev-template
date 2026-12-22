@@ -4,8 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -77,38 +75,14 @@ type SQLiteEventRepository struct {
 // NewSQLiteEventRepository opens (creating if needed) the SQLite database at
 // dbFile and ensures the events table exists.
 func NewSQLiteEventRepository(dbFile string) (*SQLiteEventRepository, error) {
-	if dbFile == "" {
-		return nil, errors.New("dbFile must not be null")
-	}
-	absolute, err := filepath.Abs(dbFile)
+	db, err := openSQLiteStore(dbFile, "event", sqliteComponent{
+		name: "events",
+		migrations: []sqliteMigration{
+			{version: 1, statements: []string{createEventsTableSQL}},
+		},
+	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to resolve SQLite event database path: %s: %w", dbFile, err)
-	}
-	if parent := filepath.Dir(absolute); parent != "" {
-		if err := os.MkdirAll(parent, 0o755); err != nil {
-			return nil, fmt.Errorf("failed to create parent directory for SQLite event database: %s: %w", dbFile, err)
-		}
-	}
-	db, err := sql.Open("sqlite", absolute)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open SQLite event database: %s: %w", dbFile, err)
-	}
-	db.SetMaxOpenConns(1)
-	db.SetMaxIdleConns(1)
-	db.SetConnMaxLifetime(0)
-	db.SetConnMaxIdleTime(0)
-
-	initStatements := []string{
-		"PRAGMA journal_mode=WAL",
-		"PRAGMA busy_timeout=5000",
-		"PRAGMA synchronous=FULL",
-		createEventsTableSQL,
-	}
-	for _, statement := range initStatements {
-		if _, err := db.Exec(statement); err != nil {
-			_ = db.Close()
-			return nil, fmt.Errorf("failed to open SQLite event database: %s: %w", dbFile, err)
-		}
+		return nil, err
 	}
 	return &SQLiteEventRepository{db: db}, nil
 }

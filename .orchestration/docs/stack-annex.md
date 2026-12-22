@@ -5,11 +5,13 @@ PURPOSE: The ONLY place stack-specific commands and conventions live.
 READ WHEN: Building, testing, linting, or running anything.
 RULE: Core .orchestration stays language-agnostic. If it's Python/TS/Go/
       Rust/C++/PHP/Java-specific, it belongs here (or in RULES §0), never in core files.
-STATUS (2026-12-19): Core stack = GO — ADR-0012 Accepted (paper decision,
-  user "go" 2026-12-19; supersedes ADR-0008). M0 scaffold and M1 event slice
-  landed and verified on Windows/amd64 (Go 1.27.5; `go build`, `go test`,
-  `go vet`, gofmt, golangci-lint, govulncheck, SBOM, static build — see TODO
-  M0/M1). `go test -race` is wired in CI on Linux only (NOT RUN locally on the
+STATUS (2026-12-22): Core stack = GO — ADR-0012 Accepted (paper decision,
+  user "go" 2026-12-19; supersedes ADR-0008). M0 scaffold, M1 event slice,
+  M2 control services and M3 persistence/adapters/Main demo landed and
+  verified on Windows/amd64 (Go 1.27.5; `go build`, `go test`, `go vet`,
+  gofmt, golangci-lint, govulncheck, SBOM, CGO-free static build — see TODO
+  M0-M3). ADR-0011 §7 remediation decisions are recorded in ADR-0011 §11.
+  `go test -race` is wired in CI on Linux only (NOT RUN locally on the
   current Windows box: no gcc/cgo; CI not yet executed remotely).
   The landed Java 21 / Maven Phase-3 skeleton (325 tests at 993ab2a, Spotless
   clean, OWASP clean on Jackson 2.21.5) is the FROZEN LEGACY REFERENCE until

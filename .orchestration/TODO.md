@@ -739,9 +739,32 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
       not yet executed remotely.
       Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
       `go mod vendor` decision, replace placeholder module path when org/holder decided
-- [ ] **M3** — remaining 8 SQLite stores, outbox, signed policy pull, HTTP transport +
-      MISP/OpenSearch/Wazuh fixture adapters, Main demo + static binary smoke; ADR-0011 §7
-      remediation items handled per its remediation plan
+- [x] **M3** — remaining 8 SQLite stores (outbox, tenant/binding, session, policy, enrolment,
+      incident, scanjob, audit) + in-memory oracles/restart tests; OutboxService (retries,
+      DEAD letter, unified event+outbox writer), SignedPolicyPullService, HTTP transport
+      (5s connect/10s request, ≥400 error, trailing-slash join, loopback integration),
+      MISP/OpenSearch fixture adapters (Wazuh covered by M1 parser), Main composition demo
+      over single-file SQLite + static binary smoke; ADR-0011 §7 remediation in ADR-0011 §11
+      (branch `feat/go-m3-persistence-adapters`).
+      Evidence (2026-12-22, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`):
+      `gofmt -l .` empty; `go vet ./...` exit 0; `go test -count=1 ./...` pass
+      (389 top-level tests, 0 failures: cmd/aegis-core 2, application 243, adapters 41,
+      persistence 83, stubs 20); `golangci-lint run` 0 issues; `govulncheck ./...`
+      no vulnerabilities; `CGO_ENABLED=0 go build -trimpath` binary runs exit 0 printing
+      5 demo lines incl. `disposition=INCIDENT`, `state=CLOSED`, report SHA-256 prefix
+      `72d81724dd0e`; `python scripts/validate.py` OK.
+      Remediation landed: per-component `schema_migrations` (forward-only, newer-version
+      refusal, drill test), unified event+outbox txn writer + `EnqueueAndStore`, DB-level
+      single-DEPLOYED partial unique index, `VACUUM INTO` backup helper + test, audit
+      BEFORE UPDATE/DELETE abort triggers, Main wiring events+incidents+two audit namespaces
+      in one file. Residual decisions documented in ADR-0011 §11: per-tenant keying deferred
+      to central-locus ADR, no app-level encryption (S8 open), no action+audit unit-of-work,
+      ingestion does not auto-enqueue outbox, countAll-seeded id/audit hash-chain/FK/audit
+      fragmentation residuals, kill-9/backup-restore/migration offline drills NOT RUN.
+      NOT RUN locally: `go test -race ./...` (needs gcc/cgo; wired in CI only); CI workflow
+      not yet executed remotely.
+      Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
+      `go mod vendor` decision, replace placeholder module path when org/holder decided
 - [ ] **M4** — parity gate: ported test inventory mapped to 325 baseline, golden-path hash
       parity `72d81724dd0e`, docs Go-only, remove Maven/Java in one commit (tag survives),
       CHANGELOG + validator green

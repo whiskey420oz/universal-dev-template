@@ -8,6 +8,34 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Go M3 persistence, adapters, and demo binary (branch
+  `feat/go-m3-persistence-adapters`): SQLite stores behind ports for outbox,
+  tenant/appliance binding, digest-keyed session, policy (with partial unique
+  index enforcing one `DEPLOYED` row), enrolment, incident (transactional
+  child-table replace), scan job, and namespaced append-only audit (DB
+  `BEFORE UPDATE`/`BEFORE DELETE` abort triggers); matching in-memory oracle
+  stubs; shared schema migrations (`schema_migrations`, contiguous per
+  component, newer-version refusal); `OutboxService` with retries/DEAD letter
+  and unified event+outbox transaction (`EventOutboxWriter`,
+  `SQLiteEventOutboxWriter`, `EnqueueAndStore`); `SignedPolicyPullService`
+  (signature verification, quarantine on tamper/downgrade/tenant mismatch);
+  `HTTPTransport` (5s connect / 10s request, non-2xx/≥400 error, URI joining)
+  plus MISP and OpenSearch fixture adapters with loopback integration tests;
+  `VACUUM INTO` consistent SQLite backup helper; `cmd/aegis-core` composition
+  demo over one temporary SQLite file (events, incidents, distinct `incident`
+  and `report` audit namespaces) printing redacted INFO lines including
+  `disposition=INCIDENT`, `state=CLOSED`, and report SHA-256 prefix
+  `72d81724dd0e`. ADR-0011 §7 remediation decisions and residual risks are
+  recorded in ADR-0011 §11. Verified locally on Windows/amd64 (Go 1.27.5,
+  `GOFLAGS=-mod=readonly`): `gofmt -l .` empty, `go vet ./...` exit 0,
+  `go test -count=1 ./...` pass (389 top-level tests, 0 failures:
+  cmd/aegis-core 2, application 243, adapters 41, persistence 83, stubs 20),
+  `golangci-lint run` `0 issues.`, `govulncheck ./...` no vulnerabilities,
+  `CGO_ENABLED=0 go build -trimpath` binary runs without a JVM exit 0,
+  `scripts/validate.py` OK; `go test -race` remains CI-only (not run locally;
+  CI not yet executed remotely). NOT RUN: kill-9/corruption/power-loss,
+  backup/restore offline, migration rollback drills; encryption at rest and
+  per-tenant keying remain open acceptance inputs.
 - Go M2 control services (branch `feat/go-m2-control-services`): framework-free
   domain records/enums/ports and typed errors (`ValidationError`,
   `StateError`, `QuarantineError`) for policy lifecycle, threat intel,
@@ -87,6 +115,14 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Docs record M3 evidence: `TODO.md` M3 ticked, `go-migration-plan.md` M3
+  checkboxes ticked with evidence, `stack-annex.md` status updated to M0–M3,
+  and ADR-0011 §11 added with the Go remediation decisions (schema
+  migrations, unified event+outbox transaction, single-DEPLOYED index,
+  `VACUUM INTO` backup, audit triggers, wiring) and residual risks (per-tenant
+  keying deferred, no application encryption, no action+audit unit-of-work,
+  no ingestion auto-enqueue, countAll id/audit hash-chain/FK residuals,
+  offline drills NOT RUN).
 - Stack docs record M0 evidence: `stack-annex.md` Go commands now verified
   (with `go test -race` marked CI-only), `AGENTS.md`/`README.md` note Go as
   the accepted Core stack with M0 landed, TODO M0 ticked + decision log.

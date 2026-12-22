@@ -142,18 +142,31 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
 
 ### M3 — Persistence completion + adapters + demo binary
 
-- [ ] Remaining eight SQLite stores behind ports (outbox, tenant/binding,
+- [x] Remaining eight SQLite stores behind ports (outbox, tenant/binding,
       session, policy, enrolment, incident, scanjob, audit) + in-memory
       oracle impls; restart-persistence tests preserved.
-- [ ] OutboxService (store-and-forward, retries, DEAD letter),
+- [x] OutboxService (store-and-forward, retries, DEAD letter),
       SignedPolicyPullService, HTTP transport (timeouts, ≥400 → error,
-      loopback integration tests), MISP/OpenSearch/Wazuh fixture adapters.
-- [ ] Main composition demo + static binary smoke test.
-- [ ] ADR-0011 §7 remediation items decided/implemented per its remediation
+      loopback integration tests), MISP/OpenSearch fixture adapters (Wazuh
+      is covered by the M1 `WazuhAlertParser`; no separate Java Wazuh
+      fixture adapter exists).
+- [x] Main composition demo + static binary smoke test.
+- [x] ADR-0011 §7 remediation items decided/implemented per its remediation
       plan (event+outbox unified txn, schema versioning/migrations, single
       DEPLOYED invariant, per-tenant keying, encryption/backup decision) —
-      no silent redesign; document changes in CHANGELOG.
-- Exit: same gate as M1 + binary runs without JVM.
+      no silent redesign; documented in CHANGELOG and ADR-0011 §11. Residual
+      decisions (per-tenant keying deferred, no app-level encryption, no
+      action+audit unit-of-work, no ingestion auto-enqueue, kill-9 drills
+      NOT RUN) stay listed as acceptance inputs.
+- Exit: same gate as M1 + binary runs without JVM. Evidence (2026-12-22,
+      Windows/amd64, Go 1.27.5): `gofmt -l .` empty; `go vet ./...` exit 0;
+      `go test -count=1 ./...` pass (389 top-level tests, 0 failures:
+      cmd/aegis-core 2, application 243, adapters 41, persistence 83,
+      stubs 20; golden path SHA-256 prefix `72d81724dd0e`); `golangci-lint
+      run` 0 issues; `govulncheck ./...` no vulnerabilities; `CGO_ENABLED=0
+      go build -trimpath` runs exit 0 (5 demo lines, no JVM);
+      `scripts/validate.py` OK. NOT RUN locally: `go test -race ./...`
+      (CI-only, no gcc/cgo); CI not yet executed remotely.
 
 ### M4 — Parity gate + Java retirement
 

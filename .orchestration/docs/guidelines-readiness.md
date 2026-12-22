@@ -115,7 +115,7 @@ Current state (full traceability in `requirements-traceability-matrix.md`):
 | 7 | Threat model | `system-threat-model.md` (Draft/Proposed) + RL05 boundary status | **Draft — not accepted** | User/architect/reviewer sign-off; complete owed boundary rows before live wiring |
 | 8 | Risk register | `risk-register.md` (seeded 2026-12-22) | **Created — seed** | Review owners/acceptance with user; keep live |
 | 9 | ADR register | `adr/README.md` + `ARCHITECTURE.md` Decisions table (ADR-0001…0012) | Present | 13-field template for new ADRs (done) |
-| 10 | Requirements traceability matrix | `requirements-traceability-matrix.md` (seed + PRD/SRS rows, 2026-12-22) | **Partial — expanded** | Complete remaining RL/vendor/lab verification rows |
+| 10 | Requirements traceability matrix | `requirements-traceability-matrix.md` (seed + PRD + SRS-F/NFR rows, 2026-12-22) | **Partial — expanded** | Link remaining RL/vendor/lab evidence rows as evidence lands |
 | 11 | Laboratory testing plan | `lab-validation-plan-rl07.md` + ADR-0007 | Present (all NOT RUN) | Execute only with user HW/logs; freeze thresholds first |
 | 12 | Development and repository structure | `AGENTS.md`, `README.md`, `.orchestration/`, `opencode.json`, Go tree | Present | Maintained |
 | 13 | Documented implementation roadmap | `implementation-roadmap.md` (Draft/Proposed) | **Draft — approval pending** | User review/approval; add dates only when supplied |
@@ -222,6 +222,8 @@ evidence/RULES IDs → REVIEWER/QA gate → update TODO/RTM/CHANGELOG/risk regis
 - Task 50 foundation drafts added: `prd.md`, `srs.md`, `system-threat-model.md`,
   `implementation-roadmap.md`; RTM expanded with product/SRS rows (user approval
   still required before treating them as the approved baseline).
+- RTM trace completed for the draft SRS: SRS-F-001…019 and SRS-NFR-001…010 rows
+  link PRD, decision/ADR, implementation, verification procedure and status.
 
 **Remaining (content/inputs, not framework blockers):**
 

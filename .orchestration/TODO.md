@@ -910,7 +910,8 @@ baseline before more product code. Assessment + gap table: `docs/guidelines-read
 - [~] Initial SRS drafted with requirement IDs/verification (`docs/srs.md`, Draft/Proposed) — user approval pending
 - [~] Baseline system/boundary threat model + FMEA drafted (`docs/system-threat-model.md`,
       Draft/Proposed; NOT accepted; owed boundary rows remain before live wiring)
-- [~] Requirements traceability matrix expanded with PRD/SRS rows (`docs/requirements-traceability-matrix.md`);
+- [~] Requirements traceability matrix expanded with PRD rows and SRS-F-001…019 /
+      SRS-NFR-001…010 trace rows (`docs/requirements-traceability-matrix.md`);
       remaining RL/vendor/lab verification rows still open
 - [~] Consolidated implementation roadmap/dependency map drafted (`docs/implementation-roadmap.md`,
       no invented dates; RL01–RL08, phases, gates) — user approval pending; architecture baseline

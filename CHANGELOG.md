@@ -8,6 +8,15 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Task 50 SRS traceability completion (branch `docs/task-50-rtm-srs-trace`,
+  docs only): `.orchestration/docs/requirements-traceability-matrix.md` now
+  contains per-requirement rows for SRS-F-001…019 and SRS-NFR-001…010 linking
+  PRD, decision/ADR, implementation, verification procedure and DOM-8 evidence
+  status. Updated
+  guidelines-readiness §5/§11 and TODO Task 50. Statuses remain Draft/Proposed
+  pending user approval; no lab or vendor-live claim is made. Verified:
+  `python scripts/validate.py` exit 0 (7 pre-existing warnings, 0 errors), RTM
+  ID coverage check (all SRS/PRD IDs present), `git diff --check` clean.
 - Task 50 foundation baseline drafts (branch `docs/task-50-foundation-baseline`,
   docs only): `.orchestration/docs/prd.md` (PRD-001…019 from confirmed sources,
   modules, boundaries, open decisions), `srs.md` (SRS-F-001…019, NFR-001…010,

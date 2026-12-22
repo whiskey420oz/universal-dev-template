@@ -4,8 +4,9 @@
 PURPOSE: Connect every product requirement to an architectural decision, implementation/task, verification and evidence status (FSA-RD-001 s9.1; Guidelines v1.0 s24 item 10).
 READ WHEN: Planning, design, implementation, QA sign-off, release review, or scope change.
 STATUS:  SEED + Task 50 product/SRS rows (2026-12-22). Covers confirmed baseline requirements,
-         major RL contracts, and the draft PRD/SRS requirement sets. Some RL/vendor/lab
-         verification rows remain open; an incomplete RTM is itself an open gap (R-13).
+         major RL contracts, the draft PRD requirement set and the SRS-F/NFR trace rows.
+         Some RL/vendor/lab verification rows remain open; an incomplete RTM is itself an
+         open gap (R-13). PRD/SRS remain Draft/Proposed pending user approval.
 LEGEND:  Status uses RULES DOM-8 labels; "Lab NOT RUN" means no hardware/lab evidence exists.
 ```
 
@@ -50,6 +51,48 @@ PRD source: `prd.md`; SRS source: `srs.md`. Status remains Draft/Proposed until 
 | PRD-017 | Evidence-based engineering + 13-field ADRs + test records | SRS-NFR-010 | RULES DOM-4/DOM-8; ADR template | Validator, CI, QA gate, RTM | Implemented in framework |
 | PRD-018 | Local + optional SSO auth; offline local auth | SRS-F-013 | ADR-0005 Proposed | ST-1…ST-6/LT-1…LT-3 | Stub only; live NOT RUN |
 | PRD-019 | Proprietary original code + OSS licence/SBOM review | SRS-NFR-007 | RULES S7; ADR-0005/RL05 | SBOM/govulncheck/licence review | Accepted intent (Guidelines §27/user decision); review owed (R-10) |
+
+### SRS functional requirements (draft baseline)
+
+SRS source: `srs.md`. Evidence status uses RULES DOM-8; "unit-tested" means the Go
+control-plane unit/golden-path tests only, never vendor, data-plane or lab validation.
+
+| Req ID | Requirement (short) | PRD | Decision / ADR | Implementation / task | Verification procedure | Status / evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| SRS-F-001 | Normalize vendor events into versioned `NormalizedEvent` preserving source/disposition | PRD-001, PRD-006, PRD-008 | ADR-0004 Proposed | Go normalization + parser adapters | Go unit/golden-path tests; vendor shapes TBD-verify RL06 | Implemented (control plane); unit-tested; vendor-live NOT RUN |
+| SRS-F-002 | Dedupe and quarantine malformed events; never silently succeed | PRD-006, PRD-008 | ADR-0004 Proposed; RULES D1/S3 | Go ingestion/quarantine services | Unit tests + failure fixtures | Implemented (control plane); unit-tested |
+| SRS-F-003 | Deterministic correlation and auditable incident promotion | PRD-006 | ADR-0004 Proposed | Go correlation/promotion services | Unit/golden-path tests; COR-1…4 | Implemented (control plane); unit-tested |
+| SRS-F-004 | Policy lifecycle propose → review → exception → deploy → verify-loaded → rollback with auth/audit | PRD-005, PRD-013 | ADR-0004/0005 Proposed | Go policy service/store; workflow simulator | Unit tests; lab policy lifecycle RL07 | Implemented (control-plane stubs); lab NOT RUN |
+| SRS-F-005 | Evaluate allow/silent-discard/detect-only; surface `sensorUnavailable`; configured fail-mode decides | PRD-005, PRD-007 | ADR-0002 Accepted (paper, unvalidated); ADR-0003/0004 Proposed | Domain decision types + health evaluator | Unit tests; V2/V8/R1–R5 lab | Implemented (control-plane types/stubs); lab NOT RUN |
+| SRS-F-006 | Record internal events/metadata for discarded traffic and notify SOC; no RST/ICMP for silent-drop | PRD-005 | ADR-0002 Accepted (paper); ADR-0004 Proposed | Event/audit stores + notification contract | V2/V3/V4 lab; audit tests | Partial — control-plane records; data plane NOT RUN |
+| SRS-F-007 | Distinguish detected/prevented/allowed/unresolved-suspicious/confirmed-incident | PRD-006 | ADR-0004 Proposed | Domain dispositions + reporting | Unit/golden-path tests; RL07 V3 | Implemented (control plane); unit-tested; lab NOT RUN |
+| SRS-F-008 | Fetch/cache TI with provenance, TTL/staleness, tenant/feed scope; no direct verdict authority | PRD-010 | ADR-0004 Proposed | Go TI service + fixture adapter | Unit tests; feed/licence evidence RL04/RL05 | Implemented (fixture/control plane); providers NOT selected |
+| SRS-F-009 | Enrolment contract: identity verification, lifecycle states, duplicate-conflict handling | PRD-012 | ADR-0004/0006 Proposed | Go enrolment service/store | Contract tests; RL06 lab enrolment | Implemented (control plane); lab NOT RUN |
+| SRS-F-010 | Authorized exposure scans: async, idempotent status/results, RoE/allow-lists | PRD-011 | ADR-0004/0005 Proposed | Go scan-job service/store | Unit tests; RoE/live scan NOT RUN | Implemented (control plane); live scanning NOT RUN |
+| SRS-F-011 | Append-only audit trail with actor/action/target/time/outcome; no silent loss | PRD-017 | ADR-0011 Proposed | Go audit store + DB triggers | Unit tests; RL07 LT-7/ST-3 | Implemented (SQLite); lab/offline drills NOT RUN |
+| SRS-F-012 | Tenant-scope parameters on records/ports; single-tenant initially | PRD-016 | ADR-0009/0010 Proposed | Go tenant-scoped services/stores | Unit/tenant-negative tests; RL08 pilot NOT RUN | Implemented (control-plane baseline); multi-tenant operation future |
+| SRS-F-013 | Identity port authenticate/authorize; deny by default via stub until ADR-0005 accepted | PRD-018 | ADR-0005 Proposed | Stub identity port/adapters | ST-1…ST-6; LT-1/2/3 lab | Stub implemented; live auth NOT RUN |
+| SRS-F-014 | Startup config validation (MTU/mode/collision/secret/schema); fail fast without secret leakage | PRD-003, PRD-007 | ADR-0006 Proposed | Go config validator/health evaluator | Unit tests; RL06 P3/HW-01…10 | Implemented (control plane); HW NOT RUN |
+| SRS-F-015 | Verify signed policy/media/update artefacts pre-activation; reject tamper/downgrade/mismatch; rollback | PRD-013, PRD-019 | ADR-0005/0006 Proposed | Go signed-policy/media services | Unit tests; LT-4 lab | Implemented (verification stubs); lab NOT RUN |
+| SRS-F-016 | Health/readiness signals; `process up` is not inspecting | PRD-007, PRD-013 | ADR-0002 Accepted (paper); ADR-0003/0006 Proposed | Go health evaluator/status types | Unit tests; RL03/RL07 B/R/HW | Implemented (evaluator); HW signals NOT RUN |
+| SRS-F-017 | Vendor sources behind ports; no domain SDK dependency; malformed shapes quarantined | PRD-008 | ADR-0004 Proposed; ADR-0012 Accepted | Fixture adapters + ports | Unit/contract tests; vendor-live TBD-verify | Implemented (synthetic fixtures); live NOT RUN |
+| SRS-F-018 | Backup/restore local store with integrity verification and documented procedure | PRD-013 | ADR-0011 Proposed | SQLite `VACUUM INTO` backup + tests | Unit tests; offline restore drill NOT RUN | Implemented (backup API); drill NOT RUN |
+| SRS-F-019 | Containment/response only via authorized, audited workflows with rollback/expiry | PRD-014 | ADR-0004/0005 Proposed | Response/audit contracts; no live action path | Unit/contract tests; lab/pilot NOT RUN | Proposed — contracts only |
+
+### SRS non-functional requirements (draft baseline)
+
+| Req ID | Category (short) | PRD | Decision / ADR / source | Verification procedure | Status / evidence |
+| --- | --- | --- | --- | --- | --- |
+| SRS-NFR-001 | Performance envelope for named HW/NIC/MTU/VLAN/mix | PRD-002, PRD-004 | FSA §8 #1–3; thresholds Unknown-TODO (RL03/RL07) | B/R/V tests on target HW | Unknown / NOT RUN; no throughput claim |
+| SRS-NFR-002 | Configurable failure behaviour; degraded never green | PRD-007 | RULES DOM-3; ADR-0002 Accepted (paper); ADR-0003 Proposed | R1–R7/V8/V9; HW tests | Proposed / NOT RUN |
+| SRS-NFR-003 | AuthN/Z least privilege, boundary validation, encryption paths, signed updates, no secrets | PRD-017, PRD-018 | RULES S1–S8; ADR-0005 Proposed | ST/LT tests; threat model + FMEA | Partial — stubs/threat-model draft; live NOT RUN |
+| SRS-NFR-004 | Repeatable observable install/first boot/config/health/update; offline support | PRD-003, PRD-013 | ADR-0006 Proposed | RL06 P3/HW-01…10 | Proposed / HW NOT RUN |
+| SRS-NFR-005 | 365-day retention (90d searchable + archive, configurable); legal basis TBD | PRD-015 | Recorded user decision 2026-12-15 | Retention tests; legal review | Accepted target; enforcement/legal open |
+| SRS-NFR-006 | Tenant-scoped design without breaking single-tenant; no cross-tenant correlation | PRD-016 | RULES DOM-7; ADR-0009/0010 Proposed | Tenant-negative tests; RL08 pilot | Implemented baseline scope params; pilot NOT RUN |
+| SRS-NFR-007 | SBOM; dependency/component licences reviewed; proprietary original code | PRD-019 | RULES S7; licence-register; Guidelines §27 | SBOM/govulncheck/licence review | Partial — review owed (R-10) |
+| SRS-NFR-008 | Explicit supported OS/NIC/topology/versions per release | PRD-002, PRD-004 | FSA §8 #1–3; Unknown-TODO | RL03/RL06/RL07 evidence | Unknown / NOT RUN |
+| SRS-NFR-009 | HA/failover requirements and mechanism | PRD-007 | ADR-0003 Proposed; FSA §6.3/§11 | RL03/RL07 | Unknown / NOT RUN |
+| SRS-NFR-010 | Framework-free domain, inward dependencies, versioned contracts, tests/evidence | PRD-017 | RULES A1–A5/C9; PRD-017 | Review + CI gates | Implemented in framework; CI passing 2026-12-22 |
 
 ## Research-line contracts and enabling work
 

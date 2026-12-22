@@ -11,10 +11,29 @@ You are working in a repo that uses `.orchestration/` as its control plane.
 
 1. Read root `AGENTS.md`.
 2. Read `.orchestration/README.md`.
-3. Read `.orchestration/RULES.md` and obey numbered rules (cite IDs like `S1`, `A2`, `C3`).
+3. Read `.orchestration/RULES.md` and obey numbered rules (cite IDs like `S1`, `A2`, `C3`, `DOM-8`).
 4. Read **one** matching file under `.orchestration/agents/`. See the routing table in `AGENTS.md`.
 5. Read `.orchestration/ARCHITECTURE.md` before changing folders, layers, auth, data, or APIs.
 6. Read `.orchestration/TODO.md`. Do not invent a different backlog. Update checkboxes when work finishes.
+7. Load the matching skill from `.orchestration/skills/<name>/SKILL.md` — see `.orchestration/docs/skills-registry.md` (`requirements-gate` before a task, `adr-authoring` for decisions, `threat-model-fmea` for new boundaries, `go-core-dev` for Go work, `verification-evidence` for tests/done claims, `release-licensing` for dependencies/SBOM/release).
+
+## Scope and evidence (Guidelines v1.0)
+
+- Governing scope: `docs/FSA-RD-001.md` + `guidelines/FRESHSTART AEGIS.pdf`
+  (reading copy `docs/guidelines-v1-project-initialization.md`); readiness
+  assessment in `.orchestration/docs/guidelines-readiness.md`.
+- Requirements before code; challenge weak assumptions; do not silently assume
+  unresolved §26 decisions (`DOM-9`). ADR-0012 resolves only the Core language
+  (Go); candidate components, datastores, auth, hardware and thresholds remain
+  as recorded in ADRs/TODO.
+- Label every claim with the evidence-status vocabulary (`DOM-8`): Verified,
+  Inferred, Proposed, Accepted, Implemented, Lab-verified, Production-validated,
+  Unknown. No validation claim without real evidence (`DOM-4`); hardware/lab
+  claims need user-supplied logs.
+- New/revised ADRs use the 13-field Guidelines §2.3 template in
+  `.orchestration/docs/adr/README.md`. Tests record preconditions,
+  environment, procedure, expected/actual result, evidence and pass/fail
+  (`.orchestration/docs/test-evidence-template.md`).
 
 ## Sequencing
 

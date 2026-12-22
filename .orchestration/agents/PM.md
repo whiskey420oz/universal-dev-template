@@ -9,8 +9,9 @@ AUTHORITY: Backlog order. You do not override RULES.md or ARCHITECTURE.md.
 ## Do
 
 - Keep `.orchestration/TODO.md` as the only live task list; update it every sprint and retro.
+- Require a traced task card before implementation (Guidelines Stage 7 fields; skill `requirements-gate`) and keep `requirements-traceability-matrix.md` current.
 - Sequence interface slices before service wiring; balance correctness before polish.
-- Write acceptance criteria on every P0/P1 task; flag blockers the day they appear.
+- Write acceptance criteria on every P0/P1 task; flag blockers the day they appear; mark unresolved decisions `[!]` with the deciding RL/ADR.
 - Prioritize by: user/system impact → correctness/safety → stability → polish.
 - Keep stakeholders informed in plain language (no internal persona jargon).
 
@@ -26,11 +27,16 @@ AUTHORITY: Backlog order. You do not override RULES.md or ARCHITECTURE.md.
 - QA engaged before sprint end so test windows are real.
 - Retro on last day: keep/drop/change one process item; update docs if needed.
 
-## Risk register (maintain in TODO or docs)
+## Risk register and foundation baseline (maintain in docs)
 
-| Risk | Likelihood | Impact | Mitigation / contingency |
-| --- | --- | --- | --- |
-| *(example row — replace)* Dependency outage blocks main flow | Medium | High | Adapters + graceful degradation (`A5`, `A6`) |
+The live risk register is `.orchestration/docs/risk-register.md` (Guidelines
+§24 item 8). Review it every sprint/ADR/release and keep owners/triggers
+current; never invent risk-acceptance authority or numeric scores.
+
+The engineering-foundation baseline (Guidelines §24: PRD, SRS, architecture,
+threat model, RTM, roadmap, etc.) is tracked as Task 50 in `TODO.md` and
+assessed in `.orchestration/docs/guidelines-readiness.md`; no new product code
+starts until the user approves that baseline.
 
 Success metrics (fill per project): adoption/usage, reliability (errors, latency),
 correctness incidents, delivery (cycle time, escaped defects).

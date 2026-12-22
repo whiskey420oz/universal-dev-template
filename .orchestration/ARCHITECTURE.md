@@ -4,7 +4,9 @@
 PURPOSE: Single source of truth for layers, folders, data, and integrations.
 READ WHEN: Any change to structure, state, auth, storage, APIs, or deployment.
 RULE: If code contradicts this file, fix one of them in the same PR — never leave both.
-SOURCE: docs/FSA-RD-001.md (repo root, v1.0). Candidate/subject-to-research
+SOURCE: docs/FSA-RD-001.md (repo root, v1.0) + Project Initialization Package
+  v1.0 (guidelines/FRESHSTART AEGIS.pdf; reading copy
+  docs/guidelines-v1-project-initialization.md). Candidate/subject-to-research
   items are tagged, never silently locked.
 ```
 
@@ -19,7 +21,8 @@ Forwarding implementation: subject to Research Line 02 + lab testing.)*
 Users: authorized appliance operators/admins and SOC personnel. Exact role
 titles/RBAC: **Unknown-TODO** (RL05/RL08). Internal-network systems are
 traffic subjects, not necessarily system users.
-Stack: **not locked** (see below and `docs/stack-annex.md`).
+Stack: **Core implementation = Go (ADR-0012 Accepted, 2026-12-19; M0–M4 landed);
+candidate components not selected** (see below and `docs/stack-annex.md`).
 Auth: **Unknown-TODO** — stub identity port until RL05 decides.
 Data stores: **Proposed hybrid (ADR-0010, not yet Accepted)** — SQLite appliance-local
 primary, PostgreSQL central transactional, OpenSearch derived projection only, JSONL archive.
@@ -229,7 +232,11 @@ only in RL05).
 
 Significant choices (stack, datastore, auth model, sync/conflict policy,
 deployment shape) are recorded as ADRs in `.orchestration/docs/adr/`.
-Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
+New or revised ADRs carry all 13 Guidelines v1.0 §2.3 fields (a superset of the
+ten FSA-RD-001 §10 fields; see `docs/adr/README.md` and the `adr-authoring`
+skill). Existing ADRs 0001–0012 are grandfathered until touched. Requirements
+traceability: `docs/requirements-traceability-matrix.md`; risks:
+`docs/risk-register.md`. Link decisions here:
 
 | ADR | Decision | Status |
 | --- | --- | --- |
@@ -249,9 +256,11 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode
 default + bypass/watchdog/HA finalization (RL03 provisional in ADR-0003;
-ADR-0002 owns mechanism/health vocabulary); Go toolchain/driver pins at M0;
-reference-stack candidates (ClickHouse, NATS JetStream, OCSF, TypeScript web UI,
-OpenTelemetry, Docker) each need their own ADR if pursued;
+ADR-0002 owns mechanism/health vocabulary); Go toolchain/driver pins landed at
+M0 (ADR-0012, `stack-annex.md`; module path `aegis-core` remains a placeholder
+until org/holder is decided); reference-stack candidates (ClickHouse, NATS
+JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) each need their own
+ADR if pursued;
 data stores/retention (event schema v0.1 proposed in ADR-0004);
 auth + identity system of record; system-of-record + conflict policy;
 policy distribution/rollback mechanics; management-plane exposure;

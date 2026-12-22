@@ -2,47 +2,65 @@
 
 ```text
 PURPOSE: Single inventory of agent skills: what exists, where, pinned how, when to load.
-READ WHEN: Installing/auditing skills, or deciding which skill fits a phase.
+READ WHEN: Installing/auditing skills, or deciding which skill fits a phase/task.
 SOURCE OF TRUTH: This file + .orchestration/skills-lock.json (pin hashes).
 ```
 
-## Governance rules (learned from prior projects — do not repeat their defects)
+## Governance rules
 
 1. **One lockfile.** Pins live only in `.orchestration/skills-lock.json`.
    A root-level second lockfile is a defect; the validator flags duplicates.
-2. **Verified paths.** Registry paths are repo-relative and must resolve.
-   (Prior defect: registry listed `.agents/<name>` while files lived in
-   `.agents/skills/<name>` — every link broken.)
+2. **Verified paths and hashes.** Registry paths are repo-relative and must
+   resolve; `scripts/validate.py` checks every registered skill has a lock
+   entry whose SHA-256 matches the `SKILL.md` file. (Prior defect: registry
+   listed paths that did not exist.)
 3. **No anonymous vendoring.** Every skill records source, license, and pin.
    Unknown provenance = do not install.
-4. **Load by phase, not by hoarding.** Install the minimum skill set for
-   the current phase; see the phase map below. Unused skill trees rot.
-5. **Template ships no vendored skills.** Copy skills in per project,
-   register them here, then delete this note's template rows.
+4. **Load by phase, not by hoarding.** Install the minimum skill set needed;
+   unused skill trees rot. Update this registry + lockfile together.
+5. **Project-authored skills** are marked `project-authored` in the lockfile;
+   their licence follows the repository `LICENSE` until the holder/licence is
+   finalized (see TODO Task 21). No third-party skill content is vendored here.
 
-## Registry (fill on adoption)
+## Registry
 
-| Skill | Category | Path | Source (repo/URL) | License | Pin (lockfile key) | When to use |
+| Skill | Category | Path | Source | License | Pin (lockfile key) | When to use |
 | --- | --- | --- | --- | --- | --- | --- |
-| *(example)* `example-skill` | Testing | `.orchestration/skills/example-skill/` | *(fill)* | *(fill)* | `example-skill` | E2E browser checks before release |
+| `requirements-gate` | Planning / Governance | `.orchestration/skills/requirements-gate/` | project-authored | repository `LICENSE` (holder TBD) | `requirements-gate` | Before starting/accepting any task: requirement source, unresolved decisions, acceptance criteria, RTM row |
+| `adr-authoring` | Architecture / Governance | `.orchestration/skills/adr-authoring/` | project-authored | repository `LICENSE` (holder TBD) | `adr-authoring` | Writing/reviewing/superseding an ADR with the 13 Guidelines fields and verification |
+| `threat-model-fmea` | Security / Reliability | `.orchestration/skills/threat-model-fmea/` | project-authored | repository `LICENSE` (holder TBD) | `threat-model-fmea` | New trust boundary (`S6`), auth/API/ingestion/tenancy changes, FMEA/reliability analysis |
+| `go-core-dev` | Implementation | `.orchestration/skills/go-core-dev/` | project-authored | repository `LICENSE` (holder TBD) | `go-core-dev` | Any Go Core code/test change: layering, persistence guarantees, gates and evidence |
+| `verification-evidence` | QA / Evidence | `.orchestration/skills/verification-evidence/` | project-authored | repository `LICENSE` (holder TBD) | `verification-evidence` | Test plans/records, TODO evidence, QA sign-off, claim honesty, lab/NOT RUN handling |
+| `release-licensing` | Release / Compliance | `.orchestration/skills/release-licensing/` | project-authored | repository `LICENSE` (holder TBD) | `release-licensing` | Adding/upgrading dependencies, SBOM/govulncheck, licence/redistribution review, release checklist |
 
-## Phase → skill map (generalized)
+## Task/phase → skill map
 
-| Phase | Typical skill categories |
-| --- | --- |
-| Planning / Design | Threat modeling, architecture review, documentation templates |
-| Interface build | UI/design-system, accessibility, component patterns |
-| Services integration | Security best-practices (per stack), API/docs lookup |
-| QA / Release | E2E testing, browser automation, CI fixing, PR-comment handling |
-| Ops (as needed) | Observability/error tracking, deployment for the chosen platform |
+| Phase / task | Typical skill categories | Concrete skills |
+| --- | --- | --- |
+| Planning / design | Requirements, governance, ADR | `requirements-gate`, `adr-authoring` |
+| Security / threat modelling | Threat model, FMEA | `threat-model-fmea` |
+| Interface build / implementation | Stack conventions, testing | `go-core-dev`, `verification-evidence` |
+| QA / release | Evidence, SBOM, licensing | `verification-evidence`, `release-licensing` |
+| Ops (as needed) | Deployment/observability — add only when a platform is chosen | *(none yet; add an ADR first)* |
 
-Rule of thumb: security + testing skills before merges; design skills at
-interface phase; deployment skills only when a platform is actually chosen.
+Rule of thumb: `requirements-gate` before implementation; `threat-model-fmea`
+before merging a new boundary; `verification-evidence` before claiming done;
+`release-licensing` before adding dependencies or releasing.
+
+## How agents load skills
+
+- **OpenCode:** `opencode.json` lists `./.orchestration/skills` in `skills`, so
+  `SKILL.md` files are discovered/advertised and loaded by ID.
+- **Cursor:** `.cursor/rules/orchestration.mdc` (always-on) tells the agent to
+  consult this registry and read the matching `SKILL.md`.
+- **Codex / other AGENTS readers:** root `AGENTS.md` carries the same step.
 
 ## Adding / updating a skill
 
-1. Vendor or link it under `.orchestration/skills/<name>/` (see `../skills/README.md`).
-2. Add a registry row above (source + license mandatory).
-3. Pin it in `.orchestration/skills-lock.json` (hash or version per tooling).
+1. Create/update `.orchestration/skills/<skill-name>/SKILL.md` with YAML
+   frontmatter `name` (matches folder) and `description` (when to use it).
+2. Add a registry row above (source + licence mandatory).
+3. Add/update the entry in `.orchestration/skills-lock.json` with `path`,
+   `sha256` of `SKILL.md`, `source`, and `version`.
 4. Run `python scripts/validate.py` from repo root; fix errors.
 5. Note the change in `CHANGELOG.md` [Unreleased].

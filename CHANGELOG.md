@@ -8,6 +8,34 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Guidelines v1.0 framework readiness + skills (branch
+  `docs/guidelines-framework-readiness`, docs/framework only — no Go/product
+  code changed): adopted the 38-page Project Initialization Package v1.0
+  (`guidelines/FRESHSTART AEGIS.pdf`) with a text reading copy at
+  `docs/guidelines-v1-project-initialization.md`. Added
+  `.orchestration/docs/guidelines-readiness.md` (understanding, confirmed
+  requirements, unresolved §26 decisions, assumptions, §24 foundation gap
+  table, dependency map, risks, next objective, skill routing). Installed six
+  project-authored skills under `.orchestration/skills/` (`requirements-gate`,
+  `adr-authoring`, `threat-model-fmea`, `go-core-dev`,
+  `verification-evidence`, `release-licensing`), registered in
+  `skills-registry.md`, hash-pinned in `skills-lock.json`, and wired
+  `opencode.json` `skills` to `./.orchestration/skills`. Added seed
+  `risk-register.md`, `requirements-traceability-matrix.md`, plus
+  `test-evidence-template.md`, `prd-template.md`, `srs-template.md`. Added
+  `RULES.md` DOM-8 (evidence status labels) and DOM-9 (no invented accepted
+  decisions); upgraded ADR template/index to the 13 Guidelines §2.3 fields;
+  updated AGENTS.md, all six personas, engineering-standards, docs index,
+  Cursor rule, PR template, README and TODO (Task 50 queue; stale "stack not
+  locked" and M0-pin items corrected; Core stack = Go per ADR-0012, candidate
+  components remain unselected). `scripts/validate.py` now verifies skill
+  registry/lock/hash/frontmatter integrity and OpenCode discovery wiring
+  (negative test in temp copy: exit 1 with 2 expected errors). Verified:
+  `python scripts/validate.py` exit 0, 7 pre-existing placeholder warnings,
+  0 errors; all six lock SHA-256 hashes match `SKILL.md` (local, 2026-12-22).
+  NOT RUN: hardware/lab/remote CI race evidence (unchanged); foundation
+  artifacts PRD/SRS/threat model/full RTM/roadmap remain Task 50 pending user
+  approval.
 - Go M4 parity gate and Java retirement (branch `feat/go-m4-parity-gate`):
   `.orchestration/docs/go-parity-inventory.md` maps all 325 Java baseline
   `@Test` methods across 42 classes (tag `archive/java-phase3`, `993ab2a`) to

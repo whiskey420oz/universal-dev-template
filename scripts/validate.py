@@ -9,6 +9,9 @@ Checks (ERROR = fail, WARN = advisory unless --strict):
   5. Exactly one skills lockfile, at .orchestration/skills-lock.json.
   6. Cursor rule frontmatter declares alwaysApply.
   7. Lists remaining {{PLACEHOLDER}} tokens (template is unfilled = WARN).
+  8. Skills integrity: OpenCode config discovers .orchestration/skills; every
+     SKILL.md has valid frontmatter, a matching lock entry with SHA-256, and a
+     registry row (and no orphan lock entries/registry paths).
 
 Usage: python scripts/validate.py [--strict]
 Exit code 0 = clean (or warnings only, unless --strict), 1 = errors.
@@ -17,6 +20,7 @@ Standard library only; Python 3.9+.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -45,6 +49,12 @@ REQUIRED = [
     ".orchestration/docs/README.md",
     ".orchestration/docs/engineering-standards.md",
     ".orchestration/docs/skills-registry.md",
+    ".orchestration/docs/guidelines-readiness.md",
+    ".orchestration/docs/requirements-traceability-matrix.md",
+    ".orchestration/docs/risk-register.md",
+    ".orchestration/docs/test-evidence-template.md",
+    ".orchestration/docs/prd-template.md",
+    ".orchestration/docs/srs-template.md",
     ".orchestration/docs/stack-annex-template.md",
     ".orchestration/docs/adr/README.md",
     ".orchestration/docs/threat-model-template.md",
@@ -159,6 +169,103 @@ def check_cursor_rule() -> None:
         errors.append("Cursor rule missing 'alwaysApply: true' frontmatter")
 
 
+SKILLS_DIR = ROOT / ".orchestration/skills"
+FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
+REGISTRY_RE = re.compile(r"\.orchestration/skills/([a-z0-9]+(?:-[a-z0-9]+)*)/")
+
+
+def check_skills() -> None:
+    # OpenCode discovery wiring.
+    config_path = ROOT / "opencode.json"
+    if config_path.exists():
+        try:
+            config = json.loads(read(config_path))
+            skills_cfg = config.get("skills", [])
+            wired = isinstance(skills_cfg, list) and any(
+                isinstance(entry, str)
+                and not entry.startswith(("http://", "https://"))
+                and (ROOT / entry).resolve() == SKILLS_DIR.resolve()
+                for entry in skills_cfg
+            )
+            if not wired:
+                errors.append(
+                    "opencode.json skills array does not include ./.orchestration/skills"
+                )
+        except json.JSONDecodeError:
+            pass  # reported by check_json
+
+    # Lockfile entries: paths exist, hashes match, provenance recorded.
+    lock_path = ROOT / ".orchestration/skills-lock.json"
+    skills_lock: dict = {}
+    if lock_path.exists():
+        try:
+            lock = json.loads(read(lock_path))
+            skills_lock = lock.get("skills", {})
+            if not isinstance(lock.get("version"), int):
+                errors.append("skills-lock.json missing integer 'version'")
+            if not isinstance(skills_lock, dict):
+                errors.append("skills-lock.json 'skills' must be an object")
+                skills_lock = {}
+        except json.JSONDecodeError:
+            pass  # reported by check_json
+    for skill_id, entry in sorted(skills_lock.items()):
+        if not isinstance(entry, dict):
+            errors.append(f"skills-lock.json entry {skill_id} is not an object")
+            continue
+        rel_path = entry.get("path", "")
+        target = (ROOT / rel_path).resolve() if rel_path else None
+        if target is None or not target.exists():
+            errors.append(f"skills-lock.json entry {skill_id} path missing: {rel_path}")
+            continue
+        if SKILLS_DIR.resolve() not in target.parents:
+            errors.append(f"skills-lock.json entry {skill_id} path is outside .orchestration/skills")
+            continue
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        if str(entry.get("sha256", "")).lower() != digest:
+            errors.append(
+                f"skills-lock.json sha256 mismatch for {skill_id} (run pin update after editing SKILL.md)"
+            )
+        for field in ("source", "version"):
+            if not entry.get(field):
+                errors.append(f"skills-lock.json entry {skill_id} missing '{field}'")
+
+    # Every project skill is locked, has valid frontmatter, and is registered.
+    registry_path = ROOT / ".orchestration/docs/skills-registry.md"
+    registry_text = read(registry_path) if registry_path.exists() else ""
+    registered = set(REGISTRY_RE.findall(registry_text))
+    present: set[str] = set()
+    if SKILLS_DIR.exists():
+        for skill_md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
+            skill_id = skill_md.parent.name
+            present.add(skill_id)
+            if skill_id not in skills_lock:
+                errors.append(f"skill '{skill_id}' has no skills-lock.json entry")
+            if skill_id not in registered:
+                errors.append(f"skill '{skill_id}' is not registered in skills-registry.md")
+            text = read(skill_md)
+            fm = FRONTMATTER_RE.match(text)
+            if not fm:
+                errors.append(f"skill '{skill_id}' missing YAML frontmatter")
+            else:
+                block = fm.group(1)
+                name = re.search(r"^name:\s*(.+?)\s*$", block, re.MULTILINE)
+                desc = re.search(r"^description:\s*(.+?)\s*$", block, re.MULTILINE)
+                if not name or not name.group(1):
+                    errors.append(f"skill '{skill_id}' frontmatter missing 'name'")
+                elif name.group(1).strip("'\"") != skill_id:
+                    errors.append(
+                        f"skill '{skill_id}' frontmatter name '{name.group(1)}' does not match folder"
+                    )
+                if not desc or not desc.group(1):
+                    errors.append(f"skill '{skill_id}' frontmatter missing 'description'")
+        # No orphan lock entries or registry paths.
+        for skill_id in sorted(skills_lock):
+            if skill_id not in present:
+                errors.append(f"skills-lock.json entry '{skill_id}' has no SKILL.md folder")
+        for skill_id in sorted(registered - present):
+            errors.append(f"skills-registry.md lists missing skill folder: {skill_id}")
+
+
 PLACEHOLDER_RE = re.compile(r"\{\{[A-Z_]+\}\}")
 
 
@@ -186,6 +293,7 @@ def main() -> int:
     check_json()
     check_single_lockfile()
     check_cursor_rule()
+    check_skills()
     check_placeholders()
 
     for w in warnings:

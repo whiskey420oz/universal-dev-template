@@ -7,15 +7,16 @@ RULE: Core .orchestration stays language-agnostic. If it's Python/TS/Go/
       Rust/C++/PHP/Java-specific, it belongs here (or in RULES §0), never in core files.
 STATUS (2026-12-22): Core stack = GO — ADR-0012 Accepted (paper decision,
   user "go" 2026-12-19; supersedes ADR-0008). M0 scaffold, M1 event slice,
-  M2 control services and M3 persistence/adapters/Main demo landed and
-  verified on Windows/amd64 (Go 1.27.5; `go build`, `go test`, `go vet`,
-  gofmt, golangci-lint, govulncheck, SBOM, CGO-free static build — see TODO
-  M0-M3). ADR-0011 §7 remediation decisions are recorded in ADR-0011 §11.
+  M2 control services, M3 persistence/adapters/Main demo, and M4 parity gate
+  landed and verified on Windows/amd64 (Go 1.27.5; `go build`, `go test`,
+  `go vet`, gofmt, golangci-lint, govulncheck, SBOM, CGO-free static build —
+  see TODO M0-M4). All 325 Java baseline tests are mapped to Go tests
+  (`docs/go-parity-inventory.md`); ADR-0011 §7 remediation decisions are
+  recorded in ADR-0011 §11. The Java 21 / Maven Phase-3 skeleton was RETIRED
+  at M4 (one commit) and remains only at tag `archive/java-phase3`
+  (`993ab2a`); no JVM, Maven or Java sources are part of the current tree.
   `go test -race` is wired in CI on Linux only (NOT RUN locally on the
   current Windows box: no gcc/cgo; CI not yet executed remotely).
-  The landed Java 21 / Maven Phase-3 skeleton (325 tests at 993ab2a, Spotless
-  clean, OWASP clean on Jackson 2.21.5) is the FROZEN LEGACY REFERENCE until
-  the Go parity gate M4; its verified commands stay below for reference only.
   Candidate COMPONENTS remain unselected (DOM-5). Reference-stack items
   (ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker)
   are NOT decided here.
@@ -60,8 +61,9 @@ STATUS (2026-12-22): Core stack = GO — ADR-0012 Accepted (paper decision,
 
 - `gofmt` output is the formatting gate (`C7`); `go vet` + pinned linter
   (`golangci-lint`, version at M0) run clean.
-- Expected failures are typed errors (`QuarantineException` → typed error);
-  unexpected failures wrapped with context and surfaced safely (`A6`, `C10`).
+- Expected failures are typed errors (`domain.ValidationError`,
+  `domain.StateError`, `domain.QuarantineError`); unexpected failures wrapped
+  with context and surfaced safely (`A6`, `C10`).
 - Parser JSON handling must preserve vendor number/string coercion
   (`json.Number` / custom unmarshalers) and quarantine rules.
 - Persisted timestamps use one canonical text format preserving nanos
@@ -79,22 +81,22 @@ performance / security / maintenance / licensing evaluation, DOM-5):
 Wazuh, OpenSearch, Suricata, Zeek, MISP, OWASP Amass, Nuclei, Naabu.
 Each needs its own evaluation + ADR before its adapter is real.
 
-## Commands - Go (verified at M0, M1 and M2, 2026-12-19, Windows/amd64, Go 1.27.5)
+## Commands - Go (verified at M0-M4, 2026-12-22, Windows/amd64, Go 1.27.5)
 
-| Task | Command | M0 / M1 / M2 result |
+| Task | Command | Result |
 | --- | --- | --- |
 | Toolchain | `go version` (Go 1.27.5; `GOTOOLCHAIN=local`) | `go version go1.27.5 windows/amd64` |
 | Resolve dependencies | `go mod download` / `go mod tidy` | go.mod + go.sum committed |
 | Build | `go build ./...` | pass |
 | Static binary | `CGO_ENABLED=0 go build -trimpath -o build/aegis-core.exe ./cmd/aegis-core` | pass; runs, exit 0 |
-| Run (dev) | `go run ./cmd/aegis-core` | prints M0 scaffold line, exit 0 |
-| Test (unit/integration) | `go test -count=1 ./...` | pass (M1: 108; M2: 265 top-level tests, 0 failures across cmd/application/adapters/persistence/stubs) |
-| Test (race) | `go test -race ./...` | NOT RUN locally (no gcc/cgo on Windows box); wired in CI (ubuntu-latest) |
+| Run (dev) | `go run ./cmd/aegis-core` | M4: 5 redacted demo lines (`disposition=INCIDENT`, `state=CLOSED`, `report events=2 sha256=72d81724dd0e`), exit 0; no JVM |
+| Test (unit/integration) | `go test -count=1 ./...` | pass (M1: 108; M2: 265; M3: 389; M4: 389 top-level tests, 0 failures — cmd/aegis-core 2, application 243, adapters 41, persistence 83, stubs 20) |
+| Test (race) | `go test -race ./...` | NOT RUN locally (no gcc/cgo on Windows box); wired in CI (ubuntu-latest), CI not yet executed remotely |
 | Lint / format-check | `gofmt -l .` + `go vet ./...` + `golangci-lint run` | clean; `0 issues.` |
 | Format (write) | `gofmt -w .` | — |
 | Dependency audit | `govulncheck ./...` | `No vulnerabilities found.` |
 | SBOM | `cyclonedx-gomod mod -test -json -output build/sbom.json .` | CycloneDX 1.6, 10 components (incl. modernc.org/sqlite) |
-| Database migrations | *(none yet — ADR-0011 §7 remediation plan / D4 decides schema versioning)* | — |
+| Database migrations | `persistence.openSQLiteStore` per-component `schema_migrations` (v1); forward-only, newer-version refusal; backup via `persistence.BackupSQLiteDatabase` (`VACUUM INTO`) | tests pass (`sqlite_migrations_test.go`) |
 | Validate template/control plane | `python scripts/validate.py` | OK (7 pre-existing placeholder warnings) |
 
 Notes: on a fresh Windows shell put the Go `bin` directory and the tools
@@ -102,16 +104,9 @@ Notes: on a fresh Windows shell put the Go `bin` directory and the tools
 `go test -race` needs cgo + a C compiler; install gcc locally or rely on the
 CI job. Build output (`build/`) stays untracked (`.gitignore`).
 
-## Commands — legacy Java 21 reference (frozen until M4; verified at `993ab2a`)
-
-| Task | Command |
-| --- | --- |
-| Install deps | `./mvnw -B dependency:resolve` (first build primes local repo; offline thereafter with `-o`) |
-| Build / verify | `./mvnw -B verify` — 325 tests, Spotless gate, JDK 21 required |
-| Run (dev) | `java -jar target/aegis-core-0.1.0-SNAPSHOT.jar` (Main stub demo) |
-| Lint / format-check | `./mvnw -B spotless:check` / `spotless:apply` |
-| SBOM | `./mvnw -B org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom` (`target/bom.json`) |
-| Dependency audit | `./mvnw -B org.owasp:dependency-check-maven:check` (needs `NVD_API_KEY` env + primed NVD cache; build-time only) |
+The retired Java 21 / Maven commands are no longer part of the tree; the
+baseline sources and their build files remain readable via git tag
+`archive/java-phase3` (`993ab2a`).
 
 ## Stack-specific RULES additions
 
@@ -143,5 +138,4 @@ CycloneDX SBOM (`cyclonedx-gomod` v1.12.0) → `CGO_ENABLED=0` static build →
 `python3 scripts/validate.py`. Keep runs hermetic; no production secrets in
 CI (`engineering-standards.md`). Still to add in later slices: licence scan
 gate, signing verification, secret scan. CI has not been executed yet (the
-workflow is new and the branch is local); the Java legacy gate
-`./mvnw -B verify` remains valid until M4.
+workflow is new and the branch is local).

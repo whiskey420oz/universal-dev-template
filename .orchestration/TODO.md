@@ -765,9 +765,33 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
       not yet executed remotely.
       Open follow-ups: CI run evidence, modernc sqlite closure licence review (`S7`),
       `go mod vendor` decision, replace placeholder module path when org/holder decided
-- [ ] **M4** — parity gate: ported test inventory mapped to 325 baseline, golden-path hash
+- [x] **M4** — parity gate: ported test inventory mapped to 325 baseline, golden-path hash
       parity `72d81724dd0e`, docs Go-only, remove Maven/Java in one commit (tag survives),
-      CHANGELOG + validator green
+      CHANGELOG + validator green (branch `feat/go-m4-parity-gate`).
+      Inventory: `.orchestration/docs/go-parity-inventory.md` — 325/325 Java `@Test` methods
+      across 42 classes at `archive/java-phase3` (`993ab2a`) map to existing Go tests
+      (0 unmapped, 0 dropped, C9); 65 Go-only tests are additive; structural adaptations
+      documented (null→zero value, typed errors, defensive copies, value-slice nil-event case).
+      Golden-path parity: report SHA-256 prefix `72d81724dd0e` verified in
+      `TestReportServiceHashAndContentAreStableAcrossGenerationsOverUnchangedData`,
+      `TestGoldenPathFullLifecycleBlockedSuricataAndZeekConnCloseAsIncidentInPostureReport`,
+      and the `cmd/aegis-core` demo (`report events=2 sha256=72d81724dd0e`).
+      Retirement: `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `src/main/java`, `src/test/java`
+      removed in one commit; untracked `dependency-reduced-pom.xml`/`target/` deleted
+      locally; tag `archive/java-phase3` untouched. Docs updated Go-only
+      (ARCHITECTURE source tree/README/stack-annex/docs index/ADR-0012 §9/CHANGELOG).
+      Evidence (2026-12-22, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`, AFTER Java
+      removal): `gofmt -l .` empty; `go vet ./...` exit 0; `go test -count=1 ./...` pass
+      (389 top-level tests, 0 failures: cmd/aegis-core 2, application 243, adapters 41,
+      persistence 83, stubs 20); `golangci-lint run --timeout 10m` `0 issues.`;
+      `govulncheck ./...` no vulnerabilities; CycloneDX 1.6 SBOM 10 components;
+      `CGO_ENABLED=0 go build -trimpath` binary runs exit 0 printing 5 demo lines (no JVM);
+      `python scripts/validate.py` OK (7 pre-existing placeholder warnings).
+      NOT RUN locally: `go test -race ./...` (no gcc/cgo on Windows box; CI-only). CI not
+      yet executed remotely, so the race exit gate is pending the remote workflow.
+      Open follow-ups remain: CI run evidence, modernc sqlite closure licence review (`S7`),
+      `go mod vendor` decision, placeholder module path, ADR-0011 §11 residual acceptance
+      inputs (per-tenant keying, encryption at rest, offline drills).
 - [ ] `[!]` Post-M4 (NOT in this migration): Postgres/OpenSearch impls, RL05 auth, component
       evaluations, any reference-stack additions each via their own ADR
 
@@ -890,3 +914,4 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
 | 2026-12-19 | ADR-0012 **Accepted (paper decision, 2026-12-19)** — user “go”; ADR-0008 Superseded; M0 scaffold unblocked | User | Paper acceptance only; Go code/tooling evidence still owed via M0–M4 |
 | 2026-12-19 | M0–M4 migration queue added; Java 21 skeleton frozen as legacy reference (tag `archive/java-phase3` at M0) | PM/ARCHITECT | Preserve 325-test behavioural oracle + history; remove Java only after parity gate (C9/DOM-4) |
 | 2026-12-19 | Go M0 pins: Go 1.27.5, module `aegis-core` (placeholder), modernc.org/sqlite v1.64.0, golangci-lint v2.16.0, govulncheck v1.11.0, cyclonedx-gomod v1.12.0; `archive/java-phase3` tag created; scaffold + CI workflow landed | DEVELOPER+ARCHITECT | Local gates green on Windows; `go test -race` CI-only (no gcc locally); M1 not started |
+| 2026-12-22 | Go M0–M4 landed (M1 event slice, M2 control services, M3 persistence/adapters/demo, M4 parity gate); Java 21 skeleton retired in one commit, tag `archive/java-phase3` kept | DEVELOPER | Local gates green: 389 Go tests 0 failures, 325/325 Java tests mapped, golden-path SHA-256 `72d81724dd0e`, static CGO-free binary runs without JVM; `go test -race` CI-only, CI not yet executed remotely |

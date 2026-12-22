@@ -3,11 +3,11 @@
 ```text
 PURPOSE: Execution plan for ADR-0012 (Go primary, supersedes ADR-0008).
 READ WHEN: Working any M0–M4 migration task.
-STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0 scaffold, M1
-        event slice, and M2 control services landed and verified locally on
-        Windows/amd64 (Go 1.27.5); `go test -race` is wired in CI but NOT RUN
-        locally (no gcc/cgo) and the workflow has not been executed remotely.
-        M3 not started.
+STATUS: ADR-0012 Accepted (paper decision, 2026-12-19). M0-M4 landed and
+        verified locally on Windows/amd64 (Go 1.27.5); Java 21 skeleton
+        retired at M4 (tag archive/java-phase3 kept). `go test -race` is
+        wired in CI but NOT RUN locally (no gcc/cgo) and the workflow has
+        not been executed remotely.
 RULE: Same repository; tests are the behavioural spec; one slice per task,
       each green before the next; Java frozen at tag archive/java-phase3.
 ```
@@ -37,9 +37,10 @@ RULE: Same repository; tests are the behavioural spec; one slice per task,
 | `infrastructure/stubs/InMemory*`, `Fake*`, `Stub*` | `internal/infrastructure/stubs/` |
 | `src/test/java/**Test` | `*_test.go` beside code + `testdata/` fixtures |
 
-Exact module path, Go version, SQLite driver, linter and SBOM tool pins are
-fixed at M0 (no versions invented here). Pure-Go `modernc.org/sqlite` is the
-preferred CGO-free candidate pending pin/licence check (`S7`).
+Exact module path (placeholder `aegis-core`), Go version (1.27.5), SQLite
+driver (`modernc.org/sqlite` v1.64.0), linter and SBOM tool pins were fixed
+at M0 (no versions invented here). The modernc licence review (`S7`) remains
+an open follow-up.
 
 ## Slices (one task at a time)
 
@@ -140,7 +141,7 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
   preserve insertion order on in-place upsert; `SessionService` stores only
   the SHA-256 token digest and returns the raw token once on create/rotate.
 
-### M3 — Persistence completion + adapters + demo binary
+### M3 — Persistence completion + adapters + demo binary — DONE locally (branch `feat/go-m3-persistence-adapters`; race gate CI-only)
 
 - [x] Remaining eight SQLite stores behind ports (outbox, tenant/binding,
       session, policy, enrolment, incident, scanjob, audit) + in-memory
@@ -168,18 +169,36 @@ preferred CGO-free candidate pending pin/licence check (`S7`).
       `scripts/validate.py` OK. NOT RUN locally: `go test -race ./...`
       (CI-only, no gcc/cgo); CI not yet executed remotely.
 
-### M4 — Parity gate + Java retirement
+### M4 — Parity gate + Java retirement — DONE locally (branch `feat/go-m4-parity-gate`; race gate CI-only)
 
-- [ ] Ported test inventory mapped to the 325-test baseline; gaps justified
-      with replacement coverage (`C9`).
-- [ ] Golden-path parity (report SHA-256 prefix `72d81724dd0e`).
-- [ ] Update ARCHITECTURE source tree/README/stack-annex to Go-only.
-- [ ] Remove `pom.xml`, `mvnw`, `mvnw.cmd`, `dependency-reduced-pom.xml`,
-      `src/main/java`, `src/test/java` in one commit (tag keeps Java
-      reference); keep `archive/java-phase3` tag.
-- [ ] CHANGELOG entry; TODO ticks with real logs.
-- Exit: `go test -race ./...` green, lint/vet/govulncheck/SBOM clean,
-      `python scripts/validate.py` exit 0.
+- [x] Ported test inventory mapped to the 325-test baseline; gaps justified
+      with replacement coverage (`C9`). Inventory:
+      `docs/go-parity-inventory.md` — 325/325 Java `@Test` methods across 42
+      classes map to existing Go tests (0 unmapped, 0 dropped); 65 Go-only
+      tests are additive; structural adaptations listed (nil→zero value,
+      typed errors, defensive copies, value-slice nil-event case).
+- [x] Golden-path parity (report SHA-256 prefix `72d81724dd0e`): verified in
+      `TestReportServiceHashAndContentAreStableAcrossGenerationsOverUnchangedData`,
+      `TestGoldenPathFullLifecycleBlockedSuricataAndZeekConnCloseAsIncidentInPostureReport`,
+      and the `cmd/aegis-core` demo output `report events=2 sha256=72d81724dd0e`.
+- [x] Update ARCHITECTURE source tree/README/stack-annex/docs index to
+      Go-only; ADR table notes M0–M4 landed; Java described only as retired
+      reference at tag `archive/java-phase3`.
+- [x] Remove `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `src/main/java`,
+      `src/test/java` (and untracked `dependency-reduced-pom.xml`) in one
+      commit; keep `archive/java-phase3` tag (`993ab2a`) untouched.
+- [x] CHANGELOG entry; TODO M4 tick with real logs below.
+- Evidence (2026-12-22, Windows/amd64, Go 1.27.5, `GOFLAGS=-mod=readonly`,
+      after Java retirement): `gofmt -l .` empty; `go vet ./...` exit 0;
+      `go test -count=1 ./...` pass (389 top-level tests, 0 failures:
+      cmd/aegis-core 2, application 243, adapters 41, persistence 83,
+      stubs 20); `golangci-lint run --timeout 10m` `0 issues.`;
+      `govulncheck ./...` no vulnerabilities; CycloneDX 1.6 SBOM 10
+      components; `CGO_ENABLED=0 go build -trimpath` binary runs exit 0 with
+      5 demo lines; `python scripts/validate.py` OK (7 pre-existing
+      placeholder warnings). NOT RUN locally: `go test -race ./...` (no
+      gcc/cgo on the Windows box; CI-only). CI has not yet executed remotely,
+      so the race exit gate is verified only when the remote workflow runs.
 
 ### After M4 (not part of this migration)
 
@@ -189,6 +208,8 @@ TypeScript web UI, OpenTelemetry, Docker) each require their own ADR/evaluation 
 
 ## Rollback / safety
 
-- Java code stays present and runnable until the M4 commit; `archive/java-phase3`
-  is the permanent reference. If the Go port stalls, the project can stop at
-  any green slice with Java still the documented legacy implementation.
+- Java code stayed present and runnable until the M4 retire commit; tag
+  `archive/java-phase3` (`993ab2a`) is the permanent reference and the only
+  place the Java 21 skeleton remains. The main tree is Go-only after M4; any
+  regression is handled in Go or by inspecting the tag, not by restoring Java
+  without a superseding ADR.

@@ -15,19 +15,23 @@ laboratory validation — nothing here claims a built or validated appliance.
 - **Stack switch to Go (2026-12-19)**: [ADR-0012](.orchestration/docs/adr/0012-core-stack-go.md)
   (Accepted paper decision, 2026-12-19; supersedes ADR-0008) makes **Go the
   Core language** — control plane only, static signed offline binary +
-  systemd, same repository, tests-as-spec. **M0 scaffold landed** (Go 1.27.5,
-  module `aegis-core`, modernc SQLite driver smoke test, lint/vet/test/
-  govulncheck/SBOM/static-build gates verified — see TODO). Behaviour slices
-  M1–M4 are still pending; the plan is in
-  [`.orchestration/docs/go-migration-plan.md`](.orchestration/docs/go-migration-plan.md).
-- **Phase-3 stub skeleton landed** (Java 21/Maven, ADR-0008 — now the frozen
-  legacy reference until the Go parity gate M4): workflow simulator, config
+  systemd, same repository, tests-as-spec. **Go migration M0–M4 landed**
+  (Go 1.27.5, module `aegis-core`, modernc SQLite driver; `go test` gate
+  **389 tests pass**, golangci-lint/vet/govulncheck/SBOM/static-build clean —
+  see TODO). All 325 Java baseline tests are mapped to Go tests in
+  [`.orchestration/docs/go-parity-inventory.md`](.orchestration/docs/go-parity-inventory.md);
+  golden-path report SHA-256 prefix `72d81724dd0e` matches. The Java 21 /
+  Maven Phase-3 skeleton was **retired at M4** and remains only at git tag
+  `archive/java-phase3` (`993ab2a`).
+- **Go Core implementation** (control plane only): workflow simulator, config
   validator, health evaluator, normalization, correlation/promotion,
   policy/threat-intel, enrolment, session, audit, exposure-scan,
-  signed-media verification, log redaction, 9 SQLite stores, ingestion
-  pipeline, outbox/signed policy pull, tenant lifecycle/reports, and fixture
-  adapters (Suricata/Zeek/Wazuh/OpenSearch/MISP — synthetic shapes only).
-  `./mvnw -B verify`: **325 tests pass**, Spotless clean (at `993ab2a`).
+  signed-media verification, log redaction, 9 SQLite stores with schema
+  migrations and ADR-0011 §7 remediation (unified event+outbox transaction,
+  single-DEPLOYED index, append-only audit triggers, `VACUUM INTO` backup),
+  ingestion pipeline, outbox/signed policy pull, tenant lifecycle/reports,
+  and fixture adapters (Suricata/Zeek/Wazuh/OpenSearch/MISP — synthetic
+  shapes only). Plan: [`.orchestration/docs/go-migration-plan.md`](.orchestration/docs/go-migration-plan.md).
 - Still **candidates / Unknown-TODO**: component selections (pending
   evaluation + licensing), data stores/retention details, hardware, envelope
   thresholds. Reference-stack suggestions (ClickHouse, NATS JetStream, OCSF,
@@ -37,9 +41,10 @@ laboratory validation — nothing here claims a built or validated appliance.
 - See [`.orchestration/TODO.md`](.orchestration/TODO.md) live queue,
   [`.orchestration/ARCHITECTURE.md`](.orchestration/ARCHITECTURE.md), and
   [`.orchestration/docs/stack-annex.md`](.orchestration/docs/stack-annex.md).
-- Next (one at a time, user-gated): Go M1 vertical slice (event path) →
-  M2–M4 port; Phase-4 wiring still requires component evaluations +
-  ADR-0005 acceptance + your hardware/lab for RL06/RL07.
+- Next (one at a time, user-gated): post-M4 work still requires component
+  evaluations + ADR-0005 acceptance + your hardware/lab for RL06/RL07;
+  ADR-0011 §11 residual acceptance inputs remain open (per-tenant keying,
+  encryption at rest, offline drills, remote CI race evidence).
 
 ## Quick start
 
@@ -47,15 +52,12 @@ laboratory validation — nothing here claims a built or validated appliance.
 1. Read AGENTS.md, then .orchestration/README.md + RULES.md (load order).
 2. Copy .env.example to .env and fill values locally (never commit .env).
 3. Validate the control plane:  python scripts/validate.py
-4. Go (ADR-0012, M0 scaffold landed; Go 1.27.5):
+4. Go (ADR-0012, M0–M4 landed; Go 1.27.5):
    go test ./...  ·  go run ./cmd/aegis-core
-   (full commands/pins: .orchestration/docs/stack-annex.md; the scaffold is a
-    placeholder demo only — behaviour arrives in M1–M4.)
-5. Legacy reference until Go parity (M4), JDK 21 required:
-   ./mvnw -B verify   (325 tests, Spotless gate)
-   java -jar target/aegis-core-0.1.0-SNAPSHOT.jar
-   (SBOM: ./mvnw -B org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom —
-    see stack annex; OWASP audit needs NVD_API_KEY env, see TODO.)
+   (full commands/pins: .orchestration/docs/stack-annex.md; the demo runs the
+    synthetic ingestion → correlation → promotion → incident → report path
+    over a temporary SQLite database. No JVM or Maven required; Java sources
+    were retired at M4 and survive only at tag archive/java-phase3.)
 ```
 
 ## Architecture

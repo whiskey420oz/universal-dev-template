@@ -61,13 +61,6 @@ coverage/
 .vite/
 *.tsbuildinfo
 
-# --- Java / JVM ---
-target/
-dependency-reduced-pom.xml
-.gradle/
-build/
-*.class
-
 # --- Go ---
 /bin/
 *.test

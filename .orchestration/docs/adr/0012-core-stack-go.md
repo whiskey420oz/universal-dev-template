@@ -1,9 +1,10 @@
 # ADR-0012: Aegis Core implementation stack — Go primary (supersedes ADR-0008)
 
 <!-- All ten FSA-RD-001 §10 fields explicit. ACCEPTED (paper decision
-     2026-12-19 — user "go"): supersedes ADR-0008. The landed Java 21
-     skeleton remains the frozen legacy reference until the Go parity gate
-     (M4); Go toolchain pins + command evidence land with M0. -->
+     2026-12-19 — user "go"): supersedes ADR-0008. M0–M4 landed by
+     2026-12-22; Java 21 skeleton retired in one M4 commit and kept only at
+     tag archive/java-phase3; Go toolchain pins + command evidence in TODO
+     and docs/go-migration-plan.md. -->
 
 - **Decision ID:** ADR-0012
 - **Status:** Accepted (paper decision, 2026-12-19 — user: “go”); supersedes ADR-0008
@@ -150,18 +151,34 @@ and hardware claims are unaffected and remain NOT RUN.
 
 ## 9. Test results
 
-**None for Go. NOT RUN** — no Go code or Go toolchain exists yet. Baseline
-evidence: Java 21 `./mvnw -B verify` BUILD SUCCESS, 325 tests, Spotless clean
-at commit `993ab2a` (2026-12-17, recorded in ADR-0011 §9 and CHANGELOG).
-Doc-level evidence for this ADR task: `python scripts/validate.py` exit 0
-(see TODO Task 49; Go M0 evidence recorded separately in TODO).
+**Go M0–M4 landed and verified locally on Windows/amd64 (Go 1.27.5) by
+2026-12-22** (branch series `feat/go-m0-scaffold` → `feat/go-m4-parity-gate`;
+evidence recorded in TODO M0–M4, `docs/go-migration-plan.md`, and CHANGELOG):
+
+- `go test -count=1 ./...`: 389 top-level tests, 0 failures (cmd 2,
+  application 243, adapters 41, persistence 83, stubs 20);
+  `gofmt -l .` empty, `go vet ./...` exit 0, `golangci-lint run` `0 issues.`,
+  `govulncheck ./...` no vulnerabilities, CycloneDX 1.6 SBOM 10 components,
+  `CGO_ENABLED=0 go build -trimpath` runs without a JVM exit 0,
+  `python scripts/validate.py` OK.
+- Parity: `docs/go-parity-inventory.md` maps all 325 Java baseline `@Test`
+  methods (42 classes at `archive/java-phase3`/`993ab2a`) to existing Go
+  tests; 0 unmapped/dropped; golden-path report SHA-256 prefix
+  `72d81724dd0e` matches.
+- Java 21 skeleton removed from the tree in one M4 commit; tag
+  `archive/java-phase3` retained. Baseline evidence at `993ab2a`: Java
+  `./mvnw -B verify` BUILD SUCCESS, 325 tests, Spotless clean.
+- **NOT RUN locally:** `go test -race ./...` (no gcc/cgo on the Windows box;
+  wired in `.github/workflows/ci.yml` on ubuntu-latest). CI has not yet
+  executed remotely, so the race gate remains to be confirmed there.
+  RL06/RL07 lab/hardware evidence remains NOT RUN.
 
 ## 10. Approval status
 
 **Accepted as a paper decision by the user on 2026-12-19** (“go”), after the
 user directed the Go switch and requested this superseding ADR plus migration
-plan earlier the same day. ADR-0008 is now Superseded by ADR-0012; M0
-(scaffold) is unblocked. Carried conditions, not blockers to paper
+plan earlier the same day. ADR-0008 is now Superseded by ADR-0012; M0–M4
+have since landed (see §9). Carried conditions, not blockers to paper
 acceptance: exact Go version/driver/tooling pins and module path at M0;
 footprint/HW envelope check at RL03/RL07; reference-stack additions stay
 outside this ADR. Acceptance changes paper status only — RL06/RL07 evidence

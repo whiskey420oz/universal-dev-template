@@ -8,6 +8,24 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Go M4 parity gate and Java retirement (branch `feat/go-m4-parity-gate`):
+  `.orchestration/docs/go-parity-inventory.md` maps all 325 Java baseline
+  `@Test` methods across 42 classes (tag `archive/java-phase3`, `993ab2a`) to
+  existing Go tests — 0 unmapped, 0 dropped (`C9`), 65 additive Go-only tests,
+  and documented structural adaptations (null→zero value, typed errors,
+  defensive copies, value-slice nil-event case). Golden-path parity
+  re-verified: report SHA-256 prefix `72d81724dd0e` in service tests and the
+  `cmd/aegis-core` demo (`report events=2 sha256=72d81724dd0e`). Docs
+  (ARCHITECTURE source tree, README, stack-annex, docs index,
+  go-migration-plan, ADR-0012 §9, TODO) updated to Go-only. Verified locally
+  on Windows/amd64 after Java removal (Go 1.27.5, `GOFLAGS=-mod=readonly`):
+  `gofmt -l .` empty, `go vet ./...` exit 0, `go test -count=1 ./...` pass
+  (389 top-level tests, 0 failures: cmd/aegis-core 2, application 243,
+  adapters 41, persistence 83, stubs 20), `golangci-lint run` `0 issues.`,
+  `govulncheck ./...` no vulnerabilities, CycloneDX 1.6 SBOM 10 components,
+  `CGO_ENABLED=0 go build -trimpath` binary runs exit 0 without a JVM,
+  `scripts/validate.py` OK. NOT RUN locally: `go test -race ./...` (no
+  gcc/cgo; CI-only) — CI has not yet executed remotely.
 - Go M3 persistence, adapters, and demo binary (branch
   `feat/go-m3-persistence-adapters`): SQLite stores behind ports for outbox,
   tenant/appliance binding, digest-keyed session, policy (with partial unique
@@ -113,8 +131,23 @@ versioning follows [Semantic Versioning](https://semver.org/).
   V1–V9 lab verification procedures specified as NOT RUN. No fail-mode
   default, hardware, or threshold selected (RL03 + user inputs + RL07 lab).
 
+### Removed
+
+- Java 21 / Maven Phase-3 skeleton retired at M4 in one commit: `pom.xml`,
+  `mvnw`, `mvnw.cmd`, `.mvn/`, `src/main/java`, `src/test/java` (plus local
+  untracked `dependency-reduced-pom.xml`/`target/`). The baseline remains
+  readable at git tag `archive/java-phase3` (`993ab2a`); no Java/JVM/Maven is
+  required to build, test, or run Aegis Core.
+
 ### Changed
 
+- Docs record M4 evidence: `TODO.md` M4 ticked and decision log updated,
+  `go-migration-plan.md` M4 ticked with retirement/evidence and rollback
+  note, `ARCHITECTURE.md` source tree Go-only (Java only at the tag),
+  `README.md` and `stack-annex.md` Go-only (legacy Java commands removed),
+  `docs/README.md` index adds `go-parity-inventory.md`, ADR-0012 §9 records
+  Go M0–M4 results and the pending remote CI race gate. `.gitignore` drops the
+  unused Java/JVM section.
 - Docs record M3 evidence: `TODO.md` M3 ticked, `go-migration-plan.md` M3
   checkboxes ticked with evidence, `stack-annex.md` status updated to M0–M3,
   and ADR-0011 §11 added with the Go remediation decisions (schema

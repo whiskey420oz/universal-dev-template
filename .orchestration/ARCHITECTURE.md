@@ -41,10 +41,13 @@ Zeek (network intelligence), MISP (threat intelligence), OWASP Amass,
 Nuclei, Naabu. **Core implementation stack: Go primary — user-directed
 2026-12-19, ADR-0012 Accepted paper decision (supersedes ADR-0008); signed
 offline static Linux binary + systemd unit** (Go was the recorded fallback in
-ADR-0008; control plane only per ADR-0002). The landed Phase-3 Java 21 /
-Maven skeleton is the frozen legacy reference until the Go parity gate (M4);
-see `docs/go-migration-plan.md`. Exact commands/versions in
-`docs/stack-annex.md`. Candidate *components* above remain unselected (DOM-5).
+ADR-0008; control plane only per ADR-0002). The Go implementation is the
+only Core code in the tree since the M4 parity gate (2026-12-22); the
+retired Java 21 Phase-3 skeleton remains available at tag
+`archive/java-phase3` (`993ab2a`) as the historical behavioural reference;
+see `docs/go-migration-plan.md` and `docs/go-parity-inventory.md`. Exact
+commands/versions in `docs/stack-annex.md`. Candidate *components* above
+remain unselected (DOM-5).
 Change only with a superseding ADR + user ask. Reference-stack items
 (ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) are **not**
 decided by ADR-0012; each needs its own ADR/evaluation.
@@ -102,40 +105,32 @@ with staleness flagging; async idempotent scan submit/status; component health
 (incl. bypass/watchdog state, `A9`); identity stub port (`authenticate` /
 `authorize`, mock adapter until RL05).
 
-## Source tree (Java Phase-3 skeleton = legacy reference; Go target per ADR-0012)
+## Source tree (Go per ADR-0012; Java retired at M4)
 
 Module names below are FSA §5 responsibilities, **not** folders/services.
-Do not map them 1:1 to repos/packages — the skeleton uses layer packages only.
+Do not map them 1:1 to repos/packages — the Go tree uses layer packages only.
 
-**Target Go layout (ADR-0012 Accepted; migration plan `docs/go-migration-plan.md`);
-M0 scaffold lands per TODO Go migration queue:**
-
-```text
-cmd/aegis-core/main.go           composition root (stub demo entrypoint)
-internal/domain/                 framework-free types/enums/ports (stdlib only)
-internal/application/            use-case services
-internal/infrastructure/         adapters/ · persistence/ (SQLite behind ports) · stubs/
-*_test.go + testdata/            ported tests (325-test Java baseline is the spec)
-```
-
-**Landed Java 21 skeleton (frozen reference at tag `archive/java-phase3`,
-removed in one commit at M4 unless the port stalls before parity):**
+**Landed Go layout (ADR-0012 Accepted; migration slices M0–M4 verified;
+Java 21 skeleton retired to tag `archive/java-phase3` at `993ab2a`):**
 
 ```text
-src/main/java/com/freshstartaegis/core/
-  domain/          states/enums/records (WorkflowState, NormalizedEvent, Policy, Indicator, Session, ScanJob…)
-  application/     WorkflowSimulator, ConfigValidator, HealthEvaluator, NormalizationService,
-                   CorrelationService, PromotionService, PolicyLifecycleService, ThreatIntelService,
-                   EnrolmentService, SessionService, ExposureScanService, MediaVerificationService,
-                   LogRedactionService, IncidentService, ReportService, IngestionPipelineService,
-                   TenantService, OutboxService, SignedPolicyPullService
-  infrastructure/  adapters/ (SuricataEveParser, ZeekLogParser, WazuhAlertParser,
-                   OpenSearchFixtureAdapter, MispFixtureAdapter, http/JdkHttpTransport)
-                   persistence/ (9 Sqlite* stores)
-                   stubs/ (StubIdentityPort, InMemory* stores, FakeThreatIntelPort, FakeScanRunner)
-  presentation/    Main (stub demo entrypoint over temp SQLite)
-src/test/java/...  325 tests at 993ab2a (JUnit 5, synthetic fixtures labelled TBD-verify RL06)
+cmd/aegis-core/main.go           composition root (stub demo entrypoint over temp SQLite)
+go.mod / go.sum                  module aegis-core; Go 1.27.5; modernc.org/sqlite v1.64.0
+internal/domain/                 framework-free types/enums/ports (stdlib only; A3)
+internal/application/            use-case services (ingestion, correlation, promotion, policy,
+                                 threat-intel, enrolment, sessions, incidents, reports, tenants,
+                                 scans, media, redaction, outbox, signed policy pull, workflow)
+internal/infrastructure/adapters/      Suricata/Zeek/Wazuh parsers, HTTP transport,
+                                       MISP/OpenSearch fixture adapters (A5)
+internal/infrastructure/persistence/   SQLite stores behind ports (events, outbox, tenant/binding,
+                                       session, policy, enrolment, incident, scanjob, audit;
+                                       migrations, unified event+outbox writer, backup)
+internal/infrastructure/stubs/         in-memory stores, deny-by-default identity, fake ports
+*_test.go + testdata/            ported tests (325-test Java baseline mapped in docs/go-parity-inventory.md)
 ```
+
+The retired Java Phase-3 skeleton is kept only in git history at tag
+`archive/java-phase3` (JUnit 5, synthetic fixtures labelled TBD-verify RL06).
 
 ```text
 (planned) Aegis Core | Network Intelligence | Threat Defense |
@@ -248,8 +243,8 @@ Each ADR carries all ten FSA-RD-001 §10 fields. Link them here:
 | [ADR-0008](docs/adr/0008-core-implementation-stack.md) | Core stack: Java/Kotlin primary (user-decided), Go fallback, signed Linux bundle | Superseded by ADR-0012 (Accepted 2026-12-19) |
 | [ADR-0009](docs/adr/0009-managed-soc-multitenancy.md) | Managed SOC: (d)+(a) hybrid tenancy, outbound-only channel, tenantId reserved now | Proposed (pending pilot/role/residency decisions) |
 | [ADR-0010](docs/adr/0010-persistent-store.md) | Persistent store: SQLite-local primary, PostgreSQL central, OpenSearch derived-only, JSONL archive | Proposed (conditional; user sizing/residency inputs owed) |
-| [ADR-0011](docs/adr/0011-transactional-record-classes.md) | Transactional classes on SQLite ports (implemented Tasks 40–47) + verified gap list | Proposed (implementation exists; remediation plan owed) |
-| [ADR-0012](docs/adr/0012-core-stack-go.md) | Core stack: Go primary (supersedes ADR-0008) + migration plan M0–M4 | Accepted (paper decision, 2026-12-19) |
+| [ADR-0011](docs/adr/0011-transactional-record-classes.md) | Transactional classes on SQLite ports (implemented Tasks 40-47) + verified gap list | Proposed; Go §7 remediation status recorded in §11 (acceptance inputs still owed) |
+| [ADR-0012](docs/adr/0012-core-stack-go.md) | Core stack: Go primary (supersedes ADR-0008) + migration plan M0-M4 | Accepted (paper decision, 2026-12-19); M0–M4 landed, Java retired |
 
 Planned ADRs (see TODO): component selection + licensing/SBOM (register in
 RL05 packet); fail-mode

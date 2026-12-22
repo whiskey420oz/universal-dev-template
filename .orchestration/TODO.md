@@ -881,7 +881,7 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
       feed instances + licences, RoE signature, counsel reviews (Suricata/Wazuh/MISP bundling),
       ADR-0005 acceptance + overload ADR for live wiring. All E-* lab procedures NOT RUN.
 
-## Task 50 — Guidelines v1.0 readiness + Engineering Foundation baseline (branch `docs/guidelines-framework-readiness`)
+## Task 50 — Guidelines v1.0 readiness + Engineering Foundation baseline (branches `docs/guidelines-framework-readiness` merged; `docs/task-50-foundation-baseline` drafts)
 
 Milestone: make the LLM development framework, personas and skills able to carry the
 Project Initialization Package v1.0 scope, then complete the Guidelines §24 foundation
@@ -906,15 +906,21 @@ baseline before more product code. Assessment + gap table: `docs/guidelines-read
 - [x] Evidence for the framework slice: `python scripts/validate.py` exit 0 (7 pre-existing
       warnings, 0 errors) after adding skill registry/lock/hash/discovery checks; skill lock hashes
       verified; docs-only slice — no Go code changed, Go M4 gate evidence remains below
-- [ ] PRD drafted from confirmed sources only (`prd-template.md`) and approved by user
-- [ ] Initial SRS drafted with requirement IDs/verification (`srs-template.md`) and approved by user
-- [ ] Baseline system/boundary threat model + FMEA filled (use `threat-model-fmea`; not just template)
-- [ ] Requirements traceability matrix completed for every requirement/RL contract
-- [ ] Consolidated architecture baseline snapshot + documented implementation roadmap/dependency
-      map (no invented dates; align RL01–RL08, phases, gates)
+- [~] PRD drafted from confirmed sources only (`docs/prd.md`, Draft/Proposed) — user approval pending
+- [~] Initial SRS drafted with requirement IDs/verification (`docs/srs.md`, Draft/Proposed) — user approval pending
+- [~] Baseline system/boundary threat model + FMEA drafted (`docs/system-threat-model.md`,
+      Draft/Proposed; NOT accepted; owed boundary rows remain before live wiring)
+- [~] Requirements traceability matrix expanded with PRD/SRS rows (`docs/requirements-traceability-matrix.md`);
+      remaining RL/vendor/lab verification rows still open
+- [~] Consolidated implementation roadmap/dependency map drafted (`docs/implementation-roadmap.md`,
+      no invented dates; RL01–RL08, phases, gates) — user approval pending; architecture baseline
+      remains `docs/ARCHITECTURE.md` pending approval snapshot
 - [ ] Engineering Foundation acceptance review with user (all 13 Guidelines §24 items);
       `[!]` blocked on user approval + inputs listed in `guidelines-readiness.md` §3/§5
-- [ ] NOT RUN: any hardware/lab/remote CI race evidence (RL06/RL07, CI race gate)
+- [x] Remote CI race evidence observed for framework slice (2026-12-22: PR #1 run
+      50957317345 and merged main push run 50957642909, `verify` success incl.
+      `go test -race ./...`, govulncheck, SBOM, validator)
+- [ ] NOT RUN: any hardware/lab evidence (RL06/RL07); local race run still unavailable (no gcc)
 
 ## Open unknowns / blocked items (never guess)
 
@@ -967,3 +973,4 @@ baseline before more product code. Assessment + gap table: `docs/guidelines-read
 | 2026-12-22 | Go M0–M4 landed (M1 event slice, M2 control services, M3 persistence/adapters/demo, M4 parity gate); Java 21 skeleton retired in one commit, tag `archive/java-phase3` kept | DEVELOPER | Local gates green: 389 Go tests 0 failures, 325/325 Java tests mapped, golden-path SHA-256 `72d81724dd0e`, static CGO-free binary runs without JVM; `go test -race` CI-only, CI not yet executed remotely |
 | 2026-12-22 | Adopt Project Initialization Package v1.0 as governing scope input alongside FSA-RD-001; framework readiness audit + six project skills + 13-field ADR template + DOM-8/DOM-9 + validator skill checks (Task 50) | ARCHITECT/PM (user “go”) | Closes framework usability gaps; product capability claims unchanged; no new §26 decision locked (Go Core remains ADR-0012); Task 50 foundation documents still need user approval |
 | 2026-12-22 | Add risk register + RTM seeds and PRD/SRS/test-evidence templates; no invented thresholds/owners/scores | PM/QA | Guidelines §24 items 8/10 seeded with sources; open items stay `[!]`/Unknown-TODO |
+| 2026-12-22 | Task 50 foundation drafts: PRD, SRS, baseline threat model + FMEA, implementation roadmap; RTM expanded; remote PR CI race evidence recorded | ARCHITECT/PM/QA | Draft/Proposed only — user approval still required; no product capability claim; no invented dates/thresholds |

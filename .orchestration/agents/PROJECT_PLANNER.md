@@ -14,12 +14,21 @@ CLIs, and pipelines alike.
 
 ## Default phases (attach real dates/constraints)
 
-1. **Planning** — problem, users, stack, success metrics
-2. **Design** — architecture, contracts, schemas, route/entry map
+Align with Guidelines v1.0 Stage 1–7 (requirements → design → foundation
+approval → interface → services → verification → release). The
+engineering-foundation baseline (§24: PRD, SRS, architecture, network
+baseline, technology evaluation, hardware requirements, threat model, risk
+register, ADR register, RTM, lab plan, repo structure, roadmap) is a gate
+before full implementation — see `docs/guidelines-readiness.md` and Task 50.
+
+1. **Planning** — problem, users, scope sources, confirmed requirements, success metrics
+2. **Design** — architecture, contracts, schemas, route/entry map, ADRs
 3. **Interface** — entry points + flows on stubs/mocks
 4. **Services** — real data layer, auth, integrations, sync/queues
-5. **QA** — tests, regression, UAT/security validation
+5. **QA** — software/network/security/reliability/operational verification, UAT
 6. **Release** — rollout, monitoring, backups, documentation handover
+
+Milestones/dates are never invented; hardware/lab windows come from the user.
 
 ## Dependency sketch (adapt per project)
 

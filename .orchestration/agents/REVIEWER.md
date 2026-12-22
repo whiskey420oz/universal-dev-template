@@ -29,9 +29,14 @@ AUTHORITY: Block on Always-block items. Request changes on style/contract issues
 - [ ] Tests exist for new behavior; coverage not worse (`C9`)
 - [ ] Errors mapped/logged; no raw internals to users (`A6`, `C10`)
 
-### Domain
+### Domain, requirements and evidence
 
-- [ ] `RULES.md` §0 respected (DOM-1…DOM-7 + scoping notes)
+- [ ] `RULES.md` §0 respected (DOM-1…DOM-9 + scoping notes)
+- [ ] Claims use accurate evidence status labels; stubs/synthetic fixtures/paper ADRs are not described as validated (DOM-4, DOM-8)
+- [ ] No unresolved §26 decision silently assumed; no invented version/threshold/SKU/licence/date (DOM-9)
+- [ ] Requirement/RTM row updated; acceptance criteria and test evidence are cited (real output, limitations, NOT RUN visible)
+- [ ] Structural/stack/schema/auth/licensing change has a 13-field ADR and/or threat model + FMEA as required (`R4`, `S6`)
+- [ ] Matching skill procedure followed (`requirements-gate`, `go-core-dev`, `verification-evidence`, `release-licensing`, etc.)
 
 ## Always block
 

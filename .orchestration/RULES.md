@@ -12,21 +12,25 @@ Keep this file short. Add project rules in §0 only; add stack rules in
 
 ---
 
-## 0. Domain rules (FreshStart Aegis — derived only from FSA-RD-001)
+## 0. Domain rules (FreshStart Aegis — derived from FSA-RD-001 + Guidelines v1.0)
 
-Source: `docs/FSA-RD-001.md` (repo root) §§6, 9.6, 10 and §§2–5, 8, 11.
-Anything FSA-RD-001 leaves undecided stays undecided here — gaps are listed
-in `.orchestration/TODO.md`, never filled by invention.
+Source: `docs/FSA-RD-001.md` (repo root) §§6, 9.6, 10 and §§2–5, 8, 11;
+Project Initialization Package v1.0 (`guidelines/FRESHSTART AEGIS.pdf`, reading
+copy `docs/guidelines-v1-project-initialization.md`) Part I §§2–4 and Part III
+§§25–27. Anything those sources leave undecided stays undecided here — gaps are
+listed in `.orchestration/TODO.md`, never filled by invention.
 
 | ID | Rule |
 | --- | --- |
 | DOM-1 | **Silent discard ≠ silence internally.** Discard packets matching configured prevention rules; generate no deliberate TCP RST or ICMP rejection for silent-drop policies; discarded traffic must not reach the protected network. Record security events internally, preserve packet/flow metadata *where configured*, notify authorized SOC personnel, and support policy exceptions, review, and rollback. Never claim undetectability — timeouts may still leak inference. (§6.1) |
 | DOM-2 | **Internal visibility.** Distinguish detected / prevented / allowed / unresolved-suspicious / confirmed-incident activity. Absence of an external rejection must not lose internal security evidence. (§6.2) |
 | DOM-3 | **Inline failure is configurable; no default is stated.** The final failure policy must be configurable per customer requirements. Design must investigate hardware bypass, service health monitoring, watchdog/recovery, power-loss, link failure, process crash, HA/failover, and recovery/event reporting. Encoding fail-open *or* fail-closed as the default requires a Research Line 03 decision + ADR + lab evidence. (§6.3) |
-| DOM-4 | **Evidence gate (§10).** No feature is validated by documentation alone (§9.6). Complete requires: requirements documented, architecture documented, dependencies/licenses reviewed, security risks assessed, implementation tested, performance measured where applicable, failure behaviour tested where applicable, evidence recorded, limitations documented. Every significant decision gets an ADR with all ten FSA §10 fields (incl. standards, verification procedure, test results, approval). |
+| DOM-4 | **Evidence gate (§10).** No feature is validated by documentation alone (§9.6). Complete requires: requirements documented, architecture documented, dependencies/licenses reviewed, security risks assessed, implementation tested, performance measured where applicable, failure behaviour tested where applicable, evidence recorded, limitations documented. Every significant decision gets an ADR with all 13 Guidelines §2.3 fields (superset of the ten FSA §10 fields, incl. standards, verification procedure, test results, approval). Every test record states preconditions, environment, procedure, expected/actual result, evidence and pass/fail (Guidelines §22). |
 | DOM-5 | **Candidates ≠ selected.** Every FSA §4 technology is a candidate pending compatibility, performance, security, maintenance, and commercial-licensing evaluation. Each FSA §8 challenge ends in a documented decision + verification report. Reuse proven technology; engineer the integration; own the product experience. (§§4, 4.1, 8) |
 | DOM-6 | **Encrypted-traffic honesty.** Encrypted-traffic handling is an open evaluation (metadata, endpoint telemetry, authorized selective inspection). Never claim full payload inspection of encrypted traffic. (§8 #7) |
 | DOM-7 | **Future ≠ current.** Multi-customer managed SOC, tenant isolation operation, RBAC, and remote policy management are future scope (§11, Research Line 08). The initial appliance does not include them; building them requires an RL08 decision. Tenant-isolation *design input* is pulled forward into RL05 only. |
+| DOM-8 | **Evidence labels are mandatory.** Every capability/claim carries one of: Verified, Inferred, Proposed, Accepted, Implemented, Lab-verified, Production-validated, Unknown (Guidelines §2.5). Never describe a proposed design, a paper ADR, or a synthetic-fixture/stub result as implemented/validated capability; never claim throughput, reliability, security effectiveness or compatibility without reproducible evidence. |
+| DOM-9 | **No invented accepted decisions.** Items listed in Guidelines §26 remain subject to evaluation/approval unless an Accepted ADR (e.g. ADR-0012 for the Core language) or recorded user decision resolves them. Do not assume defaults for open items (fail-mode, broker, datastore, retention, thresholds, providers, licensing); challenge weak assumptions instead of agreeing automatically. |
 
 **Scoping notes (template rules vs inline packet path — read with § above):**
 
@@ -128,4 +132,5 @@ Before commit:    C1–C10, S1–S8 (scan)
 Before PR:        A1–A9, D1–D6
 Before merge:     R1–R6
 Before release:   §0 domain rules, S6/S7, D4/D6, full QA pass
+Every claim:      DOM-8 label (Verified/…/Unknown); DOM-9 unresolved ≠ decided
 ```

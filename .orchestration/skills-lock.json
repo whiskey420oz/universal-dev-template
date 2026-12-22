@@ -1,4 +1,41 @@
 {
   "version": 1,
-  "skills": {}
+  "skills": {
+    "adr-authoring": {
+      "path": ".orchestration/skills/adr-authoring/SKILL.md",
+      "sha256": "8ac2347553667438ca9e46b4c188d7fef069d7eac85ee75e207df2972aeb35bb",
+      "source": "project-authored",
+      "version": "1.0.0"
+    },
+    "go-core-dev": {
+      "path": ".orchestration/skills/go-core-dev/SKILL.md",
+      "sha256": "8d49b75c1777ae06f438bcda28b8ae4d56ce2f5d150a591b06cac5df85cf1cb4",
+      "source": "project-authored",
+      "version": "1.0.0"
+    },
+    "release-licensing": {
+      "path": ".orchestration/skills/release-licensing/SKILL.md",
+      "sha256": "bbd70d3e2f6cc1f1c6779bc6f613c90b39d2b5725bd2268e66f8aa211561f61c",
+      "source": "project-authored",
+      "version": "1.0.0"
+    },
+    "requirements-gate": {
+      "path": ".orchestration/skills/requirements-gate/SKILL.md",
+      "sha256": "d638c1535484518344a940543389b3a9b75461b4098dae85e075a9fb0e73b7b9",
+      "source": "project-authored",
+      "version": "1.0.0"
+    },
+    "threat-model-fmea": {
+      "path": ".orchestration/skills/threat-model-fmea/SKILL.md",
+      "sha256": "f2f478669b717bbaa73d38e73133b921d05a28bb63b0972153eae5a9bcddbe40",
+      "source": "project-authored",
+      "version": "1.0.0"
+    },
+    "verification-evidence": {
+      "path": ".orchestration/skills/verification-evidence/SKILL.md",
+      "sha256": "ee7729b020e89e5178312a0a2fa2ad075dc539f7e3077f46167d7bc3d59070fb",
+      "source": "project-authored",
+      "version": "1.0.0"
+    }
+  }
 }

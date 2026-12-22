@@ -3,7 +3,9 @@
 Proposed integrated network defense and SOC platform: a dedicated inline
 security appliance between the existing firewall and the internal network,
 with plug-and-play deployment as the objective. Product scope and research
-baseline: [docs/FSA-RD-001.md](docs/FSA-RD-001.md) (FSA-RD-001 v1.0).
+baseline: [docs/FSA-RD-001.md](docs/FSA-RD-001.md) (FSA-RD-001 v1.0) and the
+Project Initialization Package v1.0 at `guidelines/FRESHSTART AEGIS.pdf`
+(text reading copy: [docs/guidelines-v1-project-initialization.md](docs/guidelines-v1-project-initialization.md)).
 The forwarding architecture is a concept pending Research Line 02 and
 laboratory validation — nothing here claims a built or validated appliance.
 
@@ -38,6 +40,15 @@ laboratory validation — nothing here claims a built or validated appliance.
   Next.js, OpenTelemetry, Docker) are **not** adopted by ADR-0012 — each
   needs its own ADR/evaluation. No datapath, vendor-live integration, UI, or
   lab validation yet — nothing here claims a built or validated appliance.
+- **LLM framework readiness (2026-12-22):** audited against Guidelines v1.0
+  — see [`.orchestration/docs/guidelines-readiness.md`](.orchestration/docs/guidelines-readiness.md)
+  (confirmed requirements, unresolved decisions, dependency map, gaps, skill
+  routing). Six project skills are installed/pinned in `.orchestration/skills/`
+  (registry: [`.orchestration/docs/skills-registry.md`](.orchestration/docs/skills-registry.md));
+  OpenCode discovers them via `opencode.json`, Cursor/Codex read the registry.
+  Seeds added for the risk register and requirements traceability matrix;
+  Task 50 covers the remaining Guidelines §24 foundation documents (PRD, SRS,
+  baseline threat model, full RTM, consolidated roadmap) and needs user approval.
 - See [`.orchestration/TODO.md`](.orchestration/TODO.md) live queue,
   [`.orchestration/ARCHITECTURE.md`](.orchestration/ARCHITECTURE.md), and
   [`.orchestration/docs/stack-annex.md`](.orchestration/docs/stack-annex.md).
@@ -49,9 +60,10 @@ laboratory validation — nothing here claims a built or validated appliance.
 ## Quick start
 
 ```text
-1. Read AGENTS.md, then .orchestration/README.md + RULES.md (load order).
+1. Read AGENTS.md, then .orchestration/README.md + RULES.md (load order),
+   the matching persona, and the matching skill (.orchestration/skills/).
 2. Copy .env.example to .env and fill values locally (never commit .env).
-3. Validate the control plane:  python scripts/validate.py
+3. Validate the control plane + skills pins:  python scripts/validate.py
 4. Go (ADR-0012, M0–M4 landed; Go 1.27.5):
    go test ./...  ·  go run ./cmd/aegis-core
    (full commands/pins: .orchestration/docs/stack-annex.md; the demo runs the
@@ -65,10 +77,10 @@ laboratory validation — nothing here claims a built or validated appliance.
 See [`.orchestration/ARCHITECTURE.md`](.orchestration/ARCHITECTURE.md)
 (single source of truth: two-plane model — inline data plane plus
 management/control plane) and [`.orchestration/RULES.md`](.orchestration/RULES.md)
-(numbered rules; §0 DOM-1…DOM-7 are the FreshStart Aegis domain laws,
-derived from FSA-RD-001). Development workflow and agent personas live in
-[`.orchestration/`](.orchestration/README.md) — start at
-[`AGENTS.md`](AGENTS.md).
+(numbered rules; §0 DOM-1…DOM-9 are the FreshStart Aegis domain laws,
+derived from FSA-RD-001 and Guidelines v1.0). Development workflow, agent
+personas and skills live in [`.orchestration/`](.orchestration/README.md) —
+start at [`AGENTS.md`](AGENTS.md).
 
 ## Contributing
 

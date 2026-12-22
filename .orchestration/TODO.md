@@ -4,8 +4,11 @@
 PURPOSE: Live task list owned by PM. Agents check this before coding and tick items when done.
 READ WHEN: Start of work. Update when a task finishes or blocks.
 SEQUENCING: Interface/contract (stubs/mocks) first. Services/integrations second.
-SOURCE: docs/FSA-RD-001.md Research Lines 01-08. One task at a time.
+SOURCE: docs/FSA-RD-001.md Research Lines 01-08 + Project Initialization Package
+        v1.0 (guidelines/FRESHSTART AEGIS.pdf; reading copy
+        docs/guidelines-v1-project-initialization.md). One task at a time.
         Nothing is [x] without real test-log evidence (DOM-4 / FSA §9.6).
+        Every claim carries a DOM-8 evidence status label; unresolved items are not guessed.
         User owns all physical hardware/lab + supplies real logs.
 ```
 
@@ -22,7 +25,7 @@ Layer: Interface · Service
 - [x] Fill live placeholders from FSA-RD-001 only, or textually defer naming the deciding RL
 - [x] Fill RULES §0 (DOM-1…DOM-7 + S3/A6/D1 scoping notes); gaps recorded below, not invented
 - [x] Fill `ARCHITECTURE.md` (two-plane model; Locked/Candidate/Unknown-TODO tags)
-- [x] Create `.orchestration/docs/stack-annex.md` (stack NOT locked; commands TBD pending stack ADR)
+- [x] Create `.orchestration/docs/stack-annex.md` (historical: stack was NOT locked at Task 1; now Go per ADR-0012 — see `stack-annex.md`)
 - [x] Replace root `README.md` with project README; fix stale `docs/…` paths (`.orchestration/docs/…`)
 - [x] Adapt `scripts/validate.py` FORBIDDEN list narrowly + ADR-0001 (see Decisions log)
 - [x] Evidence: `validate.py` exit 0 / zero ERROR; strict log recorded as remaining-work list;
@@ -171,8 +174,11 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
       Java 21 frozen as legacy reference.
 - [x] ADR-0012 **Accepted (paper decision, 2026-12-19 — user “go”)**; ADR-0008 marked
       Superseded; Go migration queue below unblocked.
-- [ ] `[!]` Go M0 pins: exact Go version, module path, SQLite driver, linter/SBOM tool versions;
-      distro/arch/bundle format + signing custody at RL06 (JVM footprint check obsolete).
+- [x] Go M0 pins landed (recorded in `docs/stack-annex.md` + M0 below): Go 1.27.5,
+      module `aegis-core` (placeholder pending org/holder), modernc.org/sqlite v1.64.0,
+      golangci-lint v2.16.0, govulncheck v1.11.0, cyclonedx-gomod v1.12.0.
+- [ ] `[!]` Remaining stack/environment inputs: distro/arch, bundle format + signing custody
+      at RL06; module path placeholder until org/holder decided (JVM footprint check obsolete).
 
 ## Task 8 — Phase-3 stub skeleton (branch `feat/phase3-core-skeleton`) FIRST PRODUCT CODE
 
@@ -341,8 +347,16 @@ Plan packet done in this commit; execution NOT RUN (user HW/lab/thresholds):
 ## Phase 1 — Planning (RL01 baseline + deferred decisions)
 
 - [x] Product baseline: FSA-RD-001 v1.0 saved + adopted into control plane (Task 1)
-- [ ] Stack + data stores + deployment shape decided (ADR) — **deferred to RL02–RL05 by FSA §4/§8; do not lock early**
+- [x] Governing initialization package adopted: Project Initialization Package v1.0
+      (`guidelines/FRESHSTART AEGIS.pdf` + reading copy `docs/guidelines-v1-project-initialization.md`);
+      readiness assessment in `.orchestration/docs/guidelines-readiness.md` (2026-12-22)
+- [x] Core implementation stack decided: Go (ADR-0012 Accepted paper decision 2026-12-19; M0–M4 landed)
+- [ ] Data stores + deployment shape decided (ADR) — data stores: ADR-0010 **Proposed** (SQLite
+      baseline implemented in Go M3; sizing/residency inputs owed); deployment shape **Unknown-TODO**
+      — still **deferred to RL02–RL05 by FSA §4/§8; do not lock early**
 - [ ] Auth model and tenancy decided (or stub boundary defined) — **deferred to RL05 (design input RL08)**
+- [ ] Engineering-foundation baseline package approved (Guidelines §24: PRD, SRS, architecture,
+      threat model, RTM, roadmap, etc.) — **Task 50 below; no new product code until user approves**
 
 ### ARCHITECT
 
@@ -867,13 +881,48 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
       feed instances + licences, RoE signature, counsel reviews (Suricata/Wazuh/MISP bundling),
       ADR-0005 acceptance + overload ADR for live wiring. All E-* lab procedures NOT RUN.
 
+## Task 50 — Guidelines v1.0 readiness + Engineering Foundation baseline (branch `docs/guidelines-framework-readiness`)
+
+Milestone: make the LLM development framework, personas and skills able to carry the
+Project Initialization Package v1.0 scope, then complete the Guidelines §24 foundation
+baseline before more product code. Assessment + gap table: `docs/guidelines-readiness.md`.
+
+- [x] Framework readiness audit vs Guidelines v1.0: understanding, confirmed requirements,
+      unresolved §26 decisions, assumptions, doc/repo structure, dependency map, risks,
+      recommended next objective recorded in `docs/guidelines-readiness.md`
+- [x] Guidelines package preserved: `guidelines/FRESHSTART AEGIS.pdf` + text reading copy
+      `docs/guidelines-v1-project-initialization.md`; referenced by AGENTS/README/ARCHITECTURE/TODO
+- [x] Six project skills installed, registered and hash-pinned: `requirements-gate`,
+      `adr-authoring`, `threat-model-fmea`, `go-core-dev`, `verification-evidence`,
+      `release-licensing` (`.orchestration/skills/` + `skills-registry.md` + `skills-lock.json`)
+- [x] Agent wiring updated: AGENTS.md, personas, engineering-standards, Cursor rule, PR template,
+      `opencode.json` skills discovery (`./.orchestration/skills`)
+- [x] Stale "stack not locked" statements corrected (Core stack = Go per ADR-0012; components
+      remain unselected); Task 8 Go pin item refreshed
+- [x] ADR template updated to the 13 Guidelines §2.3 fields; DOM-8 evidence statuses and
+      DOM-9 no-invented-decisions added to RULES §0
+- [x] Foundation seed artifacts created: `risk-register.md`, `requirements-traceability-matrix.md`,
+      `test-evidence-template.md`, `prd-template.md`, `srs-template.md`
+- [x] Evidence for the framework slice: `python scripts/validate.py` exit 0 (7 pre-existing
+      warnings, 0 errors) after adding skill registry/lock/hash/discovery checks; skill lock hashes
+      verified; docs-only slice — no Go code changed, Go M4 gate evidence remains below
+- [ ] PRD drafted from confirmed sources only (`prd-template.md`) and approved by user
+- [ ] Initial SRS drafted with requirement IDs/verification (`srs-template.md`) and approved by user
+- [ ] Baseline system/boundary threat model + FMEA filled (use `threat-model-fmea`; not just template)
+- [ ] Requirements traceability matrix completed for every requirement/RL contract
+- [ ] Consolidated architecture baseline snapshot + documented implementation roadmap/dependency
+      map (no invented dates; align RL01–RL08, phases, gates)
+- [ ] Engineering Foundation acceptance review with user (all 13 Guidelines §24 items);
+      `[!]` blocked on user approval + inputs listed in `guidelines-readiness.md` §3/§5
+- [ ] NOT RUN: any hardware/lab/remote CI race evidence (RL06/RL07, CI race gate)
+
 ## Open unknowns / blocked items (never guess)
 
 | Item | Why unknown | Unblocked by |
 | --- | --- | --- |
 | Security contact, owner handle, copyright holder, project licence intent | User-supplied facts; not in FSA-RD-001 | User input |
 | ADR-0001 approval (validator identity) | Proposed on branch, pending user approval | User approves merge |
-| OS distro/arch, bundle format, signing custody | ADR-0012 Accepted (Go target supersedes ADR-0008); RL03 HW inputs pending; JVM footprint check obsolete | M0 pins + RL03 worksheet + RL06 media design |
+| OS distro/arch, bundle format, signing custody | ADR-0012 Accepted (Go target supersedes ADR-0008); RL03 HW inputs pending; JVM footprint check obsolete | M0 pins landed; RL03 worksheet + RL06 media design |
 | Shortcut reference-stack items (ClickHouse, NATS JetStream, OCSF, TypeScript web UI, OpenTelemetry, Docker) | Not in this repo's ADRs yet; screenshot suggestion only — Go decision does not adopt them | Separate ADR/evaluation each (DOM-5) + user decision |
 | Auth model, identity system of record, roles/RBAC | No FSA decision; topics only (§8 #5) | RL05 ADR (tenant ops RL08) |
 | Data stores, event schema, retention, conflict policy, asset system of record | FSA silent / candidate-only | RL04 + ADRs |
@@ -881,7 +930,8 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
 | Event-pipeline overload/backpressure/loss policy | Undefined in FSA (§8 #2) | ADR + overload test evidence |
 | Policy/ruleset distribution, signing, keep-last-good on bad load | Undefined; `.env` insufficient | RL06 design + ADR |
 | Evidence-storage convention (raw logs/pcaps outside git; `.gitignore` has no pcap rule) | Convention must be agreed before RL02 | Small decision task pre-T2 |
-| ADR template lacks FSA §10 fields (standards/verification/test-results/approval) | Template gap flagged in review | Separate approved task (ADR-0001 carries full fields meanwhile) |
+| ~~ADR template lacks FSA §10 fields~~ | Resolved 2026-12-22: ADR template now carries the 13 Guidelines §2.3 fields (superset of FSA §10); ADRs 0001–0012 grandfathered until touched | Done (Task 50) |
+| Engineering-foundation artifacts missing/partial (PRD, SRS, baseline threat model, full RTM, consolidated roadmap) | Guidelines §24 acceptance items; see `docs/guidelines-readiness.md` §5 | Task 50 + user approval |
 | Milestone dates, HW SKUs, numeric thresholds | Not stated in FSA; user calendar/HW | User input |
 
 ## Open bugs
@@ -915,3 +965,5 @@ Baseline spec: 325 Java tests green at `993ab2a` (2026-12-17, ADR-0011 §9).
 | 2026-12-19 | M0–M4 migration queue added; Java 21 skeleton frozen as legacy reference (tag `archive/java-phase3` at M0) | PM/ARCHITECT | Preserve 325-test behavioural oracle + history; remove Java only after parity gate (C9/DOM-4) |
 | 2026-12-19 | Go M0 pins: Go 1.27.5, module `aegis-core` (placeholder), modernc.org/sqlite v1.64.0, golangci-lint v2.16.0, govulncheck v1.11.0, cyclonedx-gomod v1.12.0; `archive/java-phase3` tag created; scaffold + CI workflow landed | DEVELOPER+ARCHITECT | Local gates green on Windows; `go test -race` CI-only (no gcc locally); M1 not started |
 | 2026-12-22 | Go M0–M4 landed (M1 event slice, M2 control services, M3 persistence/adapters/demo, M4 parity gate); Java 21 skeleton retired in one commit, tag `archive/java-phase3` kept | DEVELOPER | Local gates green: 389 Go tests 0 failures, 325/325 Java tests mapped, golden-path SHA-256 `72d81724dd0e`, static CGO-free binary runs without JVM; `go test -race` CI-only, CI not yet executed remotely |
+| 2026-12-22 | Adopt Project Initialization Package v1.0 as governing scope input alongside FSA-RD-001; framework readiness audit + six project skills + 13-field ADR template + DOM-8/DOM-9 + validator skill checks (Task 50) | ARCHITECT/PM (user “go”) | Closes framework usability gaps; product capability claims unchanged; no new §26 decision locked (Go Core remains ADR-0012); Task 50 foundation documents still need user approval |
+| 2026-12-22 | Add risk register + RTM seeds and PRD/SRS/test-evidence templates; no invented thresholds/owners/scores | PM/QA | Guidelines §24 items 8/10 seeded with sources; open items stay `[!]`/Unknown-TODO |

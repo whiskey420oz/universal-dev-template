@@ -95,8 +95,9 @@ superseded by a new ADR (`Guidelines §2.3`); nothing below is silently defaulte
    wiring or performance claims.
 6. modernc SQLite closure and candidate components have commercially compatible
    licences; the proprietary LICENSE/holder can be finalized before distribution.
-7. CI on Linux will confirm `go test -race ./...`, which is NOT RUN locally on the
-   current Windows box (no C compiler) and not yet observed remotely.
+7. CI on Linux confirms `go test -race ./...`; the local Windows box has no C compiler,
+   so local race runs stay NOT RUN. Remote PR CI passed 2026-12-22 (PR #1, run
+   50957317345) and the merged main push CI also passed (run 50957642909).
 
 ## 5. Document and repository structure vs Guidelines §24
 
@@ -105,19 +106,19 @@ Current state (full traceability in `requirements-traceability-matrix.md`):
 
 | # | Guidelines §24 artifact | Current artifact / home | Status | Action |
 | ---: | --- | --- | --- | --- |
-| 1 | Approved PRD | none yet; template `prd-template.md` | **Missing** | Task 50: draft from confirmed sources, user approval |
-| 2 | Approved initial SRS | none yet; template `srs-template.md` | **Missing** | Task 50: requirement IDs + verification + trace links, user approval |
-| 3 | Documented system architecture | `ARCHITECTURE.md` (two-plane model, modules, layers) | Partial / living | Keep updated; add approved baseline snapshot with Task 50 |
-| 4 | Network architecture research baseline | ADR-0002 + RL02 paper packet | Partial (paper baseline, unvalidated) | Accept as research baseline; lab validation in RL07 |
+| 1 | Approved PRD | `prd.md` (Draft/Proposed) | **Draft — approval pending** | User review/approval; update RTM/CHANGELOG |
+| 2 | Approved initial SRS | `srs.md` (Draft/Proposed) | **Draft — approval pending** | User review/approval; complete remaining verification rows |
+| 3 | Documented system architecture | `ARCHITECTURE.md` (two-plane model, modules, layers, decisions) | Present (living); baseline approval pending | Add approval snapshot when user signs off |
+| 4 | Network architecture research baseline | ADR-0002 (Accepted paper decision) + RL02 paper packet | Present (paper baseline, unvalidated) | Lab validation in RL07; never claim validated forwarding |
 | 5 | Technology evaluation report | `component-evaluations.md` + `licence-register.md` | Partial (paper plan; no component evaluated) | Complete per-component evaluations with real evidence |
 | 6 | Initial hardware requirements document | `hardware-requirements-rl03.md` + ADR-0003 | Partial (provisional; user inputs owed) | User inputs + acceptance; bench at RL07 |
-| 7 | Threat model | only `threat-model-template.md`; RL05 has STRIDE status with owed rows | **Missing baseline** | Task 50: fill baseline system/boundary threat model (skill `threat-model-fmea`) |
+| 7 | Threat model | `system-threat-model.md` (Draft/Proposed) + RL05 boundary status | **Draft — not accepted** | User/architect/reviewer sign-off; complete owed boundary rows before live wiring |
 | 8 | Risk register | `risk-register.md` (seeded 2026-12-22) | **Created — seed** | Review owners/acceptance with user; keep live |
-| 9 | ADR register | `adr/README.md` + `ARCHITECTURE.md` Decisions table (ADR-0001…0012) | Present | Update 13-field template for new ADRs (done) |
-| 10 | Requirements traceability matrix | `requirements-traceability-matrix.md` (seeded 2026-12-22) | **Created — seed** | Task 50: populate every requirement and RL contract |
+| 9 | ADR register | `adr/README.md` + `ARCHITECTURE.md` Decisions table (ADR-0001…0012) | Present | 13-field template for new ADRs (done) |
+| 10 | Requirements traceability matrix | `requirements-traceability-matrix.md` (seed + PRD/SRS rows, 2026-12-22) | **Partial — expanded** | Complete remaining RL/vendor/lab verification rows |
 | 11 | Laboratory testing plan | `lab-validation-plan-rl07.md` + ADR-0007 | Present (all NOT RUN) | Execute only with user HW/logs; freeze thresholds first |
-| 12 | Development and repository structure | `AGENTS.md`, `README.md`, `.orchestration/`, `opencode.json`, Go tree | Present | Maintained in this slice |
-| 13 | Documented implementation roadmap | TODO phases/queue + `go-migration-plan.md`; no consolidated roadmap doc | Partial | Task 50: consolidate RL dependency map, phases, gates (no invented dates) |
+| 12 | Development and repository structure | `AGENTS.md`, `README.md`, `.orchestration/`, `opencode.json`, Go tree | Present | Maintained |
+| 13 | Documented implementation roadmap | `implementation-roadmap.md` (Draft/Proposed) | **Draft — approval pending** | User review/approval; add dates only when supplied |
 
 ## 6. Dependency map (research lines and gates)
 
@@ -147,13 +148,13 @@ drills and unverified remote CI race gate (R-09/R-12), licensing/SBOM review owe
 
 ## 8. Recommended next research objective
 
-**Complete the Engineering Foundation baseline package (Guidelines §24; Task 50):**
-produce and obtain user approval for the PRD, initial SRS, baseline system threat
-model, seeded RTM completion and consolidated roadmap, using only confirmed sources
-and accepted ADRs. Do not start new product code before this baseline is approved;
+**Approve the Engineering Foundation baseline package (Guidelines §24; Task 50):**
+review `prd.md`, `srs.md`, `system-threat-model.md`, `implementation-roadmap.md` and
+the expanded `requirements-traceability-matrix.md`, then record user approval or
+requested changes. Do not start new product code before this baseline is approved;
 do not reopen ADR-0012 without explicit user direction and a superseding ADR. After
-the baseline, proceed with the next user-gated inputs (hardware/envelope, auth/legal
-inputs, licence review, remote CI race evidence).
+approval, proceed with the next user-gated inputs (hardware/envelope, auth/legal
+inputs, licence review, lab availability).
 
 ## 9. Framework coverage matrix (Guidelines → enforcement)
 
@@ -218,14 +219,18 @@ evidence/RULES IDs → REVIEWER/QA gate → update TODO/RTM/CHANGELOG/risk regis
 - ADR 13-field template/status vocabulary; evidence-status rule DOM-8; no-invention
   rule DOM-9; PR template updated.
 - Risk register, RTM seed, test-evidence/PRD/SRS templates added; Task 50 queued.
+- Task 50 foundation drafts added: `prd.md`, `srs.md`, `system-threat-model.md`,
+  `implementation-roadmap.md`; RTM expanded with product/SRS rows (user approval
+  still required before treating them as the approved baseline).
 
 **Remaining (content/inputs, not framework blockers):**
 
-- Task 50: PRD, SRS, baseline threat model, full RTM, consolidated roadmap and user
-  approval per Guidelines §24.
+- Task 50: user review/approval of `prd.md`, `srs.md`, `system-threat-model.md`,
+  `implementation-roadmap.md`, and completion of remaining RTM verification rows.
 - ADR acceptance inputs: ADR-0004 overload policy, ADR-0005 user/legal inputs,
   ADR-0010 sizing/residency, ADR-0003 hardware, component/OS licensing.
-- Remote CI race gate evidence; offline durability drills; hardware/lab RL06/RL07.
+- Offline durability drills; hardware/lab RL06/RL07. Remote PR CI race evidence is
+  now recorded (2026-12-22); keep observing main CI for the merged docs slice.
 
 ## 12. Verification evidence
 
@@ -233,3 +238,7 @@ Framework checks run after this change: see `CHANGELOG.md` [Unreleased] and the
 commit message for the recorded `python scripts/validate.py` output and skill
 lock-hash verification. Go code was not modified by this documentation/skills slice;
 the Go gate evidence from M4 remains recorded in `TODO.md` / `go-migration-plan.md`.
+Remote PR CI (PR #1, run 50957317345) and the merged main push CI (run 50957642909),
+both including `go test -race ./...`, passed on 2026-12-22; local race runs remain
+NOT RUN (no C compiler). Task 50 drafts are documentation-only and are not a
+validation of any product capability.

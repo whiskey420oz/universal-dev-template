@@ -8,6 +8,10 @@ READ WHEN: Writing standards, decisions, templates, or runbooks.
 | Doc | Use |
 | --- | --- |
 | `guidelines-readiness.md` | Framework/readiness assessment vs Project Initialization Package v1.0: confirmed requirements, unresolved decisions, dependency map, foundation gaps, skill routing. **Read after `docs/FSA-RD-001.md`.** |
+| `prd.md` | Product Requirements Document (Task 50 draft/Proposed; pending user approval) — vision, confirmed requirements PRD-001…019, modules, open decisions. |
+| `srs.md` | Initial Software Requirements Specification (Task 50 draft/Proposed; pending user approval) — functional SRS-F-001…019, NFRs, interfaces, verification. |
+| `system-threat-model.md` | Baseline system/boundary threat model + FMEA (Task 50 draft/Proposed; not accepted; owed rows before live wiring). |
+| `implementation-roadmap.md` | Consolidated stage sequence, dependency map, gates and workstream entry/exit criteria (no invented dates; pending approval). |
 | `engineering-standards.md` | Git, requirements/tasks, testing categories + evidence fields, logging/errors, config, CI, release standards (binding via RULES). |
 | `stack-annex.md` | Stack commands/conventions — Go per ADR-0012 (Accepted); Java 21 skeleton retired at M4. Copy `stack-annex-template.md` if restarting. |
 | `go-migration-plan.md` | ADR-0012 execution plan: Go layout, slices M0–M4, gates, Java retirement. M0–M4 verified (race gate CI-only, not yet run remotely). |

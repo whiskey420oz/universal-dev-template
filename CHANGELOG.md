@@ -8,6 +8,21 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Task 50 foundation baseline drafts (branch `docs/task-50-foundation-baseline`,
+  docs only): `.orchestration/docs/prd.md` (PRD-001…019 from confirmed sources,
+  modules, boundaries, open decisions), `srs.md` (SRS-F-001…019, NFR-001…010,
+  interfaces, verification), `system-threat-model.md` (baseline boundaries
+  TM-01…18, FMEA FM-01…10, residual risks, all NOT ACCEPTED/NOT RUN for lab),
+  `implementation-roadmap.md` (stages 0–7 + release, dependency map, gates; no
+  invented dates), and an expanded `requirements-traceability-matrix.md`.
+  Updated guidelines-readiness §5/§8/§11/§12, risk R-12/R-13, README, docs
+  index, TODO Task 50 and decision log. Recorded remote CI race evidence
+  (PR #1 run 50957317345 and merged main push run 50957642909, both `verify`
+  success incl. `go test -race ./...`). `scripts/validate.py` now requires the
+  four Task 50 docs. All drafts are Draft/Proposed pending user approval; no
+  product capability is claimed and no new §26 decision is locked. Verified:
+  `python scripts/validate.py` exit 0 (7 pre-existing warnings, 0 errors) —
+  docs-only, no Go code changed.
 - Guidelines v1.0 framework readiness + skills (branch
   `docs/guidelines-framework-readiness`, docs/framework only — no Go/product
   code changed): adopted the 38-page Project Initialization Package v1.0

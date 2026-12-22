@@ -46,9 +46,14 @@ laboratory validation — nothing here claims a built or validated appliance.
   routing). Six project skills are installed/pinned in `.orchestration/skills/`
   (registry: [`.orchestration/docs/skills-registry.md`](.orchestration/docs/skills-registry.md));
   OpenCode discovers them via `opencode.json`, Cursor/Codex read the registry.
-  Seeds added for the risk register and requirements traceability matrix;
-  Task 50 covers the remaining Guidelines §24 foundation documents (PRD, SRS,
-  baseline threat model, full RTM, consolidated roadmap) and needs user approval.
+  Seeds added for the risk register and requirements traceability matrix.
+  Task 50 foundation drafts now exist for user approval:
+  [`prd.md`](.orchestration/docs/prd.md), [`srs.md`](.orchestration/docs/srs.md),
+  [`system-threat-model.md`](.orchestration/docs/system-threat-model.md),
+  [`implementation-roadmap.md`](.orchestration/docs/implementation-roadmap.md),
+  and the expanded
+  [`requirements-traceability-matrix.md`](.orchestration/docs/requirements-traceability-matrix.md).
+  None is an approved baseline or validation of product capability yet.
 - See [`.orchestration/TODO.md`](.orchestration/TODO.md) live queue,
   [`.orchestration/ARCHITECTURE.md`](.orchestration/ARCHITECTURE.md), and
   [`.orchestration/docs/stack-annex.md`](.orchestration/docs/stack-annex.md).
